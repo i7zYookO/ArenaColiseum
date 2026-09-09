@@ -48,7 +48,8 @@ Fecha: 9 de septiembre de 2026. Protocolo online: **2**.
 | Endless | 40 semillas, consistencia incremental, filas alineadas y plataformas en tres alturas: aprobado |
 | IA | Selección y salto hacia plataforma superior alcanzable: aprobado |
 | Actualizador | Metadatos, URL, paquetes inválidos, rutas, marcador Admin, versión, preservación y rollback: aprobado |
-| Consulta con configuración vacía | Error esperado: falta usuario/repositorio |
+| Release pública y consulta real | `v1.2.0` publicada; la API devuelve ZIP y digest SHA-256; estado local `current` |
+| Actualización de extremo a extremo | Instalación aislada `1.1.9` actualizada a `1.2.0`, edición pública y configuración local preservada |
 | Cosméticos | Cinco recursos, deshacer, guardar PNG y comprobar dimensiones/píxeles: aprobado |
 | Revisión visual | Menús/opciones/HUD a 75/100/115%, diálogos, Endless, editor y Release |
 | ZIP público final | Validado con el extractor del actualizador: 21 archivos permitidos |
@@ -67,7 +68,7 @@ Evidencia: `reports/verification/` y `reports/screenshots/`.
 
 ## Límites pendientes
 
-No se ha probado entre equipos físicos distintos ni descargando una release propia: aún falta crear el repositorio. Tampoco se publicó desde Admin ni se ejecutó Actions remotamente.
+No se ha probado entre equipos físicos distintos. GitHub Actions y la descarga de una release propia ya se validaron; la actualización aislada cubrió descarga, hash, extracción e instalación, aunque todavía falta observar el cierre y relanzamiento sobre una instalación real al publicar `1.2.1`. No se publicó desde la pantalla Admin porque Actions es la vía activa para evitar crear dos releases para el mismo tag.
 
 Online conserva objetivos cooperativos con daño entre jugadores: eliminar todos los bots termina la partida. El movimiento sigue siendo predicho/reportado por clientes; faltan validación completa de munición/recargas, sincronización de impulsos de explosiones y recogidas remotas. No es todavía un servidor competitivo resistente a modificaciones del cliente.
 

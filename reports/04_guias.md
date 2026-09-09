@@ -20,7 +20,7 @@ Prueba host → cliente, cliente → host y, con tres participantes, cliente →
 
 ## 2. Crear el repositorio público
 
-Todavía no existe un repositorio para este proyecto y no se han solicitado ni guardado tus credenciales. Crea en GitHub un repositorio **público**, por ejemplo `ArenaColiseum`. Para subir esta carpeta por primera vez, créalo vacío, sin README inicial.
+Repositorio público configurado: `i7zYookO/ArenaColiseum`. La copia local usa `origin` y la rama `main`; GitHub CLI quedó autenticado mediante el almacén seguro de Windows. Las credenciales no se guardan en el juego ni en el repositorio.
 
 Edita `update-config.json` en la raíz. Sustituye el ejemplo por el propietario y nombre reales:
 
@@ -104,7 +104,7 @@ Sin Internet o ante error, el launcher permite abrir la copia instalada. El log 
 
 Si hay otra ventana de la misma instalación abierta, ciérrala antes de actualizar. Las carpetas `.update-...` conservan staging y respaldo para diagnóstico; se pueden limpiar manualmente una vez comprobado el funcionamiento. Un apagado forzado durante el reemplazo no tiene todavía recuperación transaccional automática: conserva el respaldo y reinstala si fuera necesario.
 
-Instala en una carpeta local escribible por tu usuario; el instalador usa `%LOCALAPPDATA%/Programs/ArenaColiseum`. La primera release real y una actualización posterior entre dos versiones aún deben validarse una vez exista el repositorio.
+Instala en una carpeta local escribible por tu usuario; el instalador usa `%LOCALAPPDATA%/Programs/ArenaColiseum`. La release real `v1.2.0` y una actualización aislada simulada desde `1.1.9` quedaron validadas. Cuando se publique `1.2.1`, conviene repetir la prueba desde una instalación real de `1.2.0` para cubrir también el cierre y relanzamiento del ejecutable.
 
 ## 5. Editor de cosméticos y compilación Admin
 
