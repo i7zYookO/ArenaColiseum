@@ -66,7 +66,7 @@ git tag v1.2.0
 git push origin v1.2.0
 ```
 
-Abre la pestaña **Actions** para ver la compilación. Al terminar, **Releases** debe mostrar `v1.2.0`, `ArenaColiseum-win-x64.zip` y `SHA256SUMS.txt`. Si Actions está deshabilitado en tu cuenta/repositorio, actívalo allí. El tag debe coincidir con `version.txt`.
+Abre la pestaña **Actions** para ver la compilación. Al terminar, **Releases** debe mostrar el ZIP público y `SHA256SUMS.txt`. La release `v1.2.0` también contiene `ArenaColiseum_Setup.exe` como instalador inicial para jugadores nuevos; ese instalador consulta la release más reciente al arrancar. Si Actions está deshabilitado en tu cuenta/repositorio, actívalo allí. El tag debe coincidir con `version.txt`.
 
 Para la siguiente versión: modifica `version.txt` a `1.2.1`, confirma los cambios y envía `main`; después crea y envía `v1.2.1`. El instalador toma su versión del mismo archivo. No reutilices un tag existente para otro binario.
 

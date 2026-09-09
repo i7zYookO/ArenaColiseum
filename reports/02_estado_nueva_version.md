@@ -48,7 +48,7 @@ Fecha: 9 de septiembre de 2026. Protocolo online: **2**.
 | Endless | 40 semillas, consistencia incremental, filas alineadas y plataformas en tres alturas: aprobado |
 | IA | Selección y salto hacia plataforma superior alcanzable: aprobado |
 | Actualizador | Metadatos, URL, paquetes inválidos, rutas, marcador Admin, versión, preservación y rollback: aprobado |
-| Release pública y consulta real | `v1.2.0` publicada; la API devuelve ZIP y digest SHA-256; estado local `current` |
+| Release pública y consulta real | `v1.2.0` publicada con ZIP, SHA-256 e instalador inicial; la API devuelve el digest; estado local `current` |
 | Actualización de extremo a extremo | Instalación aislada `1.1.9` actualizada a `1.2.0`, edición pública y configuración local preservada |
 | Cosméticos | Cinco recursos, deshacer, guardar PNG y comprobar dimensiones/píxeles: aprobado |
 | Revisión visual | Menús/opciones/HUD a 75/100/115%, diálogos, Endless, editor y Release |
