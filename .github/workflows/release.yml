@@ -1,0 +1,26 @@
+name: Windows public release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate tag
+        shell: pwsh
+        run: |
+          $version=(Get-Content version.txt -Raw).Trim()
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag and version.txt differ' }
+      - name: Build, test and package public game
+        shell: pwsh
+        run: ./tools/Publicar.ps1 -Repository $env:GITHUB_REPOSITORY
+      - name: Publish release assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME release_output/ArenaColiseum-win-x64.zip release_output/SHA256SUMS.txt --verify-tag --title "Arena Coliseum $env:GITHUB_REF_NAME" --generate-notes
+          if ($LASTEXITCODE) { throw 'Release upload failed' }
