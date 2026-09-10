@@ -6,6 +6,7 @@ Juego de plataformas y combate en C++17, raylib y ENet. Versión 1.2.0.
 - [Cambios y pruebas de 1.2.0](reports/02_estado_nueva_version.md)
 - [Posibles mejoras y estrategia de sprites](reports/03_posibles_mejoras.md)
 - [Guías de juego, GitHub, actualizaciones y Admin](reports/04_guias.md)
+- [Guía para partidas por Internet y servidor gratuito](reports/05_servidor_publico_gratuito.md)
 
 Compila con `cmake -S . -B build -DARENA_ADMIN=OFF` y `cmake --build build --config Release`. Ejecuta pruebas con `ctest --test-dir build -C Release --output-on-failure`.
 
