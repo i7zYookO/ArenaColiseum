@@ -62,7 +62,8 @@ private:
     void ResetRun();
     void InitAmmo();
     void PlayMenuBlip();
-    void PasteToString(std::string& s, size_t maxLen, bool ipv4Only = false);
+    void PasteToString(std::string& s, size_t maxLen, bool ipv4EndpointOnly = false);
+    static bool ParseJoinEndpoint(const std::string& endpoint, std::string& host, uint16_t& port);
     void LeaveOnlineSession();
     void UpdateHostRemotePlayers(float dt);
     void SendClientInput(float wish, Vector2 aimPoint, bool wantsToShoot);
@@ -183,6 +184,7 @@ private:
     ac::ui::Button btnLobbyStart_{{84,140,152,22},"Iniciar Partida"};
     // Empty by default so a client on another PC cannot accidentally connect
     // to its own loopback address (127.0.0.1).
+    // Numeric IPv4, optionally followed by :port.
     std::string joinIP_;
     bool typingIP_{false};
 

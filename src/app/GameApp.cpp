@@ -21,7 +21,9 @@
 #include "world/MapIO.h"
 #include "world/Collision.h"
 #include <algorithm>
+#include <charconv>
 #include <cmath>
+#include <system_error>
 
 using namespace ac::cfg;
 
@@ -254,16 +256,51 @@ void GameApp::PlayMenuBlip() {
     if (assets_.sfxMenuBlip.frameCount > 0) PlaySound(assets_.sfxMenuBlip);
 }
 
-void GameApp::PasteToString(std::string& s, size_t maxLen, bool ipv4Only) {
+void GameApp::PasteToString(std::string& s, size_t maxLen, bool ipv4EndpointOnly) {
     const char* clip = GetClipboardText();
     if (!clip) return;
     for (const char* p = clip; *p; ++p) {
         if (s.size() >= maxLen) break;
         char c = *p;
-        bool ok = ipv4Only ? ((c >= '0' && c <= '9') || c == '.')
-                           : (c >= 32 && c < 127);
+        bool ok = ipv4EndpointOnly
+            ? ((c >= '0' && c <= '9') || c == '.' ||
+               (c == ':' && s.find(':') == std::string::npos))
+            : (c >= 32 && c < 127);
         if (ok) s += c;
     }
+}
+
+bool GameApp::ParseJoinEndpoint(const std::string& endpoint, std::string& host, uint16_t& port) {
+    host.clear();
+    port = net::DEFAULT_PORT;
+    if (endpoint.empty()) return false;
+
+    const size_t colon = endpoint.find(':');
+    const std::string candidateHost = endpoint.substr(0, colon);
+    if (candidateHost.empty()) return false;
+    for (const char c : candidateHost)
+        if ((c < '0' || c > '9') && c != '.') return false;
+
+    if (colon == std::string::npos) {
+        host = candidateHost;
+        return true;
+    }
+    if (colon + 1 == endpoint.size() ||
+        endpoint.find(':', colon + 1) != std::string::npos)
+        return false;
+
+    const std::string portText = endpoint.substr(colon + 1);
+    unsigned int parsedPort = 0;
+    const auto result = std::from_chars(
+        portText.data(), portText.data() + portText.size(), parsedPort);
+    if (result.ec != std::errc{} ||
+        result.ptr != portText.data() + portText.size() ||
+        parsedPort < 1 || parsedPort > 65535)
+        return false;
+
+    host = candidateHost;
+    port = static_cast<uint16_t>(parsedPort);
+    return true;
 }
 
 GameApp::GameApp() = default;
@@ -362,14 +399,15 @@ void GameApp::UpdateMenu(float dt, const ui::UIContext& ui) {
         if (typingIP_ && !connecting) {
             int key = GetCharPressed();
             while (key > 0) {
-                const bool validChar = (key >= '0' && key <= '9') || key == '.';
-                if (validChar && joinIP_.size() < 15) joinIP_ += (char)key;
+                const bool validChar = (key >= '0' && key <= '9') || key == '.' ||
+                    (key == ':' && joinIP_.find(':') == std::string::npos);
+                if (validChar && joinIP_.size() < 21) joinIP_ += (char)key;
                 key = GetCharPressed();
             }
             if (IsKeyPressed(KEY_BACKSPACE) && !joinIP_.empty()) joinIP_.pop_back();
             if (IsKeyPressed(KEY_ENTER)) typingIP_ = false;
             if ((IsKeyDown(KEY_LEFT_CONTROL)||IsKeyDown(KEY_RIGHT_CONTROL)) && IsKeyPressed(KEY_V))
-                PasteToString(joinIP_, 15, true);
+                PasteToString(joinIP_, 21, true);
         }
         Rectangle ipRect{84,135,152,16};
         if (!connecting && CheckCollisionPointRec(ui.mouse, ipRect) && ui.mousePressed) typingIP_ = true;
@@ -394,16 +432,22 @@ void GameApp::UpdateMenu(float dt, const ui::UIContext& ui) {
         }
         if (!connecting && ui::UpdateButton(btnJoin_, ui, false, dt)) {
             PlayMenuBlip();
-            netClient_ = std::make_unique<net::NetClient>();
-            lobbyStatus_ = "Conectando a " + joinIP_;
-            if (netClient_->BeginConnect(joinIP_)) {
-                isClient_ = true;
-                isHosting_ = false;
-                joinInfoSent_ = false;
-                typingIP_ = false;
-                connecting = true;
+            std::string host;
+            uint16_t port = net::DEFAULT_PORT;
+            if (!ParseJoinEndpoint(joinIP_, host, port)) {
+                lobbyStatus_ = "Servidor invalido";
             } else {
-                lobbyStatus_ = netClient_->GetLastError(); netClient_.reset();
+                netClient_ = std::make_unique<net::NetClient>();
+                lobbyStatus_ = "Conectando a " + joinIP_;
+                if (netClient_->BeginConnect(host, port)) {
+                    isClient_ = true;
+                    isHosting_ = false;
+                    joinInfoSent_ = false;
+                    typingIP_ = false;
+                    connecting = true;
+                } else {
+                    lobbyStatus_ = netClient_->GetLastError(); netClient_.reset();
+                }
             }
         }
         if (ui::UpdateButton(btnBack_, ui, false, dt)||IsKeyPressed(KEY_ESCAPE)) {

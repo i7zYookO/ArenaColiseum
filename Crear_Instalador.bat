@@ -23,16 +23,12 @@ if not exist "build\Release\ArenaColiseum.exe" (
 echo.
 
 :: ---------- 2. Buscar Inno Setup ----------
-set ISCC=
-for %%P in (
-    "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
-    "%ProgramFiles%\Inno Setup 6\ISCC.exe"
-    "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe"
-) do (
-    if exist %%P set ISCC=%%P
-)
+set "ISCC="
+if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
+if exist "%ProgramFiles%\Inno Setup 6\ISCC.exe" set "ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe"
+if exist "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" set "ISCC=%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe"
 
-if "%ISCC%"=="" (
+if not defined ISCC (
     echo.
     echo *** Inno Setup 6 NO encontrado ***
     echo.
@@ -43,7 +39,7 @@ if "%ISCC%"=="" (
     exit /b 1
 )
 
-echo Inno Setup encontrado en: %ISCC%
+echo Inno Setup encontrado en: "%ISCC%"
 echo.
 
 :: ---------- 3. Crear carpeta de salida ----------
@@ -52,7 +48,7 @@ if not exist "installer_output" mkdir installer_output
 :: ---------- 4. Compilar el instalador ----------
 echo Generando instalador...
 echo.
-%ISCC% "ArenaColiseum_Installer.iss"
+"%ISCC%" "ArenaColiseum_Installer.iss"
 
 if errorlevel 1 (
     echo.

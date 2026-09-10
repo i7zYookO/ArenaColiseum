@@ -19,6 +19,33 @@ struct AppRegression {
         SetConfigFlags(FLAG_WINDOW_HIDDEN);
         GameApp app; app.Init();
         try {
+            auto requireEndpoint=[&](const char* endpoint,const char* expectedHost,uint16_t expectedPort,bool expectedValid) {
+                std::string host;
+                uint16_t port=0;
+                const bool valid=GameApp::ParseJoinEndpoint(endpoint,host,port);
+                Require(valid==expectedValid,"IPv4 endpoint validity");
+                if(valid) {
+                    Require(host==expectedHost,"IPv4 endpoint host");
+                    Require(port==expectedPort,"IPv4 endpoint port");
+                }
+            };
+            requireEndpoint("192.168.1.25","192.168.1.25",net::DEFAULT_PORT,true);
+            requireEndpoint("192.168.1.25:7777","192.168.1.25",7777,true);
+            requireEndpoint("147.185.221.20:42001","147.185.221.20",42001,true);
+            requireEndpoint("192.168.1.25:1","192.168.1.25",1,true);
+            requireEndpoint("192.168.1.25:65535","192.168.1.25",65535,true);
+            requireEndpoint("255.255.255.255:65535","255.255.255.255",65535,true);
+            requireEndpoint("192.168.1.25:0","",0,false);
+            requireEndpoint("192.168.1.25:65536","",0,false);
+            requireEndpoint("192.168.1.25:abc","",0,false);
+            requireEndpoint("192.168.1.25:","",0,false);
+            requireEndpoint(":7777","",0,false);
+            app.scene_=Scene::MenuMultiplayer;
+            app.joinIP_="192.168.1.25:0";
+            app.UpdateMenu(.016f,{{160,120},true,false});
+            Require(!app.netClient_,"invalid endpoint attempted a connection");
+            app.joinIP_.clear();
+            app.lobbyStatus_.clear();
             std::filesystem::create_directories("reports/screenshots");
             auto capture=[&](Scene scene,const std::string& name) {
                 app.scene_=scene; app.sceneTransitionT_=0; app.hasRenderedFrame_=false;
@@ -112,7 +139,7 @@ struct AppRegression {
             first.Disconnect(false); second.Disconnect(false);
             app.LeaveOnlineSession(); app.optionsOpen_=false;
             app.Shutdown();
-            std::cout<<"PASS: UI navigation, renders at 3 scales, host/client/client combat and shield snapshots over ENet\n";
+            std::cout<<"PASS: IPv4 endpoint parser, UI navigation, renders at 3 scales, host/client/client combat and shield snapshots over ENet\n";
             return 0;
         } catch(const std::exception& e) { std::cerr<<e.what()<<'\n'; app.Shutdown(); return 1; }
     }

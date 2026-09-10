@@ -109,12 +109,12 @@ void GameApp::RenderMenu() {
         render::DrawTextShadow("Cooperativo LAN / WLAN", 91, 68, 10, {190, 190, 200, 255});
         ui::DrawButton(btnHost_,connecting);
         ui::DrawButton(btnJoin_,connecting);
-        // IP input field
-        render::DrawTextShadow("IPv4 del Host:", 84, 124, 10, {180,180,190,255});
+        // Numeric IPv4 endpoint input field
+        render::DrawTextShadow("Servidor:", 84, 124, 10, {180,180,190,255});
         DrawRectangle(84, 135, 152, 16, typingIP_ ? Color{60,60,80,255} : Color{40,40,55,255});
         DrawRectangleLines(84, 135, 152, 16, typingIP_ ? Color{120,180,255,255} : Color{80,80,100,255});
         if (joinIP_.empty())
-            render::DrawTextShadow("Ej. 192.168.1.25", 88, 138, 10, {135,135,155,255});
+            render::DrawTextShadow("IPv4 o IPv4:puerto", 88, 138, 10, {135,135,155,255});
         else
             render::DrawTextShadow(joinIP_.c_str(), 88, 138, 10, RAYWHITE);
         if (!lobbyStatus_.empty()) {
