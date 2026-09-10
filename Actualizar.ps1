@@ -1,9 +1,10 @@
-param([switch]$CheckOnly,[switch]$Launch,[int]$WaitForPid=0,[string]$StatusFile='', [string]$Root=$PSScriptRoot)
+param([switch]$CheckOnly,[switch]$Launch,[int]$WaitForPid=0,[string]$StatusFile='', [string]$Root=$PSScriptRoot,[switch]$Diagnostico,[string]$PlayitEndpoint='')
 $ErrorActionPreference='Stop'
 $Root=[IO.Path]::GetFullPath($Root)
-. (Join-Path $PSScriptRoot 'tools/UpdateCore.ps1')
 $lock=$null; $work=$null; $exitCode=0
 try {
+    . (Join-Path $PSScriptRoot 'tools/UpdateCore.ps1')
+    if ($Diagnostico) { Write-GameDiagnostics $Root $PlayitEndpoint; exit 0 }
     $latest=Get-LatestGameRelease $Root
     $local=(Get-Content -LiteralPath (Join-Path $Root 'version.txt') -Raw).Trim()
     if ($local -notmatch '^\d+\.\d+\.\d+$') { throw 'Version local invalida.' }
@@ -23,11 +24,12 @@ try {
         [IO.Directory]::CreateDirectory($work) | Out-Null
         if ($latest.Size -le 0 -or $latest.Size -gt 512MB) { throw 'Tamano de descarga fuera de limites.' }
         $zip=Join-Path $work 'game.zip'
-        Invoke-WebRequest -Uri $latest.Url -OutFile $zip -UseBasicParsing -TimeoutSec 120
+        Save-GameDownload $latest.Url $zip
         if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $latest.Hash) { throw 'SHA256 incorrecto; descarga rechazada.' }
         $stage=Join-Path $work 'stage'; $backup=Join-Path $work 'backup'
         $files=Expand-ValidatedGamePackage $zip $stage $latest.Version
         Install-GamePackage $Root $stage $files $backup
+        if ($StatusFile) { [IO.File]::WriteAllText($StatusFile,"current`n$($latest.Version)") }
     }
 } catch {
     $exitCode=1

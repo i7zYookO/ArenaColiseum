@@ -20,6 +20,7 @@ private:
     int selected_{0}, color_{1};
     bool stroke_{false};
     bool releaseView_{false};
+    bool publishing_{false};
     ac::AuthorJob publication_;
     ac::ui::Button release_{{240,4,74,22},"Release"};
     ac::ui::Button includePng_{{60,50,200,22},"Incluir mis PNG en el juego"};

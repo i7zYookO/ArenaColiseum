@@ -44,8 +44,8 @@ bool CosmeticEditor::Update(float dt,const ui::UIContext& context) {
                 }
                 message_=ec?"Error copiando PNG al proyecto":"PNG incluidos en assets/cosmetics";
             }
-            if(ui::UpdateButton(package_,context,false,dt)) publication_.Start(false);
-            if(ui::UpdateButton(publish_,context,false,dt)) publication_.Start(true);
+            if(ui::UpdateButton(package_,context,false,dt) && publication_.Start(false)) publishing_=false;
+            if(ui::UpdateButton(publish_,context,false,dt) && publication_.Start(true)) publishing_=true;
         }
         return false;
     }
@@ -93,7 +93,7 @@ void CosmeticEditor::Draw() {
         render::DrawTextShadow("PUBLICACION ADMIN",72,10,14,RAYWHITE);
         render::DrawTextShadow("El ZIP siempre excluye herramientas Admin",35,32,10,SKYBLUE);
         ui::DrawButton(includePng_,false); ui::DrawButton(package_,false); ui::DrawButton(publish_,false); ui::DrawButton(back_,false);
-        const char* status=publication_.state==1?"Compilando y comprobando...":publication_.state==2?"ZIP listo en release_output":publication_.state==3?"Error: revisa publish.log":"Configura repo, login y tag";
+        const char* status=publication_.state==1?(publishing_?"Solicitando publicacion...":"Compilando y comprobando..."):publication_.state==2?(publishing_?"Solicitud enviada; revisa Actions":"ZIP listo en release_output"):publication_.state==3?"Error: revisa publish.log":"Configura repo, login y tag";
         render::DrawTextShadow(status,14,139,10,publication_.state==3?ORANGE:SKYBLUE);
         render::DrawTextShadow("Detalles: publish.log",8,169,10,GRAY);
         return;

@@ -12,8 +12,9 @@
 namespace ac::net {
 namespace {
 
-constexpr auto kConnectTimeout = std::chrono::milliseconds(5000);
-constexpr auto kLobbyTimeout = std::chrono::milliseconds(3000);
+// Allow initial UDP retransmissions over Internet tunnels; Poll stays nonblocking.
+constexpr auto kConnectTimeout = std::chrono::milliseconds(15000);
+constexpr auto kLobbyTimeout = std::chrono::milliseconds(10000);
 constexpr auto kDisconnectTimeout = std::chrono::milliseconds(750);
 constexpr int kMaxEventsPerPoll = 256;
 

@@ -23,7 +23,6 @@ goto :parse_args
 set "RULE_NAME=ArenaColiseum-LAN-UDP-7777"
 set "ARENA_EXE=%~dp0ArenaColiseum.exe"
 if not exist "%ARENA_EXE%" set "ARENA_EXE=%~dp0build\Release\ArenaColiseum.exe"
-if not exist "%ARENA_EXE%" set "ARENA_EXE=%~dp0build-mingw\ArenaColiseum.exe"
 if exist "%ARENA_EXE%" goto :exe_found
 echo ERROR: No se encontro ArenaColiseum.exe junto a este archivo.
 echo Reinstala el juego o copia Configurar_Red.bat a la carpeta del juego.

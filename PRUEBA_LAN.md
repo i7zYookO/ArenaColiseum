@@ -6,8 +6,7 @@ un servidor en Internet.
 
 ## Prueba rapida en una sola computadora
 
-1. Compila el juego y ejecuta `Probar_LAN_Local.bat`; abre dos instancias y,
-   para MinGW, agrega automaticamente sus DLL al `PATH` de esas ventanas.
+1. Compila el juego y ejecuta `Probar_LAN_Local.bat`; abre dos instancias del juego.
 2. En la primera ventana: `Multijugador` -> escribe un nombre ->
    `Hostear Partida`.
 3. En la segunda: `Multijugador` -> usa la IP `127.0.0.1` ->
@@ -38,14 +37,12 @@ negativo de ese comando no diagnostica este juego.
 La prueba abre un host y un cliente reales en `127.0.0.1` y verifica conexion,
 lobby, inicio, input y un snapshot que contiene jugadores, bots y proyectiles.
 
-Con MinGW/MSYS2:
+Con MSVC:
 
 ```powershell
-$arenaCompilerBin = 'C:\msys64\ucrt64\bin'
-$env:Path = "$arenaCompilerBin;$env:Path"
-cmake --preset mingw-release
-cmake --build --preset mingw-release --target ArenaNetLoopbackTest
-ctest --test-dir build-mingw -R net_loopback --output-on-failure
+cmake --preset msvc-release
+cmake --build --preset msvc-release --target ArenaNetLoopbackTest ArenaNetTunnelTest
+ctest --test-dir build -C Release -R net_ --output-on-failure
 ```
 
 El resultado correcto termina con:

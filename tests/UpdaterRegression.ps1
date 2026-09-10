@@ -58,4 +58,32 @@ $rejected=$false
 try { Get-LatestGameRelease $testRoot | Out-Null } catch { $rejected=$true }
 Assert $rejected 'Untrusted release URL accepted'
 Remove-Item Function:\Invoke-RestMethod
-Write-Output 'PASS: package validation, admin rejection, version check, traversal, preservation and rollback'
+# API failure must use the public manifest without accepting a different repo.
+$script:requests=[Collections.Generic.List[string]]::new()
+$script:badManifest=$false
+function Invoke-RestMethod {
+    param($Uri,$Headers,$TimeoutSec)
+    $script:requests.Add($Uri)
+    if ($Uri -like 'https://api.github.com/*') { throw '403 rate limit' }
+    $repo=if ($script:badManifest) {'attacker/other'} else {'example/arena'}
+    return [pscustomobject]@{version='1.2.0';url="https://github.com/$repo/releases/download/v1.2.0/ArenaColiseum-win-x64.zip";sha256=('b'*64);size=200}
+}
+$metadata=Get-LatestGameRelease $testRoot
+Assert ($metadata.Version -eq '1.2.0' -and $metadata.Hash -eq ('b'*64)) 'Manifest fallback failed'
+Assert ($script:requests.Count -eq 2) 'Fallback did not stop after success'
+$script:badManifest=$true
+$rejected=$false
+try { Get-LatestGameRelease $testRoot | Out-Null } catch { $rejected=$true }
+Assert $rejected 'Manifest changed pinned repository'
+Remove-Item Function:\Invoke-RestMethod
+$script:attempts=0
+function Invoke-WebRequest {
+    param($Uri,$OutFile,[switch]$UseBasicParsing,$TimeoutSec,$Headers)
+    $script:attempts++
+    if ($script:attempts -lt 2) { throw 'connection reset' }
+    Set-Content -LiteralPath $OutFile -Value 'complete'
+}
+Save-GameDownload 'https://github.com/example/download' (Join-Path $testRoot 'download.zip')
+Assert ($script:attempts -eq 2) 'Download did not retry'
+Remove-Item Function:\Invoke-WebRequest
+Write-Output 'PASS: validation, rollback, manifest fallback, repository pinning, download retries'

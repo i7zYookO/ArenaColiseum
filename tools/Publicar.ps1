@@ -8,12 +8,25 @@ Set-Location -LiteralPath $root
 if ($Repository -and $Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw 'Repository debe ser usuario/repositorio.' }
 $version=(Get-Content -LiteralPath (Join-Path $root 'version.txt') -Raw).Trim()
 if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'version.txt debe contener MAJOR.MINOR.PATCH.' }
+if ($Publish) {
+    if (!$Repository) { $Repository=(Get-Content update-config.json -Raw | ConvertFrom-Json).repository }
+    $command=Get-Command gh -ErrorAction SilentlyContinue
+    $gh=if ($command) {$command.Source} else {Join-Path $env:ProgramFiles 'GitHub CLI/gh.exe'}
+    if (!(Test-Path -LiteralPath $gh)) { throw 'Instala GitHub CLI e inicia sesion.' }
+    # Admin publication queues the same workflow as the command-line publisher.
+    # The version tag must already identify committed source on GitHub.
+    & $gh workflow run release.yml --repo $Repository --ref "v$version"
+    if ($LASTEXITCODE) { throw 'No se pudo solicitar la publicacion. Primero sube el tag con Publicar_Version.bat.' }
+    Write-Output "Publicacion solicitada. Comprueba el resultado en https://github.com/$Repository/actions"
+    Stop-Transcript | Out-Null
+    exit 0
+}
 # Always compile a public binary from source, even when invoked by the admin build.
 & cmake -S $root -B $BuildDirectory -DARENA_ADMIN=OFF -DBUILD_TESTING=ON --log-level=WARNING
 if ($LASTEXITCODE) { throw 'Fallo CMake.' }
 # FetchContent can reconfigure raylib while several Visual Studio projects start.
 # Build sequentially so those projects do not contend for the same MSBuild logs.
-& cmake --build $BuildDirectory --config Release --parallel 1
+& cmake --build $BuildDirectory --config Release --target ArenaColiseum ArenaNetLoopbackTest ArenaNetTunnelTest ArenaGameplayRegression --parallel 1
 if ($LASTEXITCODE) { throw 'Fallo compilacion.' }
 & ctest --test-dir $BuildDirectory -C Release --output-on-failure
 if ($LASTEXITCODE) { throw 'Fallaron las pruebas; no se crea release.' }
@@ -48,24 +61,20 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip=Join-Path $output 'ArenaColiseum-win-x64.zip'
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip }
 [IO.Compression.ZipFile]::CreateFromDirectory($stage,$zip)
+$repairStage=Join-Path $output ('repair-'+[Guid]::NewGuid().ToString('N'))
+[IO.Directory]::CreateDirectory((Join-Path $repairStage 'tools')) | Out-Null
+foreach($file in @('Reparar_Actualizacion.bat','Actualizar.ps1','tools/UpdateCore.ps1')) {
+    Copy-Item -LiteralPath (Join-Path $root $file) -Destination (Join-Path $repairStage $file)
+}
+$repairZip=Join-Path $output 'ArenaColiseum-reparar-updater.zip'
+if (Test-Path -LiteralPath $repairZip) { Remove-Item -LiteralPath $repairZip }
+[IO.Compression.ZipFile]::CreateFromDirectory($repairStage,$repairZip)
 $hash=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 Set-Content -LiteralPath (Join-Path $output 'SHA256SUMS.txt') -Value "$hash  ArenaColiseum-win-x64.zip" -Encoding ASCII
+if (!$Repository) { $Repository=(Get-Content -LiteralPath (Join-Path $root 'update-config.json') -Raw | ConvertFrom-Json).repository }
+if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw 'Configura Repository antes de generar el manifiesto.' }
+@{version=$version;url="https://github.com/$Repository/releases/download/v$version/ArenaColiseum-win-x64.zip";sha256=$hash;size=(Get-Item -LiteralPath $zip).Length} |
+    ConvertTo-Json | Set-Content -LiteralPath (Join-Path $output 'arena-update.json') -Encoding UTF8
 Write-Output "Paquete PUBLICO listo: $zip (v$version)"
-if ($Publish) {
-    if (!$Repository) { $Repository=(Get-Content -LiteralPath (Join-Path $root 'update-config.json') -Raw | ConvertFrom-Json).repository }
-    if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw 'Configura Repository antes de publicar.' }
-    $gh=(Get-Command gh -ErrorAction SilentlyContinue).Source
-    if (!$gh) {
-        $ghCandidates=@(
-            (Join-Path $env:ProgramFiles 'GitHub CLI/gh.exe'),
-            (Join-Path $env:LOCALAPPDATA 'Programs/GitHub CLI/gh.exe'),
-            (Join-Path $env:LOCALAPPDATA 'Microsoft/WinGet/Links/gh.exe')
-        )
-        $gh=$ghCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-    }
-    if (!$gh) { throw 'Instala GitHub CLI y ejecuta gh auth login; tambien puedes subir el ZIP en github.com.' }
-    & $gh release create "v$version" $zip (Join-Path $output 'SHA256SUMS.txt') --repo $Repository --verify-tag --title "Arena Coliseum $version" --generate-notes
-    if ($LASTEXITCODE) { throw 'No se pudo publicar. Verifica autenticacion y que el tag ya exista en GitHub.' }
-}
 
 Stop-Transcript | Out-Null

@@ -2,6 +2,9 @@ cmake_minimum_required(VERSION 3.20)
 
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/version.txt" ARENA_VERSION LIMIT_COUNT 1)
 project(ArenaColiseum VERSION ${ARENA_VERSION} LANGUAGES CXX)
+if(WIN32 AND NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+  message(FATAL_ERROR "La distribucion Windows requiere 64 bits. Configura una carpeta nueva con -A x64.")
+endif()
 option(ARENA_ADMIN "Include local cosmetic authoring tools" OFF)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -126,6 +129,16 @@ if (BUILD_TESTING)
   endif()
   add_test(NAME net_loopback COMMAND ArenaNetLoopbackTest)
   set_tests_properties(net_loopback PROPERTIES TIMEOUT 15)
+  add_executable(ArenaNetTunnelTest tests/NetTunnelTest.cpp
+    src/net/NetRuntime.cpp src/net/NetHost.cpp src/net/NetClient.cpp)
+  target_include_directories(ArenaNetTunnelTest PRIVATE src ${enet_SOURCE_DIR}/include)
+  target_link_libraries(ArenaNetTunnelTest PRIVATE enet Threads::Threads)
+  if(WIN32)
+    target_compile_definitions(ArenaNetTunnelTest PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(ArenaNetTunnelTest PRIVATE ws2_32 winmm)
+  endif()
+  add_test(NAME net_tunnel COMMAND ArenaNetTunnelTest)
+  set_tests_properties(net_tunnel PROPERTIES TIMEOUT 15)
 
   # Small hidden-window renderer used to visually inspect weapon silhouettes
   # without navigating through a full match.

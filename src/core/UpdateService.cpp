@@ -73,7 +73,7 @@ void UpdateService::Poll(float dt) {
     if (!process_) return;
     age_+=dt;
     DWORD result=WaitForSingleObject(process_,0);
-    if (result==WAIT_TIMEOUT && age_<35) return;
+    if (result==WAIT_TIMEOUT && age_<50) return;
     if (result==WAIT_TIMEOUT) TerminateProcess(process_,1); // only our read-only check process
     CloseHandle(process_); process_=nullptr;
     std::ifstream input(statusFile_); std::string label; std::getline(input,label); std::getline(input,detail);

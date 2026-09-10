@@ -3,7 +3,10 @@
 ; ============================================================
 
 #define MyAppName "Arena Coliseum"
-#define VersionFile FileOpen(SourcePath + "version.txt")
+#ifndef PackageRoot
+  #error Define PackageRoot usando tools/CrearInstalador.ps1
+#endif
+#define VersionFile FileOpen(PackageRoot + "\version.txt")
 #define MyAppVersion Trim(FileRead(VersionFile))
 #expr FileClose(VersionFile)
 #define MyAppExeName "ArenaColiseum.exe"
@@ -22,6 +25,7 @@ SolidCompression=yes
 ; Keep the game per-user like version 1.0. The network helper requests UAC
 ; only for its narrowly-scoped firewall rule.
 PrivilegesRequired=lowest
+MinVersion=10.0
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
@@ -34,29 +38,8 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "desktopicon"; Description: "Crear acceso directo en el escritorio"; GroupDescription: "Opciones adicionales:"
 
 [Files]
-Source: "{#SourceBase}\build\Release\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceBase}\media\sfx\MenuSong.mp3";                     DestDir: "{app}\media\sfx";            Flags: ignoreversion
-Source: "{#SourceBase}\media\sfx\Bfxr\BlipSelectionsMenus.wav";    DestDir: "{app}\media\sfx\Bfxr";       Flags: ignoreversion
-Source: "{#SourceBase}\media\sfx\Bfxr\Hit.wav";                    DestDir: "{app}\media\sfx\Bfxr";       Flags: ignoreversion
-Source: "{#SourceBase}\media\sfx\Bfxr\Jump.wav";                   DestDir: "{app}\media\sfx\Bfxr";       Flags: ignoreversion
-Source: "{#SourceBase}\media\sfx\Bfxr\Pickup.wav";                 DestDir: "{app}\media\sfx\Bfxr";       Flags: ignoreversion
-Source: "{#SourceBase}\media\sfx\Bfxr\ShootGrenadeShooter.wav";   DestDir: "{app}\media\sfx\Bfxr";       Flags: ignoreversion
-Source: "{#SourceBase}\media\sfx\Bfxr\ShootRiffle.wav";           DestDir: "{app}\media\sfx\Bfxr";       Flags: ignoreversion
-Source: "{#SourceBase}\media\sfx\Bfxr\ShootSniper.wav";           DestDir: "{app}\media\sfx\Bfxr";       Flags: ignoreversion
-Source: "{#SourceBase}\media\sfx\Bfxr\ShootShotgun1.wav";         DestDir: "{app}\media\sfx\Bfxr";       Flags: ignoreversion
-Source: "{#SourceBase}\PRUEBA_LAN.md";                              DestDir: "{app}";                        Flags: ignoreversion
-Source: "{#SourceBase}\Probar_LAN_Local.bat";                       DestDir: "{app}";                        Flags: ignoreversion
-Source: "{#SourceBase}\Configurar_Red.bat";                         DestDir: "{app}";                        Flags: ignoreversion
-Source: "{#SourceBase}\01_INSTALAR_Y_COMPARTIR_CON_AMIGOS.md";      DestDir: "{app}";                        Flags: ignoreversion
-Source: "{#SourceBase}\02_JUGAR_PARTIDA_DE_PRUEBA_LAN.md";          DestDir: "{app}";                        Flags: ignoreversion
-
-Source: "{#SourceBase}\Jugar.bat"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceBase}\Actualizar.ps1"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceBase}\version.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceBase}\build\Release\build-flavor.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceBase}\update-config.json"; DestDir: "{app}"; Flags: onlyifdoesntexist
-Source: "{#SourceBase}\tools\UpdateCore.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
-Source: "{#SourceBase}\assets\*"; DestDir: "{app}\assets"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#PackageRoot}\*"; DestDir: "{app}"; Excludes: "update-config.json"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#PackageRoot}\update-config.json"; DestDir: "{app}"; Flags: onlyifdoesntexist
 
 [Icons]
 Name: "{group}\{#MyAppName}";          Filename: "{app}\Jugar.bat"; WorkingDir: "{app}"
