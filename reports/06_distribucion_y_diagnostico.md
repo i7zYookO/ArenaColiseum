@@ -88,6 +88,12 @@ No hay validacion real en ARM, Linux, macOS, Android o iOS. No se garantiza toda
 
 La validacion local no sustituye una prueba entre dos PCs usando el tunel publico ni el diagnostico de la PC afectada. El resultado del workflow real se consulta en Actions.
 
+## Resultado de publicacion verificado
+
+La [ejecucion 34527382145](https://github.com/i7zYookO/ArenaColiseum/actions/runs/34527382145) termino correctamente en 3 minutos y 4 segundos. La [release v1.2.2](https://github.com/i7zYookO/ArenaColiseum/releases/tag/v1.2.2) es publica e incluye ZIP, instalador, manifiesto, SHA256 y kit de reparacion de 6 KB.
+
+Se ejecuto el script original de una instalacion 1.2.1 aislada contra la release real. Descargo y aplico 1.2.2: el ejecutable cambio y su SHA256 coincide con el archivo extraido del ZIP descargado (`99C0EDA95E72113A69451EA366996BDCE4A3D0BCFCCDFDBC802BCE7C7BC2BFD3`). Tambien se forzo un fallo simulado de API y la via alternativa obtuvo el manifiesto real publicado y el hash correcto del ZIP. No se inicio el juego de esa copia ni se modifico la instalacion del usuario.
+
 ## Fuentes
 
 - [Playit: comprobar bloqueo y DNS](https://playit.gg/support/is-playit-blocked/).
