@@ -10,7 +10,9 @@ namespace ac {
 Viewport ComputeViewport(int windowW, int windowH) {
     const float sx = static_cast<float>(windowW) / static_cast<float>(cfg::VIRTUAL_W);
     const float sy = static_cast<float>(windowH) / static_cast<float>(cfg::VIRTUAL_H);
-    const float scale = std::max(1.0f, std::floor(std::min(sx, sy)));
+    // Use all available pixels while preserving the virtual 16:9 canvas.
+    // Point filtering keeps the pixel-art edges crisp at fractional scales.
+    const float scale = std::max(0.01f, std::min(sx, sy));
     const float usedW = static_cast<float>(cfg::VIRTUAL_W) * scale;
     const float usedH = static_cast<float>(cfg::VIRTUAL_H) * scale;
     const float ox = (static_cast<float>(windowW) - usedW) * 0.5f;
@@ -30,4 +32,3 @@ Vector2 GetMouseVirtual(const Viewport& vp) {
 }
 
 }  // namespace ac
-

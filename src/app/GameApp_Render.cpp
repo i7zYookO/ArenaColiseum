@@ -73,7 +73,7 @@ void GameApp::RenderMenu() {
         render::DrawTextShadow("Nombre:", 84, 86, 10, {180,180,190,255});
         DrawRectangle(84,96,152,16, typingName_ ? Color{60,60,80,255}:Color{40,40,55,255});
         DrawRectangleLines(84,96,152,16, typingName_ ? Color{120,180,255,255}:Color{80,80,100,255});
-        std::string nameDisplay = playerName_.empty() ? "Jugador" : playerName_;
+        std::string nameDisplay = playerName_;
         if (typingName_ && ((int)(menuTime_*2)%2==0)) nameDisplay += '|';
         render::DrawTextShadow(nameDisplay.c_str(), 88, 99, 10, RAYWHITE);
         render::DrawTextShadow("Color:", 84, 112, 10, {180,180,190,255});
@@ -94,6 +94,12 @@ void GameApp::RenderMenu() {
         ui::DrawButton(btnBack_, false);
     } else if(scene_==Scene::MenuMain){
         DrawUpdateCloud();
+#ifndef ARENA_VERSION_STRING
+#define ARENA_VERSION_STRING "desarrollo"
+#endif
+        const char* versionLabel = "Version " ARENA_VERSION_STRING;
+        render::DrawTextShadow(versionLabel, VIRTUAL_W - MeasureText(versionLabel, 10) - 5,
+                               VIRTUAL_H - 12, 10, {255,235,120,255});
 #ifdef ARENA_ADMIN
         ui::DrawButton(btnAdmin_,false);
 #endif
@@ -511,6 +517,9 @@ void GameApp::RenderPlaying() {
     EndMode2D();
     // HUD
     int ba=0;for(const auto&b:bots_)if(b.alive)ba++;
+    int onlinePlayers=0;
+    if (isHosting_ || isClient_)
+        for (bool active : networkPlayerActive_) if (active) ++onlinePlayers;
     // Never shrink HUD text below the native font size. Compact UI still
     // reduces button geometry; values above 100% enlarge the HUD as requested.
     const float readableHudScale = std::max(1.0f, settings_.uiScale);
@@ -518,7 +527,10 @@ void GameApp::RenderPlaying() {
     Camera2D hudRight{{320,0},{320,0},0,readableHudScale};
     BeginMode2D(hudLeft);
     ui::DrawHealthBar(player_.hp,params_.playerHp,8,6,80,10);
-    render::DrawTextShadow(TextFormat("Bots: %d",ba),8,22,10,RAYWHITE);
+    if (isHosting_ || isClient_)
+        render::DrawTextShadow(TextFormat("Jugadores: %d",onlinePlayers),8,22,10,RAYWHITE);
+    else
+        render::DrawTextShadow(TextFormat("Bots: %d",ba),8,22,10,RAYWHITE);
     if(gameMode_==GameMode::Endless)
         render::DrawTextShadow(TextFormat("Score: %d",endlessState_.score),8,34,10,{255,235,120,255});
     else
@@ -549,6 +561,8 @@ void GameApp::RenderPlaying() {
     if (isHosting_ || isClient_) {
         const char* role = isHosting_ ? "HOST LAN" : "CLIENTE LAN";
         render::DrawTextShadow(role, 8, 86, 10, isHosting_ ? Color{255,235,120,255} : Color{120,200,255,255});
+        if (!player_.alive)
+            render::DrawTextShadow("Reapareciendo...", 112, 88, 12, {255,235,120,255});
     }
     if(scene_==Scene::GameOver || onlineGameOver_){
         bool win=onlineGameOver_ ? onlineVictory_ : player_.alive;

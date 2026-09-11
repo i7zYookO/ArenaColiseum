@@ -40,6 +40,7 @@ void GameApp::InitAmmo() {
 void GameApp::Init() {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
     InitWindow(VIRTUAL_W * 4, VIRTUAL_H * 4, "Arena Coliseum");
+    ToggleBorderlessWindowed();
     SetExitKey(KEY_NULL);
     SetTargetFPS(60);
     rt_ = LoadRenderTexture(VIRTUAL_W, VIRTUAL_H);
@@ -119,7 +120,8 @@ void GameApp::ResetRun() {
     player_ = {};
     player_.pos = currentMap_.playerSpawn;
     player_.size = Vector2{12,14};
-    if (gameMode_ == GameMode::Arena) {
+    const bool onlineMatch = isHosting_ || isClient_;
+    if (gameMode_ == GameMode::Arena && !onlineMatch) {
         for (int i = 0; i < 4; i++) {
             float px = (float)GetRandomValue(20, world::MapWidth(currentMap_)*cfg::TILE - 20);
             pickups_.push_back({Vector2{px, 40.0f}, 6.0f, 20, true, 0.0f});
@@ -135,7 +137,7 @@ void GameApp::ResetRun() {
     playerDropDown_=false; dropDownTimer_=0;
     camShake_=0; camShakeT_=0; hitFlash_=0;
     cam_.target = Vector2{player_.pos.x+player_.size.x*0.5f, player_.pos.y+player_.size.y*0.5f};
-    if (gameMode_ == GameMode::Arena) ent::SpawnBots(bots_, currentMap_, params_);
+    if (gameMode_ == GameMode::Arena && !onlineMatch) ent::SpawnBots(bots_, currentMap_, params_);
     else bots_.clear();
     InitAmmo();
     playerWeapon_ = game::WeaponType::Rifle;
@@ -147,6 +149,7 @@ void GameApp::ResetRun() {
     networkShootCd_ = {};
     networkShieldHp_.fill(100.0f);
     networkShieldCd_ = {}; networkShieldQuiet_ = {}; networkInputAge_ = {}; networkLastSequence_ = {};
+    networkRespawnTimer_ = {};
     shieldHp_ = 100; shieldCd_ = 0; shieldNoDamageTimer_ = 0; shieldActive_ = false;
     netSnapshotAccumulator_ = 0.0f;
     netServerTick_ = 0;
@@ -190,6 +193,7 @@ void GameApp::Run() {
     Init();
     while (!WindowShouldClose()) {
         float dt = std::min(GetFrameTime(),0.05f);
+        if (IsKeyPressed(KEY_F11)) ToggleBorderlessWindowed();
         Viewport vp = ComputeViewport(GetScreenWidth(), GetScreenHeight());
         menuTime_ += dt;
         updater_.Poll(dt);
@@ -227,8 +231,11 @@ void GameApp::Run() {
         if (IsKeyPressed(KEY_ESCAPE) && !chatOpen_ && (scene_==Scene::Playing || scene_==Scene::GameOver || scene_==Scene::MenuMain)) {
             optionsOpen_ = !optionsOpen_; toggledOptions = true;
         }
+        const bool optionsWereOpen = optionsOpen_;
         if (optionsOpen_ && !toggledOptions) UpdateOptions(dt,ui);
-        if (optionsOpen_ || toggledOptions) {
+        // Consume the click/key that closes the modal. Otherwise it can also
+        // activate the main-menu button occupying the same screen position.
+        if (optionsWereOpen || optionsOpen_ || toggledOptions) {
             if (scene_==Scene::Playing && (isHosting_ || isClient_)) UpdatePlaying(dt,ui);
         } else if (scene_==Scene::MenuMain||scene_==Scene::MenuName||scene_==Scene::MenuPlay||scene_==Scene::MenuMap||scene_==Scene::MenuDifficulty||scene_==Scene::MenuMultiplayer||scene_==Scene::Lobby)
             UpdateMenu(dt, ui);

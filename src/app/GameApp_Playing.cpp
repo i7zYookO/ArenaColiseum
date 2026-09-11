@@ -405,16 +405,10 @@ void GameApp::UpdatePlaying(float dt, const ui::UIContext& ui) {
     }
     int ba=0;for(const auto&b:bots_)if(b.alive)ba++;
     if (isHosting_ || isClient_) {
-        bool allPlayersDead = !player_.alive;
-        for (int slot = 1; slot < net::MAX_PLAYERS; ++slot) {
-            if (networkPlayerActive_[slot] && networkPlayers_[slot].alive) {
-                allPlayersDead = false;
-                break;
-            }
-        }
         if (isHosting_) {
-            onlineGameOver_ = allPlayersDead || (gameMode_ == GameMode::Arena && ba == 0);
-            onlineVictory_ = !allPlayersDead && gameMode_ == GameMode::Arena && ba == 0;
+            UpdateOnlineRespawns(dt);
+            onlineGameOver_ = false;
+            onlineVictory_ = false;
             BroadcastHostSnapshot(dt);
         } else {
             SendClientInput(wish, mw, wantsToShoot);
@@ -426,6 +420,46 @@ void GameApp::UpdatePlaying(float dt, const ui::UIContext& ui) {
     }
     Vector2 dt2{player_.pos.x+player_.size.x*0.5f,player_.pos.y+player_.size.y*0.5f};
     cam_.target=Vector2Lerp(cam_.target,dt2,1-std::exp(-8*dt));
+}
+
+void GameApp::RespawnOnlinePlayer(int slot) {
+    ent::Actor& actor = slot == 0 ? player_ : networkPlayers_[slot];
+    actor = {};
+    actor.size = Vector2{12,14};
+    actor.hp = params_.playerHp;
+    actor.alive = true;
+    actor.pos = currentMap_.playerSpawn;
+    actor.pos.x += static_cast<float>(slot * 18);
+    world::ClampToMap(currentMap_, actor.pos);
+    networkShieldHp_[slot] = 100.0f;
+    networkShieldCd_[slot] = 0.0f;
+    networkShieldQuiet_[slot] = 0.0f;
+    networkShieldActive_[slot] = false;
+    networkShootCd_[slot] = 0.0f;
+    networkRespawnTimer_[slot] = 0.0f;
+    if (slot == 0) {
+        shieldHp_ = 100.0f;
+        shieldCd_ = 0.0f;
+        shieldNoDamageTimer_ = 0.0f;
+        shieldActive_ = false;
+        InitAmmo();
+    }
+}
+
+void GameApp::UpdateOnlineRespawns(float dt) {
+    if (!isHosting_) return;
+    for (int slot = 0; slot < net::MAX_PLAYERS; ++slot) {
+        if (slot > 0 && !networkPlayerActive_[slot]) continue;
+        ent::Actor& actor = slot == 0 ? player_ : networkPlayers_[slot];
+        if (actor.alive) {
+            networkRespawnTimer_[slot] = 0.0f;
+        } else if (networkRespawnTimer_[slot] <= 0.0f) {
+            networkRespawnTimer_[slot] = 3.0f;
+        } else {
+            networkRespawnTimer_[slot] -= dt;
+            if (networkRespawnTimer_[slot] <= 0.0f) RespawnOnlinePlayer(slot);
+        }
+    }
 }
 
 void GameApp::SendClientInput(float wish, Vector2 aimPoint, bool wantsToShoot) {
@@ -671,8 +705,10 @@ void GameApp::ApplyClientSnapshot(float dt) {
             const Vector2 authoritative{own.posX, own.posY};
             // Host echoes the client's predicted movement. Only a large
             // correction snaps position; health/death always comes from host.
-            if (Vector2Distance(player_.pos, authoritative) > 48.0f)
+            const bool respawned = !player_.alive && own.alive != 0;
+            if (respawned || Vector2Distance(player_.pos, authoritative) > 48.0f)
                 player_.pos = authoritative;
+            if (respawned) player_.vel = Vector2{own.velX, own.velY};
             if (own.hp < player_.hp) { hitFlash_=0.12f; camShakeT_=0.14f; }
             shieldHp_ = own.shieldHp; shieldCd_ = own.shieldCooldown; shieldActive_ = own.shieldActive != 0;
             player_.hp = own.hp;

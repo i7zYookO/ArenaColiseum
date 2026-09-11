@@ -97,6 +97,7 @@ target_include_directories(ArenaColiseum PRIVATE
   src
   ${enet_SOURCE_DIR}/include
 )
+target_compile_definitions(ArenaColiseum PRIVATE ARENA_VERSION_STRING="${ARENA_VERSION}")
 target_link_libraries(ArenaColiseum PRIVATE raylib enet Threads::Threads)
 
 if (WIN32)

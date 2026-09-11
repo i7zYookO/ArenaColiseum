@@ -69,6 +69,8 @@ private:
     void SendClientInput(float wish, Vector2 aimPoint, bool wantsToShoot);
     void BroadcastHostSnapshot(float dt);
     void ApplyClientSnapshot(float dt);
+    void UpdateOnlineRespawns(float dt);
+    void RespawnOnlinePlayer(int slot);
 
     void UpdateOptions(float dt, const ac::ui::UIContext& ui);
     void RenderOptions();
@@ -203,6 +205,7 @@ private:
     std::array<float, ac::net::MAX_PLAYERS> networkShootCd_{};
     std::array<float, ac::net::MAX_PLAYERS> networkShieldHp_{};
     std::array<float, ac::net::MAX_PLAYERS> networkShieldCd_{}, networkShieldQuiet_{}, networkInputAge_{};
+    std::array<float, ac::net::MAX_PLAYERS> networkRespawnTimer_{};
     std::array<uint32_t, ac::net::MAX_PLAYERS> networkLastSequence_{};
     float netSnapshotAccumulator_{0.0f};
     uint32_t netServerTick_{0};
