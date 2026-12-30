@@ -1,5 +1,6 @@
 #pragma once
 #include "net/NetCommon.h"
+#include "net/Rendezvous.h"
 #include "enet/enet.h"
 #include <chrono>
 #include <deque>
@@ -11,6 +12,9 @@ namespace ac::net {
 
 enum class ClientState { Disconnected, Connecting, AwaitingLobby, InLobby, Playing };
 
+// Addresses of this PC for a socket on that port (LAN and Tailscale).
+std::vector<ENetAddress> LocalEndpoints(uint16_t port);
+
 class NetClient {
 public:
     NetClient() = default;
@@ -21,6 +25,10 @@ public:
     // Starts a connection to an IPv4 or host name without blocking the caller. Poll() completes
     // the handshake or reports a timeout through GetLastError().
     bool BeginConnect(const std::string& hostIP, uint16_t port = DEFAULT_PORT);
+
+    // Joins the room of a code, wherever the host is.
+    bool BeginRoom(const std::string& code, const RendezvousServices& services = {});
+    const Rendezvous& Room() const { return room_; }
 
     // Blocking compatibility wrapper used by headless tools/tests. The game UI
     // uses BeginConnect() so rendering and input keep running while it connects.
@@ -51,9 +59,12 @@ public:
 
 private:
     void DestroyTransport();
+    bool Prepare();
     bool StartHandshake(uint32_t address);
+    std::string RoomProblem() const;
 
     ENetHost* client_{nullptr};
+    Rendezvous room_;
     ENetPeer* server_{nullptr};
     ClientState state_{ClientState::Disconnected};
     NetLobbyUpdate lobbyInfo_{};

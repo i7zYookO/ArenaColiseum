@@ -1,5 +1,6 @@
 #pragma once
 #include "net/NetCommon.h"
+#include "net/Rendezvous.h"
 #include "enet/enet.h"
 #include <string>
 #include <vector>
@@ -25,6 +26,10 @@ public:
 
     bool Start(uint16_t port = DEFAULT_PORT);
     void Stop();
+    // Room code for friends in other homes. Start() must have succeeded.
+    void OpenRoom(const RendezvousServices& services = {});
+    const std::string& RoomCode() const { return roomCode_; }
+    const Rendezvous& Room() const { return room_; }
     void Poll();
     void BroadcastLobbyUpdate();
     void BroadcastGameStart(const NetGameStart& start);
@@ -57,6 +62,8 @@ public:
 
 private:
     ENetHost* host_{nullptr};
+    Rendezvous room_;
+    std::string roomCode_;
     std::vector<ConnectedPlayer> players_;
     std::vector<ChatEntry> pendingChats_;
     std::string hostName_{"Host"};

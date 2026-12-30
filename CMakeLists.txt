@@ -88,7 +88,7 @@ add_executable(ArenaColiseum
   src/royale/View.cpp
   src/net/NetRuntime.cpp
   src/net/NetHost.cpp
-  src/net/NetClient.cpp
+  src/net/NetClient.cpp src/net/Rendezvous.cpp
 )
 
 if (ARENA_ADMIN)
@@ -118,7 +118,7 @@ if (WIN32)
   # etc. as macros/functions, which conflict with raylib's own definitions of those names.
   target_compile_definitions(ArenaColiseum PRIVATE
     NOMINMAX WIN32_LEAN_AND_MEAN NOGDI NOUSER)
-  target_link_libraries(ArenaColiseum PRIVATE ws2_32 winmm)
+  target_link_libraries(ArenaColiseum PRIVATE ws2_32 winmm winhttp bcrypt)
 endif()
 
 # Headless networking smoke test. It starts a real ENet host and client on
@@ -129,7 +129,7 @@ if (BUILD_TESTING)
     tests/NetLoopbackTest.cpp
     src/net/NetRuntime.cpp
     src/net/NetHost.cpp
-    src/net/NetClient.cpp
+    src/net/NetClient.cpp src/net/Rendezvous.cpp
   )
   target_include_directories(ArenaNetLoopbackTest PRIVATE
     src
@@ -139,29 +139,38 @@ if (BUILD_TESTING)
   if (WIN32)
     target_compile_definitions(ArenaNetLoopbackTest PRIVATE
       NOMINMAX WIN32_LEAN_AND_MEAN)
-    target_link_libraries(ArenaNetLoopbackTest PRIVATE ws2_32 winmm)
+    target_link_libraries(ArenaNetLoopbackTest PRIVATE ws2_32 winmm winhttp bcrypt)
   endif()
   add_test(NAME net_loopback COMMAND ArenaNetLoopbackTest)
   set_tests_properties(net_loopback PROPERTIES TIMEOUT 15)
   add_executable(ArenaNetTunnelTest tests/NetTunnelTest.cpp
-    src/net/NetRuntime.cpp src/net/NetHost.cpp src/net/NetClient.cpp)
+    src/net/NetRuntime.cpp src/net/NetHost.cpp src/net/NetClient.cpp src/net/Rendezvous.cpp)
   target_include_directories(ArenaNetTunnelTest PRIVATE src ${enet_SOURCE_DIR}/include)
   target_link_libraries(ArenaNetTunnelTest PRIVATE enet Threads::Threads)
   if(WIN32)
     target_compile_definitions(ArenaNetTunnelTest PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-    target_link_libraries(ArenaNetTunnelTest PRIVATE ws2_32 winmm)
+    target_link_libraries(ArenaNetTunnelTest PRIVATE ws2_32 winmm winhttp bcrypt)
   endif()
   add_test(NAME net_tunnel COMMAND ArenaNetTunnelTest)
   set_tests_properties(net_tunnel PROPERTIES TIMEOUT 15)
+  if(WIN32)
+    # Room codes against local fakes; with arguments, against the real services.
+    add_executable(ArenaRoomTest tests/RoomTest.cpp src/net/NetRuntime.cpp src/net/NetHost.cpp src/net/NetClient.cpp src/net/Rendezvous.cpp)
+    target_include_directories(ArenaRoomTest PRIVATE src ${enet_SOURCE_DIR}/include)
+    target_compile_definitions(ArenaRoomTest PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(ArenaRoomTest PRIVATE enet Threads::Threads ws2_32 winmm winhttp bcrypt)
+    add_test(NAME room_codes COMMAND ArenaRoomTest)
+    set_tests_properties(room_codes PROPERTIES TIMEOUT 120)
+  endif()
   # Full matches over the real network code. With arguments it also checks two PCs.
   add_executable(ArenaSessionTest tests/SessionTest.cpp src/royale/Session.cpp src/royale/Content.cpp
     src/royale/Arenas.cpp src/royale/Match.cpp src/royale/Bots.cpp src/world/Map.cpp src/world/Collision.cpp
-    src/render/Assets.cpp src/net/NetRuntime.cpp src/net/NetHost.cpp src/net/NetClient.cpp)
+    src/render/Assets.cpp src/net/NetRuntime.cpp src/net/NetHost.cpp src/net/NetClient.cpp src/net/Rendezvous.cpp)
   target_include_directories(ArenaSessionTest PRIVATE "${CMAKE_BINARY_DIR}/generated" src "${enet_SOURCE_DIR}/include")
   target_link_libraries(ArenaSessionTest PRIVATE raylib enet Threads::Threads)
   if(WIN32)
     target_compile_definitions(ArenaSessionTest PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN NOGDI NOUSER)
-    target_link_libraries(ArenaSessionTest PRIVATE ws2_32 winmm)
+    target_link_libraries(ArenaSessionTest PRIVATE ws2_32 winmm winhttp bcrypt)
   endif()
   # Independent parts, so ctest -j can run them side by side.
   foreach(part red partida1 partida2 errores)
@@ -183,7 +192,7 @@ if (BUILD_TESTING)
   if (WIN32)
     target_compile_definitions(ArenaWeaponPreview PRIVATE
       NOMINMAX WIN32_LEAN_AND_MEAN NOGDI NOUSER)
-    target_link_libraries(ArenaWeaponPreview PRIVATE ws2_32 winmm)
+    target_link_libraries(ArenaWeaponPreview PRIVATE ws2_32 winmm winhttp bcrypt)
   endif()
 endif()
 
@@ -228,7 +237,7 @@ if (BUILD_TESTING AND NOT ARENA_ADMIN)
   target_link_libraries(ArenaAppRegression PRIVATE raylib enet Threads::Threads)
   if(WIN32)
     target_compile_definitions(ArenaAppRegression PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN NOGDI NOUSER)
-    target_link_libraries(ArenaAppRegression PRIVATE ws2_32 winmm)
+    target_link_libraries(ArenaAppRegression PRIVATE ws2_32 winmm winhttp bcrypt)
   endif()
   # Run manually on a desktop with OpenGL; CI runs the headless gameplay/net/updater suite.
 endif()

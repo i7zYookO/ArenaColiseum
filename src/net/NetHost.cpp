@@ -201,7 +201,23 @@ bool NetHost::Start(uint16_t port) {
     return true;
 }
 
+std::vector<ENetAddress> LocalEndpoints(uint16_t port) {
+    std::vector<ENetAddress> found;
+    for (const std::string& ip : {FindBestLocalIPv4(), FindTailscaleIPv4()}) {
+        ENetAddress a{};
+        if (!ip.empty() && enet_address_set_host_ip(&a, ip.c_str()) == 0) { a.port = port; found.push_back(a); }
+    }
+    return found;
+}
+
+void NetHost::OpenRoom(const RendezvousServices& services) {
+    if (!host_) return;
+    roomCode_ = Rendezvous::NewCode();
+    room_.Begin(host_, roomCode_, true, LocalEndpoints(port_), services);
+}
+
 void NetHost::Stop() {
+    room_.End(); roomCode_.clear();
     if (host_) {
         for (auto& player : players_) {
             if (player.peer) {
@@ -223,6 +239,7 @@ void NetHost::Stop() {
 
 void NetHost::Poll() {
     if (!host_) return;
+    room_.Poll();
     ENetEvent event{};
     int serviceResult = 0;
     int processedEvents = 0;

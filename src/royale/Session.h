@@ -27,6 +27,7 @@ public:
     void StartOffline(const Arena& arena, const MatchConfig& config, const Identity& me);
     bool Open(const Identity& me, uint16_t port = net::DEFAULT_PORT);
     bool Join(const std::string& host, uint16_t port, const Identity& me);
+    bool JoinRoom(const std::string& code, const Identity& me);
     void HostStart(const MatchConfig& config);
     // The host returns everybody to the lobby.
     void BackToLobby();
@@ -50,6 +51,11 @@ public:
     const std::string& error() const { return error_; }
     void ClearError() { error_.clear(); }
     net::NetHost* host() { return host_.get(); }
+
+    // How rooms with a code are published; tests replace or remove it.
+    bool useRooms{true};
+    net::RendezvousServices services;
+    net::NetClient* client() { return client_.get(); }
 
     Match match;
     std::vector<Event> events;       // to present; the reader clears it

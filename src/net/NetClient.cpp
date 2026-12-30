@@ -14,6 +14,7 @@ namespace {
 
 // Allow initial UDP retransmissions over Internet tunnels; Poll stays nonblocking.
 constexpr auto kConnectTimeout = std::chrono::milliseconds(15000);
+constexpr auto kRoomTimeout = std::chrono::milliseconds(30000);
 constexpr auto kLobbyTimeout = std::chrono::milliseconds(10000);
 constexpr auto kDisconnectTimeout = std::chrono::milliseconds(750);
 constexpr int kMaxEventsPerPoll = 256;
@@ -51,6 +52,7 @@ NetClient::~NetClient() {
 }
 
 void NetClient::DestroyTransport() {
+    room_.End();
     if (server_ && client_) enet_peer_reset(server_);
     server_ = nullptr;
     if (client_) {
@@ -63,7 +65,7 @@ void NetClient::DestroyTransport() {
     }
 }
 
-bool NetClient::BeginConnect(const std::string& hostIP, uint16_t port) {
+bool NetClient::Prepare() {
     if (client_ || initialized_) Disconnect(false);
 
     lastError_.clear();
@@ -72,15 +74,20 @@ bool NetClient::BeginConnect(const std::string& hostIP, uint16_t port) {
     lobbyReceived_ = false;
     pendingChats_.clear();
 
-    if (hostIP.empty()) {
-        lastError_ = "Escribe la dirección del anfitrión";
-        return false;
-    }
     if (!detail::AcquireENet()) {
         lastError_ = "No se pudo inicializar ENet";
         return false;
     }
     initialized_ = true;
+    return true;
+}
+
+bool NetClient::BeginConnect(const std::string& hostIP, uint16_t port) {
+    if (hostIP.empty()) {
+        lastError_ = "Escribe la dirección del anfitrión";
+        return false;
+    }
+    if (!Prepare()) return false;
 
     hostName_ = hostIP;
     targetPort_ = port;
@@ -105,8 +112,32 @@ bool NetClient::BeginConnect(const std::string& hostIP, uint16_t port) {
     return true;
 }
 
+bool NetClient::BeginRoom(const std::string& code, const RendezvousServices& services) {
+    if (!Prepare()) return false;
+    // Bound to any free port: that port is what the other PC must learn.
+    ENetAddress bound{}; bound.host = ENET_HOST_ANY; bound.port = 0;
+    client_ = enet_host_create(&bound, 1, NUM_CHANNELS, 0, 0);
+    if (!client_ || enet_socket_get_address(client_->socket, &bound) != 0) {
+        lastError_ = "No se pudo crear el socket del cliente";
+        DestroyTransport();
+        return false;
+    }
+    hostName_ = code;
+    connectDeadline_ = std::chrono::steady_clock::now() + kRoomTimeout;
+    room_.Begin(client_, code, false, LocalEndpoints(bound.port), services);
+    state_ = ClientState::Connecting;
+    return true;
+}
+
+std::string NetClient::RoomProblem() const {
+    if (room_.MailboxFailed()) return "No se pudo buscar la sala: revisa tu internet";
+    if (room_.HeardFromPeer()) return "La sala existe, pero la conexión se cortó. Intenta de nuevo";
+    if (!room_.PublicKnown()) return "Tu red bloquea el juego (UDP). Prueba otra red o Tailscale";
+    return "No se encontró la sala: revisa el código o usen Tailscale (mira la guia)";
+}
+
 bool NetClient::StartHandshake(uint32_t host) {
-    client_ = enet_host_create(nullptr, 1, NUM_CHANNELS, 0, 0);
+    if (!client_) client_ = enet_host_create(nullptr, 1, NUM_CHANNELS, 0, 0);
     if (!client_) {
         lastError_ = "No se pudo crear el socket del cliente";
         DestroyTransport();
@@ -180,6 +211,11 @@ void NetClient::Disconnect(bool waitForAcknowledgement) {
 }
 
 void NetClient::Poll() {
+    room_.Poll();
+    if (ENetAddress there{}; !server_ && state_ == ClientState::Connecting && room_.Found(there)) {
+        targetPort_ = there.port; connectDeadline_ = std::chrono::steady_clock::now() + kConnectTimeout;
+        StartHandshake(there.host);
+    }
     if (resolving_.valid() && resolving_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
         const uint32_t host = resolving_.get();
         if (host) StartHandshake(host);
@@ -199,6 +235,7 @@ void NetClient::Poll() {
         case ENET_EVENT_TYPE_CONNECT:
             if (event.peer == server_ && state_ == ClientState::Connecting) {
                 state_ = ClientState::AwaitingLobby;
+                room_.Quiet();
                 connectDeadline_ = std::chrono::steady_clock::now() + kLobbyTimeout;
                 lastError_.clear();
             }
@@ -265,7 +302,7 @@ void NetClient::Poll() {
 
     const auto now = std::chrono::steady_clock::now();
     if (state_ == ClientState::Connecting && now >= connectDeadline_) {
-        lastError_ = "Sin respuesta UDP " + std::to_string(targetPort_) +
+        lastError_ = room_.Active() ? RoomProblem() : "Sin respuesta UDP " + std::to_string(targetPort_) +
                      ": revisa IP, red y firewall";
         state_ = ClientState::Disconnected;
         DestroyTransport();

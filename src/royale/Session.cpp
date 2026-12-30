@@ -186,7 +186,11 @@ bool Session::Open(const Identity& me, uint16_t port) {
     identity_ = me;
     auto host = std::make_unique<net::NetHost>();
     host->SetHostName(me.name); host->SetHostColor(me.color); host->SetHostCharacter(me.character);
-    if (!host->Start(port)) { error_ = host->GetLastError(); return false; }
+    bool open = host->Start(port);
+    // With a room code the exact port does not matter: use the next free one.
+    for (uint16_t next = 1; !open && port && next < 8; ++next) open = host->Start(static_cast<uint16_t>(port + next));
+    if (!open) { error_ = host->GetLastError(); return false; }
+    if (useRooms) host->OpenRoom(services);
     host_ = std::move(host); mode_ = Mode::Host; me_ = 0;
     SetLobby(lobby_);
     return true;
@@ -197,6 +201,15 @@ bool Session::Join(const std::string& address, uint16_t port, const Identity& me
     identity_ = me;
     auto client = std::make_unique<net::NetClient>();
     if (!client->BeginConnect(address, port)) { error_ = client->GetLastError(); return false; }
+    client_ = std::move(client); mode_ = Mode::Client; joined_ = false;
+    return true;
+}
+
+bool Session::JoinRoom(const std::string& code, const Identity& me) {
+    Leave();
+    identity_ = me;
+    auto client = std::make_unique<net::NetClient>();
+    if (!client->BeginRoom(code, services)) { error_ = client->GetLastError(); return false; }
     client_ = std::move(client); mode_ = Mode::Client; joined_ = false;
     return true;
 }

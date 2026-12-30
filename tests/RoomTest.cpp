@@ -1,0 +1,102 @@
+// Room codes. Without arguments: everything against local fakes of the mailbox
+// and the STUN servers. "--real": the public services, both ends on this PC.
+// "--host SECONDS" / "--join CODE": two PCs, printing what happened.
+#include "net/NetClient.h"
+#include "net/NetHost.h"
+#include <winsock2.h>
+#include <atomic>
+#include <chrono>
+#include <cstring>
+#include <iostream>
+#include <map>
+#include <mutex>
+#include <string>
+#include <thread>
+using namespace ac::net;
+using namespace std::chrono_literals;
+namespace {
+using Clock = std::chrono::steady_clock;
+int failures = 0;
+void Check(bool ok, const std::string& what) { std::cout << (ok ? "  ok  " : "  MAL ") << what << std::endl; failures += !ok; }
+
+// Minimal ntfy: stores lines per topic; GET .../raw replays or streams them.
+struct FakeMailbox {
+    SOCKET listener; uint16_t port; std::atomic<bool> stop{false}; std::mutex lock; std::map<std::string, std::string> topics; std::thread loop; std::atomic<int> posts{0};
+    FakeMailbox() {
+        listener = socket(AF_INET, SOCK_STREAM, 0); sockaddr_in a{}; a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(INADDR_LOOPBACK); int n = sizeof(a);
+        bind(listener, reinterpret_cast<sockaddr*>(&a), n); listen(listener, 16); getsockname(listener, reinterpret_cast<sockaddr*>(&a), &n); port = ntohs(a.sin_port);
+        loop = std::thread([this] { while (!stop) { SOCKET s = accept(listener, nullptr, nullptr); if (s != INVALID_SOCKET) std::thread([this, s] { Serve(s); }).detach(); } });
+    }
+    ~FakeMailbox() { stop = true; closesocket(listener); loop.join(); std::this_thread::sleep_for(200ms); }
+    void Serve(SOCKET s) {
+        std::string in; char b[4096]; size_t head, need = 0;
+        for (;;) { int n = recv(s, b, sizeof(b), 0); if (n <= 0) { closesocket(s); return; } in.append(b, n); if ((head = in.find("\r\n\r\n")) == std::string::npos) continue; const size_t c = in.find("Content-Length: "); need = c == std::string::npos ? 0 : std::stoul(in.substr(c + 16)); if (in.size() >= head + 4 + need) break; }
+        const size_t space = in.find(' '); std::string path = in.substr(space + 1, in.find(' ', space + 1) - space - 1);
+        const bool post = in[0] == 'P', poll = path.find("poll=1") != std::string::npos; const std::string topic = path.substr(0, path.find('/', 1));
+        std::string out = "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n"; size_t sent;
+        { std::lock_guard<std::mutex> h(lock); if (post) { topics[topic] += in.substr(head + 4, need) + "\n"; ++posts; } sent = topics[topic].size(); if (poll) out += topics[topic]; }
+        send(s, out.data(), static_cast<int>(out.size()), 0);
+        while (!post && !poll && !stop) { std::string more; { std::lock_guard<std::mutex> h(lock); more = topics[topic].substr(sent); } sent += more.size(); if (more.empty()) more = ""; else if (send(s, more.data(), static_cast<int>(more.size()), 0) < 0) break; std::this_thread::sleep_for(20ms); }
+        closesocket(s);
+    }
+};
+// STUN server that can answer a different port, like a strict router would show.
+struct FakeStun {
+    SOCKET s; uint16_t port; std::atomic<bool> stop{false}; std::thread loop;
+    explicit FakeStun(int shift) {
+        s = socket(AF_INET, SOCK_DGRAM, 0); sockaddr_in a{}; a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(INADDR_LOOPBACK); int n = sizeof(a); bind(s, reinterpret_cast<sockaddr*>(&a), n); getsockname(s, reinterpret_cast<sockaddr*>(&a), &n); port = ntohs(a.sin_port);
+        DWORD wait = 100; setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<char*>(&wait), sizeof(wait));
+        loop = std::thread([this, shift] { while (!stop) { uint8_t in[64], out[32]{}; sockaddr_in from{}; int size = sizeof(from); if (recvfrom(s, reinterpret_cast<char*>(in), 64, 0, reinterpret_cast<sockaddr*>(&from), &size) != 20) continue;
+            std::memcpy(out, in, 20); out[0] = 1; out[1] = 1; out[3] = 12; out[21] = 0x20; out[23] = 8; out[25] = 1; const uint16_t p = static_cast<uint16_t>((ntohs(from.sin_port) + shift) ^ 0x2112); out[26] = p >> 8; out[27] = p & 255; std::memcpy(out + 28, &from.sin_addr, 4); for (int i = 0; i < 4; ++i) out[28 + i] ^= in[4 + i];
+            sendto(s, reinterpret_cast<char*>(out), 32, 0, reinterpret_cast<sockaddr*>(&from), size); } });
+    }
+    ~FakeStun() { stop = true; loop.join(); closesocket(s); }
+};
+template <typename F> bool Until(std::chrono::milliseconds limit, NetHost* host, NetClient* client, F done) {
+    const auto end = Clock::now() + limit;
+    while (Clock::now() < end) { if (host) host->Poll(); if (client) client->Poll(); if (done()) return true; std::this_thread::sleep_for(3ms); }
+    return false;
+}
+void Meet(const RendezvousServices& services, const std::string& label) {
+    NetHost host; host.SetHostName("Anfitrion"); if (!host.Start(0)) { Check(false, "abrir"); return; }
+    host.OpenRoom(services); const auto t = Clock::now();
+    Check(Until(15s, &host, nullptr, [&] { return host.Room().Announced(); }), label + ": sala publicada con codigo " + host.RoomCode());
+    std::cout << "       en " << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t).count() << " ms, direccion publica " << (host.Room().PublicKnown() ? "conocida" : "NO") << ", router " << (host.Room().StrictRouter() ? "estricto" : "normal") << std::endl;
+    std::string code; std::string typed = host.RoomCode(); for (char& c : typed) c = static_cast<char>(std::tolower(c)); Rendezvous::ParseCode(typed, code);
+    const auto j = Clock::now(); NetClient client; Check(client.BeginRoom(code, services), "empezar a entrar"); Check(Clock::now() - j < 100ms, "no congela la ventana");
+    Check(Until(25s, &host, &client, [&] { return client.HasLobbyInfo(); }), label + ": entra con el codigo " + client.GetLastError());
+    std::cout << "       en " << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - j).count() << " ms" << std::endl;
+    client.SendJoinInfo("Invitada", 3, 2);
+    Check(Until(5s, &host, &client, [&] { return !host.GetPlayers().empty() && host.GetPlayers()[0].name == "Invitada"; }), "nombre recibido");
+    Until(2s, &host, &client, [] { return false; }); Check(client.IsConnected() && host.GetPlayers().size() == 1, "la conexion se mantiene");
+}
+}
+int main(int argc, char** argv) {
+    WSADATA data; WSAStartup(MAKEWORD(2, 2), &data);
+    const std::string mode = argc > 1 ? argv[1] : "";
+    if (mode == "--real") { Meet({}, "servicios reales"); return failures != 0; }
+    if (mode == "--host" && argc > 2) {
+        NetHost host; host.SetHostName("PruebaHost"); if (!host.Start(argc > 3 ? static_cast<uint16_t>(std::atoi(argv[3])) : 0)) return 1; host.OpenRoom(); bool told = false, seen = false;
+        Until(std::chrono::seconds(std::atoi(argv[2])), &host, nullptr, [&] { if (!told && host.Room().Announced()) { told = true; std::cout << "CODIGO " << host.RoomCode() << " router " << (host.Room().StrictRouter() ? "estricto" : "normal") << std::endl; } if (!seen && !host.GetPlayers().empty()) { seen = true; std::cout << "ENTRO " << host.GetPlayers()[0].name << " ping " << host.GetRtt(1) << std::endl; } return false; });
+        std::cout << (seen ? "OK" : "NADIE ENTRO") << std::endl; return !seen;
+    }
+    if (mode == "--join" && argc > 2) {
+        std::string code; if (!Rendezvous::ParseCode(argv[2], code)) return 2; NetClient client; client.BeginRoom(code); const auto t = Clock::now();
+        const bool ok = Until(35s, nullptr, &client, [&] { return client.HasLobbyInfo() || client.GetState() == ClientState::Disconnected; }) && client.HasLobbyInfo();
+        std::cout << (ok ? "OK: dentro de la sala en " : "ERROR: ") << (ok ? std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t).count()) + " ms" : client.GetLastError()) << std::endl;
+        if (ok) { client.SendJoinInfo("PruebaRemota", 3); Until(5s, nullptr, &client, [] { return false; }); std::cout << "PING " << client.GetRtt() << " ms, conectado " << client.IsConnected() << std::endl; }
+        return !ok;
+    }
+    std::string code;
+    Check(Rendezvous::ParseCode("k7qm 3xta", code) && code == "K7QM-3XTA", "codigo en minusculas y con espacio");
+    for (const char* bad : {"", "K7QM", "K7QM-3XT0", "192.168.1.5", "K7QM-3XTAA", "sala.net"}) Check(!Rendezvous::ParseCode(bad, code), std::string("no es codigo: ") + bad);
+    std::map<std::string, int> seen; for (int i = 0; i < 2000; ++i) ++seen[Rendezvous::NewCode()]; Check(seen.size() == 2000, "codigos distintos");
+    FakeMailbox mail; FakeStun one(0), two(0), odd(1);
+    RendezvousServices local; local.mailbox = "http://127.0.0.1:" + std::to_string(mail.port); local.stun = {{"127.0.0.1", one.port}, {"127.0.0.1", two.port}};
+    Meet(local, "red normal"); std::cout << "       mensajes en el buzon: " << mail.posts << std::endl;
+    RendezvousServices strict = local; strict.stun[1].second = odd.port; Meet(strict, "router estricto");
+    RendezvousServices noStun = local; noStun.stun.clear(); Meet(noStun, "sin STUN, misma casa");
+    { NetClient lost; lost.BeginRoom("AAAA-AAAA", local); Check(Until(35s, nullptr, &lost, [&] { return lost.GetState() == ClientState::Disconnected; }), "codigo equivocado avisa: " ); std::cout << "       " << lost.GetLastError() << std::endl; }
+    { NetClient gone; gone.BeginRoom("AAAA-AAAB", local); Until(300ms, nullptr, &gone, [] { return false; }); const auto t = Clock::now(); gone.Disconnect(false); Check(Clock::now() - t < 100ms, "cancelar es inmediato"); }
+    std::cout << (failures ? "FALLO" : "OK") << std::endl; return failures != 0;
+}
