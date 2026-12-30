@@ -112,6 +112,12 @@ bool NetClient::BeginConnect(const std::string& hostIP, uint16_t port) {
     return true;
 }
 
+std::string NetClient::Route() const {
+    char ip[64]{};
+    if (!server_ || enet_address_get_host_ip(&server_->address, ip, sizeof(ip)) != 0) return {};
+    return std::string(ip) + ":" + std::to_string(server_->address.port);
+}
+
 bool NetClient::BeginRoom(const std::string& code, const RendezvousServices& services) {
     if (!Prepare()) return false;
     // Bound to any free port: that port is what the other PC must learn.
@@ -124,7 +130,7 @@ bool NetClient::BeginRoom(const std::string& code, const RendezvousServices& ser
     }
     hostName_ = code;
     connectDeadline_ = std::chrono::steady_clock::now() + kRoomTimeout;
-    room_.Begin(client_, code, false, LocalEndpoints(bound.port), services);
+    room_.Begin(client_, code, false, LocalEndpoints(bound.port, services), services);
     state_ = ClientState::Connecting;
     return true;
 }
@@ -275,6 +281,8 @@ void NetClient::Poll() {
                     }
                 } else if (header.type == PacketType::Snapshot) {
                     snapshot_.assign(event.packet->data, event.packet->data + event.packet->dataLength);
+                } else if (header.type == PacketType::ArenaData) {
+                    if (event.packet->dataLength > 1 && event.packet->dataLength < 65536) arenaData_.assign(event.packet->data + 1, event.packet->data + event.packet->dataLength);
                 } else if (header.type == PacketType::Events) {
                     events_.emplace_back(event.packet->data, event.packet->data + event.packet->dataLength);
                 } else if (header.type == PacketType::ChatMessage) {
@@ -323,6 +331,12 @@ bool NetClient::TakeSnapshot(std::vector<uint8_t>& bytes) {
     bytes.swap(snapshot_); snapshot_.clear();
     return true;
 }
+bool NetClient::TakeArenaData(std::string& text) {
+    if (arenaData_.empty()) return false;
+    text = std::move(arenaData_); arenaData_.clear();
+    return true;
+}
+
 bool NetClient::TakeEvents(std::vector<uint8_t>& bytes) {
     if (events_.empty()) return false;
     bytes.swap(events_.front()); events_.pop_front();
@@ -348,7 +362,7 @@ void NetClient::SendJoinInfo(const std::string& name, uint8_t colorIdx, uint8_t 
     NetJoinInfo joinInfo{};
     CopyWireString(joinInfo.name, name.empty() ? std::string("Jugador") : name);
     joinInfo.colorIdx = static_cast<uint8_t>(colorIdx % 8);
-    joinInfo.character = static_cast<uint8_t>(character % 8);
+    joinInfo.character = static_cast<uint8_t>(character % CHARACTER_COUNT);
     ENetPacket* packet = enet_packet_create(
         &joinInfo, sizeof(joinInfo), ENET_PACKET_FLAG_RELIABLE);
     if (!packet) return;

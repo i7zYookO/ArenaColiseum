@@ -65,6 +65,7 @@ void View::Begin(const Match& m, int me) {
     mini_ = LoadTextureFromImage(img); UnloadImage(img); SetTextureFilter(mini_, TEXTURE_FILTER_POINT);
     particles_.clear(); floating_.clear(); flashes_.clear(); bolts_.clear(); feed_.clear(); banners_.clear();
     anim_ = {}; time_ = shake_ = hurtFlash_ = offerT_ = 0; watching = -1; offersSeen_ = 0;
+    streakT_ = heartT_ = 0; streak_ = tick_ = 0; held_ = -1; duel_ = false;
     camera_ = m.fighters[std::max(0, me)].Center();
     Say(m.map.name, "Abre cofres, junta mejoras y sé el último en pie", ink::Gold, 4);
 }
@@ -125,18 +126,21 @@ void View::Consume(const Match& m, const std::vector<Event>& events, int me) {
                     if (e.value >= 1 && (e.b == me || e.a == me)) floating_.push_back({{e.pos.x + rng_.Signed() * 7, e.pos.y - 14}, std::to_string(static_cast<int>(std::lround(e.value))) + (e.c ? "!" : ""), e.a == me ? ink::Bad : e.c ? ink::Gold : WHITE, .7f, e.c ? 20 : 10});
                 }
                 if (e.a == me) { hurtFlash_ = std::min(1.0f, hurtFlash_ + .25f + e.value * .015f); shake_ = std::max(shake_, std::min(4.0f, 1 + e.value * .06f)); sfx_.Play(Snd::Hurt, .55f, vary); }
-                else if (e.b == me) sfx_.Play(Snd::Hit, .55f, e.c ? 1.5f : vary);
+                else if (e.b == me) sfx_.Play(e.c ? Snd::Crit : Snd::Hit, .55f, vary);
                 break;
             }
             case EventType::Block: if (near) { Burst(e.pos, 6, {140, 220, 255, 255}, 120, .25f, 100, 2, true); sfx_.Play(Snd::Block, .5f * ear, vary, pan); } anim_[e.a].shield = .15f; break;
-            case EventType::Spikes: if (near) { flashes_.push_back({e.pos, e.value, .22f, .22f, {140, 220, 255, 255}, true}); Burst(e.pos, 14, {190, 236, 255, 255}, 220, .3f, 0, 2, true); } break;
+            case EventType::Spikes: sfx_.Play(Snd::Whoosh, .5f * ear, vary, pan); if (near) { flashes_.push_back({e.pos, e.value, .22f, .22f, {140, 220, 255, 255}, true}); Burst(e.pos, 14, {190, 236, 255, 255}, 220, .3f, 0, 2, true); } break;
             case EventType::ShieldBreak: sfx_.Play(Snd::Break, .6f * ear, vary, pan); if (near) Burst(e.pos, 16, {140, 220, 255, 255}, 170, .5f); if (e.a == me) floating_.push_back({{e.pos.x, e.pos.y - 22}, "¡Escudo roto!", ink::Sky, 1.1f, 10}); break;
             case EventType::Kill: {
                 const int killer = e.b == 255 ? -1 : e.b;
                 feed_.push_front({name(killer), actor.name, killer >= 0 ? TeamColor(m.fighters[killer]) : Color{196, 120, 255, 255}, TeamColor(actor), e.c == 255 ? -1 : e.c, 6, killer == me || e.a == me});
                 if (feed_.size() > 5) feed_.pop_back();
                 if (near) { Burst(e.pos, 34, TeamColor(actor), 230, .8f, 380, 3); Burst(e.pos, 12, WHITE, 120, .5f, 0, 2, true); flashes_.push_back({e.pos, 26, .25f, .25f, WHITE, true}); }
-                if (killer == me && e.a != me) { Say("¡Eliminaste a " + actor.name + "!", e.value > 0 ? "Fuera de la arena. Elige tu mejora" : "Elige tu mejora", ink::Gold, 1.9f); sfx_.Play(Snd::Kill, .8f); shake_ = std::max(shake_, 3.0f); }
+                if (killer == me && e.a != me) { Say("¡Eliminaste a " + actor.name + "!", e.value > 0 ? "Fuera de la arena. Elige tu mejora" : "Elige tu mejora", ink::Gold, 1.9f); sfx_.Play(Snd::Kill, .8f); shake_ = std::max(shake_, 3.0f);
+                    streak_ = streakT_ > 0 ? streak_ + 1 : 1; streakT_ = 6;
+                    if (streak_ > 1) { banners_.pop_back(); Say(streak_ == 2 ? "¡DOBLE!" : streak_ == 3 ? "¡TRIPLE!" : streak_ == 4 ? "¡CUÁDRUPLE!" : "¡IMPARABLE!", "Eliminaste a " + actor.name, {255, 120, 90, 255}, 2.2f); sfx_.Play(Snd::Streak, .8f, .9f + .1f * std::min(streak_, 6)); if (m.theme == Theme::Colosseum || streak_ > 2) sfx_.Play(Snd::Cheer, .5f); }
+                }
                 else if (e.a == me) { sfx_.Play(Snd::Death, .8f); shake_ = 6; }
                 else sfx_.Play(Snd::Death, .35f * ear, 1.3f, pan);
                 break;
@@ -167,7 +171,7 @@ void View::Consume(const Match& m, const std::vector<Event>& events, int me) {
                 if (e.b & BE_Dash) { sfx_.Play(Snd::Dash, v, vary, pan); if (near) Burst(e.pos, 10, TeamColor(actor), 110, .3f, 0); }
                 if (e.b & BE_Land) { sfx_.Play(Snd::Land, v * .7f, vary, pan); a.squash = 1; if (near) Burst(feet, 5, {214, 200, 184, 255}, 60, .3f, 30); }
                 if (e.b & BE_Pad) { sfx_.Play(Snd::Pad, v + .1f, vary, pan); a.squash = -1.6f; if (near) Burst(feet, 14, {255, 220, 110, 255}, 130, .4f, 0, 2, true); }
-                if (e.b & BE_Lava) { if (near) Burst(feet, 16, art_.Theme(m.theme).lavaA, 150, .5f, 300, 2.6f, true); }
+                if (e.b & BE_Lava) { sfx_.Play(Snd::Splash, v + .15f, vary, pan); if (near) Burst(feet, 16, art_.Theme(m.theme).lavaA, 150, .5f, 300, 2.6f, true); }
                 break;
             }
             default: break;
@@ -197,7 +201,12 @@ void View::Update(const Match& m, int me, Vector2 mouse, float dt) {
         const Fighter& f = m.fighters[i]; Anim& a = anim_[i];
         if (!f.active || !f.alive) { a.last = f.Center(); continue; }
         const float moved = f.Center().x - a.last.x;
-        if (std::fabs(moved) < 40) a.run += std::fabs(moved);
+        if (std::fabs(moved) < 40) {
+            const int stride = static_cast<int>(a.run / 34); a.run += std::fabs(moved);
+            float pan = .5f; const float ear = Hear(f.Center(), pan);
+            const bool soft = m.theme == Theme::Ice || m.theme == Theme::Jungle || m.theme == Theme::Sky || m.theme == Theme::Desert || m.theme == Theme::Candy;
+            if (f.body.onGround && f.body.dashTime <= 0 && static_cast<int>(a.run / 34) != stride) sfx_.Play(soft ? Snd::StepSoft : Snd::Step, (i == me ? .3f : .16f) * ear, .9f + rng_.Unit() * .25f, pan);
+        }
         a.idle += dt; a.squash *= std::exp(-11 * dt); a.shield = std::max(0.0f, a.shield - dt); a.last = f.Center();
         if (!Visible(f.Center())) continue;
         a.ghost -= dt;
@@ -207,6 +216,20 @@ void View::Update(const Match& m, int me, Vector2 mouse, float dt) {
         if (f.poison > 0 && rng_.Chance(.25f)) particles_.push_back({at, {0, -24}, kElement[4], .6f, .6f, 2.4f, -20, false});
         if (f.adrenaline > 0 && rng_.Chance(.4f)) particles_.push_back({at, {0, -50}, {255, 90, 120, 255}, .35f, .35f, 2, 0, true});
         if (f.stats.dashFire && f.body.dashTime > 0) Burst(f.Center(), 3, kElement[1], 40, .4f, -40, 3, true);
+    }
+    streakT_ = std::max(0.0f, streakT_ - dt);
+    if (me >= 0 && !m.over) {
+        const Fighter& f = m.fighters[me];
+        const int weapon = f.WeaponId();
+        if (f.alive && held_ >= 0 && weapon != held_) sfx_.Play(Snd::Swap, .4f);
+        held_ = weapon;
+        const bool low = f.alive && f.hp < f.stats.maxHp * .3f;
+        if (low && (heartT_ -= dt) <= 0) { sfx_.Play(Snd::Heart, .7f); heartT_ = .45f + 1.4f * f.hp / f.stats.maxHp; }
+        if (!low) heartT_ = 0;
+        const int left = m.zone.shrinking ? 0 : static_cast<int>(std::ceil(m.zone.timer));  // countdown before the zone moves
+        if (left != tick_ && left >= 1 && left <= 3) sfx_.Play(Snd::Tick, .45f, left == 1 ? 1.5f : 1);
+        tick_ = left;
+        if (!duel_ && m.InPlay() == 2 && f.alive) { duel_ = true; Say("¡DUELO FINAL!", "Solo quedan dos", {255, 120, 90, 255}, 3); sfx_.Play(Snd::Last, .7f); }
     }
     for (const Shot& s : m.shots) if ((s.blast > 0 || s.element == Element::Fire) && !s.stuck && Visible(s.pos) && rng_.Chance(.45f))
         particles_.push_back({s.pos, {rng_.Signed() * 12, rng_.Signed() * 12}, s.element == Element::Fire ? kElement[1] : Color{190, 180, 190, 255}, .3f, .3f, 2.4f, -30, s.element == Element::Fire});

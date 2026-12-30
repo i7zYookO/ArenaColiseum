@@ -42,11 +42,24 @@ struct AppRegression {
         click(140, 155); Require(c.page_ == Page::Setup, "Jugar abre la eleccion de arena"); frames(10);
         click(320, 100); Require(c.profile_.arena == 1, "elegir la segunda arena"); click(70, 312); Require(c.profile_.skill == 0, "dificultad"); click(150, 312); shot("menu_jugar");
         click(50, 25); Require(c.page_ == Page::Home, "volver al inicio");
-        click(90, 236); Require(c.page_ == Page::Character, "personaje"); click(480, 175); Require(c.profile_.me.character == 6, "elegir personaje"); click(400, 256); Require(c.profile_.me.color == 3, "elegir color"); shot("menu_personaje");
+        click(90, 236); Require(c.page_ == Page::Character, "personaje"); click(549, 90); Require(c.profile_.me.character == 6, "elegir personaje"); click(400, 256); Require(c.profile_.me.color == 3, "elegir color"); shot("menu_personaje");
         click(570, 309); Require(c.page_ == Page::Home, "listo");
         click(190, 236); Require(c.page_ == Page::Arsenal, "arsenal"); mouse = {300, 230}; shot("menu_armas"); click(320, 58); mouse = {150, 230}; shot("menu_mejoras"); click(420, 58); shot("menu_combos"); click(50, 25);
         click(90, 268); Require(c.page_ == Page::Modes, "mas modos"); shot("menu_modos");
-        Require(click(515, 278) == Coliseum::Action::Editor, "abrir editor"); click(50, 25);
+        Require(click(120, 320) == Coliseum::Action::ClassicEditor, "abrir editor clasico");
+        // Arena editor: paint, undo, save, play and come back.
+        click(515, 278); Require(c.page_ == Page::Editor && c.editor_.problem_.empty(), "abrir editor"); shot("editor_nuevo");
+        ArenaEditor& ed = c.editor_; const auto before = ed.arena.map.rows;
+        click(300, 60); Require(ed.arena.map.rows != before && ed.dirty_, "pintar un bloque");
+        { const auto& row = ed.arena.map.rows; bool same = true; for (const auto& r : row) for (size_t x = 0; x < r.size(); ++x) same &= r[x] == r[r.size() - 1 - x]; Require(same, "el espejo pinta los dos lados"); }
+        click(43, 321); Require(ed.arena.map.rows == before, "deshacer"); click(43, 343); Require(ed.arena.map.rows != before, "rehacer");
+        click(43, 223); click(43, 223); mouse = {360, 210}; shot("editor_pieza"); click(43, 147);
+        click(331, 16); click(331, 16); click(331, 16); click(331, 16); click(331, 16); click(331, 16); Require(ed.arena.theme == royale::Theme::Haunted, "cambiar el tema");
+        click(379, 16); Require(ed.open_, "ventana abrir"); shot("editor_abrir"); click(320, 304); Require(!ed.open_, "cerrar ventana");
+        ed.arena.map.name = "Ñandú: la torre?"; click(521, 16); Require(!ed.dirty_ && c.arenas_.size() == royale::kArenaCount + 1 && c.arenas_.back().map.name == "Ñandú: la torre?", "guardar la arena: " + ed.message_);
+        click(597, 16); Require(c.page_ == Page::Playing && c.session_.match.map.name == "Ñandú: la torre?", "probar la arena"); frames(120); shot("editor_probar");
+        c.paused_ = true; click(320, 298); Require(c.page_ == Page::Editor && !c.session_.playing() && c.profile_.matches == 0, "volver al editor"); click(37, 16); Require(c.page_ == Page::Modes, "salir del editor"); click(50, 25);
+        click(140, 155); click(573, 28); frames(10); Require(c.setupPage_ == 1, "segunda hoja de arenas"); shot("menu_jugar_2"); click(320, 210); Require(c.profile_.arena == royale::kArenaCount, "elegir mi arena"); click(483, 28); click(120, 100); Require(c.profile_.arena == 0, "volver a la primera"); click(320, 100); click(50, 25);
         click(190, 268); Require(c.page_ == Page::Options, "opciones"); click(80, 112); Require(app.settings_.music < .25f, "deslizador de musica"); shot("menu_opciones"); click(50, 25);
         Profile saved; saved.Load(); Require(saved.me.character == 6 && saved.me.color == 3, "el perfil se guarda");
 
@@ -60,8 +73,12 @@ struct AppRegression {
         click(300, 328); Require(c.page_ == Page::Playing && !c.session_.match.over && c.session_.match.time < 2, "otra partida"); frames(30);
         c.paused_ = true; click(320, 298); Require(c.page_ == Page::Home && !c.session_.playing(), "salir de la partida");
 
+        // No public services in this test: the room code has its own.
+        c.session_.useRooms = false;
         // Online: this app hosts and a second player joins over UDP.
         click(140, 197); Require(c.page_ == Page::Online, "en linea"); shot("menu_en_linea");
+        c.address_ = "k7qm"; click(465, 188); Require(!c.session_.Online() && !c.notice_.empty(), "codigo incompleto explicado");
+        c.session_.services.mailbox = "http://127.0.0.1:9"; c.session_.services.stun.clear(); c.address_ = "k7qm 3xta"; click(465, 188); Require(c.session_.Connecting() && c.address_ == "K7QM-3XTA", "un codigo busca la sala"); click(50, 25); Require(!c.session_.Online(), "cancelar la busqueda");
         c.address_ = "192.168.1.25:0"; click(465, 188); Require(!c.session_.Online() && !c.notice_.empty(), "direccion mala explicada");
         Require(c.session_.Open(c.profile_.me, 0), "abrir sala: " + c.session_.error()); frames(5); Require(c.page_ == Page::Lobby, "la sala se abre");
         royale::Session guest(c.arenas_); guest.Join("127.0.0.1", c.session_.host()->GetPort(), {"Laptop", 4, 1});
@@ -69,7 +86,9 @@ struct AppRegression {
         for (int i = 0; i < 300 && std::string(c.session_.Lobby().names[1]) != "Laptop"; ++i) together(1);
         Require(std::string(c.session_.Lobby().names[1]) == "Laptop", "la segunda persona entra"); guest.Chat("¡Ya entré!"); together(80); shot("sala");
         click(604, 96); together(20); Require(guest.Lobby().arena == c.profile_.arena, "la arena elegida llega a la otra PC");
-        click(523, 326); together(60); Require(c.page_ == Page::Playing && guest.playing() && guest.snapshotsSeen > 5, "la partida en linea empieza en los dos"); shot("juego_en_linea");
+        for (int k = 0; k < 20 && c.profile_.arena != royale::kArenaCount; ++k) click(604, 96);
+        together(30); Require(guest.Lobby().arena == net::CUSTOM_ARENA && guest.HostArena() && guest.HostArena()->map.rows == c.arenas_.back().map.rows, "la arena del editor viaja a la otra PC");
+        click(523, 326); together(60); Require(c.page_ == Page::Playing && guest.playing() && guest.snapshotsSeen > 5, "la partida en linea empieza en los dos"); Require(guest.match.map.rows == c.arenas_.back().map.rows && guest.match.chests.size() == c.session_.match.chests.size(), "los dos juegan en la misma arena propia"); shot("juego_en_linea");
         c.paused_ = true; click(320, 298); together(40); Require(c.page_ == Page::Lobby && !guest.playing() && guest.InLobby(), "todos vuelven a la sala");
         c.session_.Leave(); frames(3); c.Go(Page::Home); guest.Leave();
 
@@ -98,7 +117,7 @@ struct AppRegression {
     static int Main() {
         // Isolate the profile and cosmetics from the player's own.
         const auto temp = std::filesystem::temp_directory_path() / "ArenaAppRegression";
-        std::error_code ec; std::filesystem::remove(temp / "ArenaColiseum" / "perfil.txt", ec); std::filesystem::remove(temp / "ArenaColiseum" / "settings.txt", ec);
+        std::error_code ec; std::filesystem::remove(temp / "ArenaColiseum" / "perfil.txt", ec); std::filesystem::remove(temp / "ArenaColiseum" / "settings.txt", ec); std::filesystem::remove(temp / "ArenaColiseum" / "arenas" / "mapa____and____la_torre_.arena", ec);
 #ifdef _WIN32
         _putenv_s("LOCALAPPDATA", temp.string().c_str());
 #endif

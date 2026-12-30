@@ -11,8 +11,6 @@
 
 namespace ac::royale {
 
-inline constexpr int kCharacterCount = 8;
-inline constexpr int kColorCount = 8;
 extern const char* const kCharacterNames[kCharacterCount];
 extern const char* const kCharacterBlurbs[kCharacterCount];
 extern const Color kTeamColors[kColorCount];
@@ -52,8 +50,8 @@ public:
 private:
     std::map<int, Texture2D> characters_;
     std::array<Texture2D, kWeaponCount> weapons_{};
-    std::array<ThemeArt, 6> themes_{};
-    std::array<bool, 6> themeReady_{};
+    std::array<ThemeArt, kThemeCount> themes_{};
+    std::array<bool, kThemeCount> themeReady_{};
     Texture2D perks_{}, chests_{}, glow_{}, heart_{}, whiteCharacters_{};
     std::map<int, Texture2D> silhouettes_;
 };

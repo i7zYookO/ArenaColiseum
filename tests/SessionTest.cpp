@@ -24,7 +24,7 @@ float Seconds(Clock::duration d) { return std::chrono::duration<float>(d).count(
 
 // A bot playing through a Session exactly as a person would.
 struct Player {
-    explicit Player(const std::vector<Arena>& arenas) : session(arenas) {}
+    explicit Player(const std::vector<Arena>& arenas) : session(arenas) { session.useRooms = false; }
     Session session;
     BotBrain brain;
     int shots{0}, mine{0}, kills{0}, chests{0}, perks{0}, bodies{0};

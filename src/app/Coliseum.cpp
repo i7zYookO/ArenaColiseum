@@ -12,6 +12,7 @@
 namespace ac::app {
 using namespace royale;
 namespace {
+constexpr const char* kGuideUrl = "https://github.com/i7zYookO/ArenaColiseum/blob/main/JUGAR_CON_AMIGOS.md";
 constexpr const char* kSkillNames[3] = {"Tranquila", "Reñida", "Brutal"};
 constexpr const char* kSkillBlurbs[3] = {"Rivales lentos y con mala puntería", "Rivales que esquivan y buscan cofres", "Rivales rápidos que no perdonan"};
 Color Alpha(Color c, float a) { c.a = static_cast<unsigned char>(c.a * std::clamp(a, 0.0f, 1.0f)); return c; }
@@ -55,17 +56,19 @@ bool ParseEndpoint(const std::string& text, std::string& host, uint16_t& port) {
 
 void Coliseum::Load() {
     arenas_ = BuildArenas();
-    profile_.Load(); address_ = profile_.address;
+    profile_.Load(); ReloadArenas(); address_ = profile_.address;
     art_.Load(); sfx_.Load(); ui_.sfx = &sfx_;
     world_ = LoadRenderTexture(kViewW, kViewH); canvas_ = LoadRenderTexture(kUiW, kUiH);
     SetTextureFilter(world_.texture, TEXTURE_FILTER_POINT); SetTextureFilter(canvas_.texture, TEXTURE_FILTER_POINT);
-    theme_ = profile_.arena; ApplySettings();
+    PickArena(profile_.arena); setupPage_ = profile_.arena / 6; ApplySettings();
 }
 
 void Coliseum::Unload() {
     session_.Leave(); view_.Unload();
     for (auto& p : previews_) UnloadRenderTexture(p);
     previews_.clear();
+    if (guestPreview_.id) UnloadRenderTexture(guestPreview_);
+    guestPreview_ = {}; guestVersion_ = 0;
     if (world_.id) UnloadRenderTexture(world_);
     if (canvas_.id) UnloadRenderTexture(canvas_);
     world_ = canvas_ = {};
@@ -77,23 +80,32 @@ void Coliseum::ApplySettings() { sfx_.master = settings_.sfx; view_.shakeAmount 
 void Coliseum::Go(Page page) { page_ = page; fade_ = 1; ui_.focus = -1; ui_.drag = -1; notice_.clear(); }
 
 // Thumbnails are made one per frame, so opening the menu never stalls.
-void Coliseum::EnsurePreview() {
-    if (previews_.size() >= arenas_.size()) return;
-    const Arena& arena = arenas_[previews_.size()];
+void Coliseum::EnsurePreview() { if (previews_.size() < arenas_.size()) previews_.push_back(MakePreview(arenas_[previews_.size()])); }
+
+RenderTexture2D Coliseum::MakePreview(const Arena& arena) {
     RenderTexture2D full = art_.BakeMap(arena.map, arena.theme), small = LoadRenderTexture(264, 132);
     SetTextureFilter(full.texture, TEXTURE_FILTER_BILINEAR);
     BeginLayer(small, false);
     view_.DrawBackdrop(arena.theme, {600, 0}, 0, 264, 132);
-    const float W = static_cast<float>(full.texture.width), H = static_cast<float>(full.texture.height), w = std::min(W, 900.0f), h = w * .5f;
-    DrawTexturePro(full.texture, {(W - w) * .5f, std::max(0.0f, H * .30f - (H - h) * .0f - 40), w, -h}, {0, 0, 264, 132}, {}, 0, WHITE);
+    const float W = static_cast<float>(full.texture.width), H = static_cast<float>(full.texture.height), w = std::min({W, H * 2, 1100.0f}), h = w * .5f;
+    DrawTexturePro(full.texture, {(W - w) * .5f, std::clamp(H * .30f - 40, 0.0f, H - h), w, -h}, {0, 0, 264, 132}, {}, 0, WHITE);
     EndLayer(false);
     UnloadRenderTexture(full);
-    previews_.push_back(small);
+    return small;
+}
+
+// The arenas of the game keep their numbers; the player's own come after them.
+void Coliseum::ReloadArenas() {
+    custom_ = LoadArenas(UserDataDir() / "arenas");
+    arenas_.resize(kArenaCount);
+    for (const auto& c : custom_) arenas_.push_back(c.arena);
+    while (previews_.size() > static_cast<size_t>(kArenaCount)) { UnloadRenderTexture(previews_.back()); previews_.pop_back(); }
+    if (profile_.arena >= static_cast<int>(arenas_.size())) profile_.arena = 0;
 }
 
 void Coliseum::Background(float dt) {
     (void)dt;
-    const Theme theme = arenas_[theme_].theme;
+    const Theme theme = static_cast<Theme>(theme_);
     view_.DrawBackdrop(theme, {time_ * 26, 0}, time_);
     for (int i = 0; i < 46; ++i) {  // drifting embers
         const float s = 8 + (i * 37 % 17), x = std::fmod(i * 97.0f + time_ * s * .6f + std::sin(time_ + i) * 8, kViewW + 10.0f) - 5, y = kViewH + 5 - std::fmod(i * 53.0f + time_ * s, kViewH + 10.0f);
@@ -111,7 +123,7 @@ void Coliseum::Header(const char* title, Page back) {
 void Coliseum::Hero(int character, int color, Vector2 feet, float scale, int pose, bool weapon) {
     DrawEllipse(static_cast<int>(feet.x), static_cast<int>(feet.y), 9 * scale, 2.2f * scale, Alpha(BLACK, .4f));
     art_.DrawCharacter(character, color, pose, feet, false, WHITE, scale);
-    if (weapon) { static constexpr int show[8] = {21, 5, 40, 44, 30, 35, 25, 12}; art_.DrawWeapon(show[character % 8] % kWeaponCount, {feet.x + 2 * scale, feet.y - 6 * scale}, -.12f + .05f * std::sin(time_ * 2), scale); }
+    if (weapon) { static constexpr int show[kCharacterCount] = {21, 5, 40, 44, 30, 35, 25, 12, 16, 43, 26, 45, 9, 31, 28, 41}; art_.DrawWeapon(show[character % kCharacterCount] % kWeaponCount, {feet.x + 2 * scale, feet.y - 6 * scale}, -.12f + .05f * std::sin(time_ * 2), scale); }
 }
 
 void Coliseum::UpdateCloud() {
@@ -158,15 +170,17 @@ void Coliseum::HomePage() {
     UpdateCloud();
 }
 
-bool Coliseum::ArenaCard(int id, int arena, Rectangle r, bool selected, bool active) {
+bool Coliseum::ArenaCard(int id, int arena, Rectangle r, bool selected, bool active) { return ArenaCard(id, arenas_[arena], arena < static_cast<int>(previews_.size()) ? &previews_[arena] : nullptr, r, selected, active); }
+
+bool Coliseum::ArenaCard(int id, const Arena& arena, const RenderTexture2D* preview, Rectangle r, bool selected, bool active) {
     const bool over = active && ui_.Hover(r);
     const Rectangle b{r.x, r.y - (over ? 1 : 0), r.width, r.height};
     Panel(b, ink::Panel, selected ? ink::Gold : over ? ink::Sky : ink::Line);
     const Rectangle pic{b.x + 3, b.y + 3, b.width - 6, b.height - 34};
-    if (arena < static_cast<int>(previews_.size())) DrawTexturePro(previews_[arena].texture, {0, 0, 264, -132}, pic, {}, 0, selected || over ? WHITE : Color{190, 184, 214, 255});
+    if (preview) DrawTexturePro(preview->texture, {0, 0, 264, -132}, pic, {}, 0, selected || over ? WHITE : Color{190, 184, 214, 255});
     else { DrawRectangleRec(pic, ink::Night); Text("...", pic.x + pic.width * .5f, pic.y + pic.height * .4f, 10, ink::Dim, Align::Center); }
-    Text(arenas_[arena].map.name.c_str(), b.x + 7, b.y + b.height - 28, 10, selected ? ink::Gold : WHITE);
-    Text(arenas_[arena].tagline, b.x + 7, b.y + b.height - 15, 10, ink::Dim);
+    Text(arena.map.name.c_str(), b.x + 7, b.y + b.height - 28, 10, selected ? ink::Gold : WHITE);
+    Text(arena.tagline.c_str(), b.x + 7, b.y + b.height - 15, 10, ink::Dim);
     if (selected) DrawRectangleLinesEx({b.x - 1, b.y - 1, b.width + 2, b.height + 2}, 1, ink::Gold);
     if (over && ui_.lastHot != id) sfx_.Play(Snd::Hover);
     if (over) ui_.hot = id;
@@ -177,8 +191,14 @@ bool Coliseum::ArenaCard(int id, int arena, Rectangle r, bool selected, bool act
 void Coliseum::SetupPage() {
     EnsurePreview();
     Header("ELIGE TU ARENA", Page::Home);
-    for (int i = 0; i < static_cast<int>(arenas_.size()); ++i)
-        if (ArenaCard(20 + i, i, {22 + (i % 3) * 202.0f, 52 + (i / 3) * 112.0f, 192, 104}, profile_.arena == i)) { profile_.arena = i; theme_ = i; }
+    const int count = static_cast<int>(arenas_.size()), pages = (count + 5) / 6; setupPage_ = std::clamp(setupPage_, 0, pages - 1);
+    for (int k = 0; k < 6 && setupPage_ * 6 + k < count; ++k) {
+        const int i = setupPage_ * 6 + k;
+        if (ArenaCard(20 + k, i, {22 + (k % 3) * 202.0f, 52 + (k / 3) * 112.0f, 192, 104}, profile_.arena == i)) PickArena(i);
+    }
+    if (ui_.Button(26, {470, 18, 26, 20}, "<", Look::Normal, false, setupPage_ > 0) || (IsKeyPressed(KEY_LEFT) && setupPage_ > 0)) --setupPage_;
+    Text(TextFormat("%d de %d", setupPage_ + 1, pages), 528, 23, 10, ink::Dim, Align::Center);
+    if (ui_.Button(27, {560, 18, 26, 20}, ">", Look::Normal, false, setupPage_ + 1 < pages) || (IsKeyPressed(KEY_RIGHT) && setupPage_ + 1 < pages)) ++setupPage_;
     Panel({22, 280, 596, 68}, Alpha(ink::Panel, .92f));
     Text("Dificultad", 34, 288, 10, ink::Dim);
     for (int i = 0; i < 3; ++i) if (ui_.Button(30 + i, {34 + i * 78.0f, 302, 72, 20}, kSkillNames[i], Look::Tab, profile_.skill == i)) profile_.skill = i;
@@ -194,7 +214,7 @@ void Coliseum::StartOffline() {
     profile_.Save();
     MatchConfig c; c.arena = profile_.arena; c.skill = static_cast<BotSkill>(profile_.skill); c.totalFighters = profile_.fighters;
     c.seed = static_cast<uint32_t>(GetRandomValue(1, 2000000000));
-    session_.StartOffline(arenas_[c.arena], c, profile_.me);
+    session_.StartOffline(testing_ ? editor_.arena : arenas_[c.arena], c, profile_.me);
 }
 
 void Coliseum::OnlinePage() {
@@ -205,26 +225,28 @@ void Coliseum::OnlinePage() {
 
     Panel({40, 70, 270, 150});
     Title("CREAR SALA", 175, 82, 20);
-    Wrapped("Tu PC lleva la partida. Pásales tu dirección a tus amigos y empieza cuando estén listos.", {56, 112, 238, 40}, 10, ink::Dim, Align::Center);
+    Wrapped("Te damos un código. Mándaselo a tus amigos y empieza cuando estén todos.", {56, 112, 238, 40}, 10, ink::Dim, Align::Center);
     if (ui_.Button(40, {75, 172, 200, 34}, "Crear sala", Look::Primary, false, !busy)) {
         if (session_.Open(profile_.me)) { MatchConfig c; c.arena = profile_.arena; c.skill = static_cast<BotSkill>(profile_.skill); c.totalFighters = std::max(4, profile_.fighters); session_.SetLobby(c); chatSeen_ = 0; Go(Page::Lobby); return; }
         notice_ = session_.error();
     }
     Panel({330, 70, 270, 150});
     Title("UNIRTE", 465, 82, 20);
-    Text("Dirección de quien creó la sala", 465, 112, 10, ink::Dim, Align::Center);
-    const bool enter = ui_.TextField(41, {350, 130, 230, 22}, address_, 60, "Por ejemplo 100.64.0.12", true);
+    Text("Código que te pasó tu amigo", 465, 112, 10, ink::Dim, Align::Center);
+    const bool enter = ui_.TextField(41, {350, 130, 230, 22}, address_, 60, "Por ejemplo K7QM-3XTA", true);
     if (ui_.Button(42, {365, 172, 200, 34}, busy ? "Conectando..." : "Unirme", Look::Primary, false, !busy && !address_.empty()) || (enter && !busy)) {
-        std::string host; uint16_t port = 0;
-        if (!ParseEndpoint(address_, host, port)) notice_ = "Esa dirección no está completa. Ejemplo: 192.168.1.20";
+        std::string host, code; uint16_t port = 0;
+        if (net::Rendezvous::ParseCode(address_, code)) { address_ = code; notice_ = "Buscando la sala " + code + "..."; chatSeen_ = 0; if (!session_.JoinRoom(code, profile_.me)) notice_ = session_.error(); }
+        else if ((address_.find('.') == std::string::npos && address_ != "localhost") || !ParseEndpoint(address_, host, port)) notice_ = "Ese código no está completo. Son 8 letras y números, como K7QM-3XTA";
         else { profile_.address = address_; profile_.Save(); notice_ = "Buscando la sala en " + address_ + "..."; chatSeen_ = 0; if (!session_.Join(host, port, profile_.me)) notice_ = session_.error(); }
     }
     if (!notice_.empty()) { const float w = std::min(560.0f, TextWidth(notice_.c_str()) + 30); DrawRectangleRec({320 - w * .5f, 230, w, 20}, Alpha(ink::Night, .85f)); Text(notice_.c_str(), 320, 235, 10, busy ? ink::Sky : ink::Gold, Align::Center); }
     Panel({40, 260, 560, 84}, Alpha(ink::Panel, .85f));
-    Text("¿Qué dirección uso?", 54, 268, 10, ink::Gold);
-    Text("Misma casa:", 54, 285, 10, WHITE); Text("la dirección \"Casa\" que ve quien crea la sala.", 134, 285, 10, ink::Dim);
-    Text("Otra red:", 54, 301, 10, WHITE); Text("abran Tailscale en las dos PCs y usen la dirección \"Tailscale\".", 134, 301, 10, ink::Dim);
-    Text("Con túnel:", 54, 317, 10, WHITE); Text("también sirve un nombre con puerto, como sala.ejemplo.net:12345.", 134, 317, 10, ink::Dim);
+    Text("Cada quien desde su casa, sin instalar nada más", 54, 268, 10, ink::Gold);
+    Text("1.", 54, 285, 10, WHITE); Text("Uno crea la sala y manda el código por WhatsApp o Discord.", 70, 285, 10, ink::Dim);
+    Text("2.", 54, 301, 10, WHITE); Text("Los demás lo escriben aquí (o Ctrl+V) y tocan Unirme. Todos con la misma versión.", 70, 301, 10, ink::Dim);
+    Text("3.", 54, 317, 10, WHITE); Text("¿No conecta? Usen Tailscale y escriban aquí la dirección que ve el anfitrión.", 70, 317, 10, ink::Dim);
+    if (ui_.Button(43, {496, 264, 96, 18}, "Ver la guía")) OpenURL(kGuideUrl);
 }
 
 void Coliseum::ChatBox(Rectangle r, bool always) {
@@ -265,10 +287,16 @@ void Coliseum::LobbyPage() {
     }
     ChatBox({22, 182, 397, 118}, true);
 
-    const int arena = std::clamp<int>(lobby.arena, 0, static_cast<int>(arenas_.size()) - 1); theme_ = arena;
+    // A guest sees the arena the host made; it travels with the room.
+    const Arena* theirs = !host && lobby.arena == net::CUSTOM_ARENA ? session_.HostArena() : nullptr;
+    if (theirs && guestVersion_ != session_.hostArenaVersion) { if (guestPreview_.id) UnloadRenderTexture(guestPreview_); guestPreview_ = MakePreview(*theirs); guestVersion_ = session_.hostArenaVersion; }
+    const int arena = std::clamp<int>(lobby.arena, 0, static_cast<int>(host ? arenas_.size() : kArenaCount) - 1);
+    theme_ = static_cast<int>(theirs ? theirs->theme : arenas_[arena].theme);
     MatchConfig c; c.arena = arena; c.skill = static_cast<BotSkill>(std::min<int>(lobby.skill, 2)); c.totalFighters = std::clamp<int>(lobby.fighters, 4, kMaxFighters);
     const MatchConfig before = c;
-    ArenaCard(50, arena, {428, 52, 190, 122}, false, false);
+    if (theirs) ArenaCard(50, *theirs, &guestPreview_, {428, 52, 190, 122}, false, false);
+    else if (!host && lobby.arena == net::CUSTOM_ARENA) { Panel({428, 52, 190, 122}); Text("Recibiendo la arena...", 523, 106, 10, ink::Dim, Align::Center); }
+    else ArenaCard(50, arena, {428, 52, 190, 122}, false, false);
     if (host) {
         const int count = static_cast<int>(arenas_.size());
         if (ui_.Button(51, {432, 84, 20, 24}, "<")) c.arena = (arena + count - 1) % count;
@@ -287,15 +315,15 @@ void Coliseum::LobbyPage() {
     Text(host ? "Tú eliges las reglas" : "El anfitrión elige las reglas", 438, 280, 10, {112, 104, 150, 255});
     if (host) {
         if (c.arena != before.arena || c.skill != before.skill || c.totalFighters != before.totalFighters) { profile_.arena = c.arena; profile_.skill = static_cast<int>(c.skill); profile_.fighters = c.totalFighters; session_.SetLobby(c); }
-        const std::string home = session_.host()->GetLanIP(), tail = session_.host()->GetTailscaleIP();
-        float x = 22;
-        for (const auto& [label, ip] : {std::pair<const char*, std::string>{"Casa", home}, {"Tailscale", tail}}) {
-            const std::string text = std::string(label) + ": " + (ip.empty() ? "apagado" : ip); const float w = TextWidth(text.c_str()) + (ip.empty() ? 14 : 72);
-            DrawRectangleRec({x, 312, w, 26}, Alpha(ink::Night, .8f)); Text(text.c_str(), x + 7, 320, 10, ip.empty() ? ink::Dim : ink::Sky);
-            if (!ip.empty() && ui_.Button(58 + (label[0] == 'T'), {x + w - 58, 316, 52, 18}, "Copiar")) { SetClipboardText(ip.c_str()); notice_ = std::string("Copiaste la dirección ") + label; status_ = 2.5f; }
-            x += w + 8;
-        }
-        if (status_ > 0) Text(notice_.c_str(), 22, 343, 10, ink::Good);
+        const auto& room = session_.host()->Room(); const std::string code = session_.host()->RoomCode();
+        Panel({22, 306, 397, 42}, Alpha(ink::Night, .9f), room.Announced() ? ink::Gold : ink::Line);
+        Text("Código de la sala", 32, 312, 10, ink::Dim); Text(code.empty() ? "---- ----" : code.c_str(), 32, 324, 20, room.Announced() ? ink::Gold : ink::Dim);
+        if (ui_.Button(58, {150, 316, 84, 22}, "Copiar", Look::Primary, false, !code.empty())) { SetClipboardText(code.c_str()); notice_ = "¡Copiado! Mándalo a tus amigos"; status_ = 2.5f; }
+        const std::string tail = session_.host()->GetTailscaleIP(), direct = (tail.empty() ? session_.host()->GetLanIP() : tail) + (session_.host()->GetPort() == net::DEFAULT_PORT ? "" : ":" + std::to_string(session_.host()->GetPort()));
+        if (status_ > 0) Text(notice_.c_str(), 242, 313, 10, ink::Good);
+        else if (room.Announced()) Text(room.StrictRouter() ? "Tu red es estricta: puede fallar" : "Listo para recibir amigos", 242, 313, 10, room.StrictRouter() ? ink::Gold : ink::Good);
+        else Text(room.MailboxFailed() ? "Sin internet: solo en tu casa" : "Preparando el código...", 242, 313, 10, room.MailboxFailed() ? ink::Bad : ink::Sky);
+        Text(((tail.empty() ? "En casa: " : "Tailscale: ") + direct).c_str(), 242, 329, 10, {112, 104, 150, 255});
         if (ui_.Button(60, {428, 308, 190, 36}, "EMPEZAR", Look::Primary)) { c.seed = static_cast<uint32_t>(GetRandomValue(1, 2000000000)); profile_.Save(); session_.HostStart(c); }
     } else {
         const char* text = lobby.inMatch ? "Hay una partida en curso. Entras en la siguiente" : "Esperando a que el anfitrión empiece";
@@ -317,14 +345,16 @@ void Coliseum::CharacterPage() {
     Text(kCharacterNames[me.character], 127, 246, 20, WHITE, Align::Center);
     Wrapped(kCharacterBlurbs[me.character], {36, 272, 182, 30}, 10, ink::Dim, Align::Center);
     Text("Solo cambia el aspecto", 127, 318, 10, {112, 104, 150, 255}, Align::Center);
+    int hovered = me.character;
     for (int i = 0; i < kCharacterCount; ++i) {
-        const Rectangle r{246 + (i % 4) * 94.0f, 54 + (i / 4) * 84.0f, 86, 76}; const bool sel = i == me.character, over = ui_.Hover(r);
+        const Rectangle r{246 + (i % 8) * 47.0f, 54 + (i / 8) * 84.0f, 43, 76}; const bool sel = i == me.character, over = ui_.Hover(r);
         Panel(r, sel ? ink::PanelLight : ink::Panel, sel ? ink::Gold : over ? ink::Sky : ink::Line);
-        art_.DrawCharacter(i, me.color, over || sel ? PoseRun + static_cast<int>(time_ * 11) % 6 : 0, {r.x + 43, r.y + 56}, false, WHITE, 2);
-        Text(kCharacterNames[i], r.x + 43, r.y + 61, 10, sel ? ink::Gold : WHITE, Align::Center);
+        art_.DrawCharacter(i, me.color, over || sel ? PoseRun + static_cast<int>(time_ * 11) % 6 : 0, {r.x + 21, r.y + 62}, false, WHITE, 2);
+        if (over) hovered = i;
         if (over && ui_.pressed) { me.character = static_cast<uint8_t>(i); ui_.Click(); }
     }
     Text("Color", 246, 230, 10, ink::Dim);
+    Text(kCharacterNames[hovered], 618, 230, 10, ink::Gold, Align::Right);
     for (int i = 0; i < kColorCount; ++i) {
         const Rectangle r{246 + i * 46.0f, 244, 38, 24}; const bool sel = i == me.color;
         DrawRectangleRec({r.x - 2, r.y - 2, r.width + 4, r.height + 4}, sel ? WHITE : ui_.Hover(r) ? ink::Sky : Color{12, 9, 24, 255});
@@ -333,7 +363,7 @@ void Coliseum::CharacterPage() {
     }
     Text("Nombre", 246, 284, 10, ink::Dim);
     ui_.TextField(70, {246, 298, 180, 22}, me.name, 16, "Tu nombre");
-    if (ui_.Button(71, {436, 297, 86, 24}, "Al azar")) { me.character = static_cast<uint8_t>(GetRandomValue(0, 7)); me.color = static_cast<uint8_t>(GetRandomValue(0, 7)); }
+    if (ui_.Button(71, {436, 297, 86, 24}, "Al azar")) { me.character = static_cast<uint8_t>(GetRandomValue(0, kCharacterCount - 1)); me.color = static_cast<uint8_t>(GetRandomValue(0, 7)); }
     if (ui_.Button(72, {530, 297, 88, 24}, "Listo", Look::Primary)) Go(characterBack_);
     if (page_ != Page::Character) {
         while (!me.name.empty() && me.name.back() == ' ') me.name.pop_back();
@@ -397,7 +427,7 @@ void Coliseum::ModesPage() {
     struct Mode { const char *name, *text, *button; Action action; Color color; };
     static const Mode modes[3] = {{"ARENA CLÁSICA", "El modo original: tú contra los bots en mapas pequeños. También juega los mapas que hagas en el editor.", "Elegir mapa", Action::ClassicArena, {92, 170, 250, 255}},
         {"SIN FIN", "Corre hacia la derecha por un mapa que nunca se acaba y aguanta lo más que puedas.", "Jugar", Action::Endless, {92, 222, 132, 255}},
-        {"EDITOR", "Construye tus mapas con bloques, escaleras y plataformas móviles, y pruébalos al momento.", "Abrir editor", Action::Editor, {255, 180, 72, 255}}};
+        {"EDITOR", "Construye arenas para el Coliseo, pruébalas al momento y juégalas con tus amigos.", "Abrir editor", Action::None, {255, 180, 72, 255}}};
     for (int i = 0; i < 3; ++i) {
         const Rectangle r{30 + i * 197.0f, 70, 186, 230}; Panel(r, Mix(ink::Panel, modes[i].color, .08f), Mix(ink::Line, modes[i].color, .5f));
         BeginBlendMode(BLEND_ADDITIVE); art_.DrawGlow({r.x + 93, r.y + 56}, 56, Alpha(modes[i].color, .4f)); EndBlendMode();
@@ -405,7 +435,20 @@ void Coliseum::ModesPage() {
         art_.DrawCharacter(who[i], i * 2, pose[i], {r.x + 93, r.y + 92}, false, WHITE, 3);
         Title(modes[i].name, r.x + 93, r.y + 106, 20, Align::Center, WHITE, modes[i].color);
         Wrapped(modes[i].text, {r.x + 14, r.y + 136, 158, 60}, 10, {214, 206, 238, 255}, Align::Center);
-        if (ui_.Button(100 + i, {r.x + 23, r.y + 196, 140, 24}, modes[i].button, Look::Primary)) action_ = modes[i].action;
+        if (ui_.Button(100 + i, {r.x + 23, r.y + 196, 140, 24}, modes[i].button, Look::Primary)) {
+            if (modes[i].action != Action::None) action_ = modes[i].action;
+            else { if (!editor_.Ready()) editor_.Open(RandomArena(static_cast<uint32_t>(GetRandomValue(1, 2000000000)), 170, 70, Theme::Jungle)); editor_.arena.map.name = "Mi arena"; Go(Page::Editor); }
+        }
+    }
+    if (ui_.Button(103, {30, 310, 186, 20}, "Editor clásico (mapas pequeños)")) action_ = Action::ClassicEditor;
+}
+
+void Coliseum::EditorPage(float dt) {
+    switch (editor_.Frame(dt, custom_, arenas_, UserDataDir() / "arenas")) {
+        case ArenaEditor::Result::Back: ReloadArenas(); Go(Page::Modes); break;
+        case ArenaEditor::Result::Saved: ReloadArenas(); break;
+        case ArenaEditor::Result::Play: testing_ = true; StartOffline(); break;
+        default: break;
     }
 }
 
@@ -467,9 +510,9 @@ void Coliseum::PlayingPage(float dt) {
         if (m.over) overTime_ += dt;
     }
     if (m.over && !recorded_) {
-        recorded_ = true; ++profile_.matches; profile_.kills += f.kills; const bool won = m.winner == me; profile_.wins += won;
-        newRecord_ = f.kills > profile_.best && f.kills > 0; profile_.best = std::max(profile_.best, f.kills); profile_.Save();
-        sfx_.Play(won ? Snd::Win : Snd::Zone); view_.Say(won ? "¡VICTORIA!" : m.winner >= 0 ? "Ganó " + m.fighters[m.winner].name : "Nadie quedó en pie", won ? "Eres el último en pie" : TextFormat("Quedaste en el lugar %d", std::max(1, f.place)), won ? ink::Gold : ink::Sky, 3);
+        recorded_ = true; const bool won = m.winner == me;
+        if (!testing_) { ++profile_.matches; profile_.kills += f.kills; profile_.wins += won; newRecord_ = f.kills > profile_.best && f.kills > 0; profile_.best = std::max(profile_.best, f.kills); profile_.Save(); }
+        sfx_.Play(won ? Snd::Win : Snd::Last); if (won) sfx_.Play(Snd::Cheer, .7f); view_.Say(won ? "¡VICTORIA!" : m.winner >= 0 ? "Ganó " + m.fighters[m.winner].name : "Nadie quedó en pie", won ? "Eres el último en pie" : TextFormat("Quedaste en el lugar %d", std::max(1, f.place)), won ? ink::Gold : ink::Sky, 3);
     }
     if (session_.chat.size() != chatSeen_) { chatSeen_ = session_.chat.size(); chatT_ = 8; }
     chatT_ = std::max(0.0f, chatT_ - dt);
@@ -486,7 +529,7 @@ void Coliseum::PauseMenu() {
     if (ui_.Button(122, {226, 288, 188, 20}, session_.mode() == Session::Mode::Host ? "Terminar partida" : "Salir de la partida", Look::Danger)) {
         paused_ = false;
         if (session_.mode() == Session::Mode::Host) { session_.BackToLobby(); Go(Page::Lobby); }
-        else { const bool online = session_.Online(); session_.Leave(); Go(online ? Page::Online : Page::Home); }
+        else { const bool online = session_.Online(); session_.Leave(); Go(online ? Page::Online : testing_ ? Page::Editor : Page::Home); testing_ = false; }
     }
 }
 
@@ -519,8 +562,8 @@ void Coliseum::Results() {
     y = 92; for (size_t k = 0; k < order.size(); ++k) { const Fighter& o = m.fighters[order[k]]; if (order[k] == me) DrawRectangleRec({418, y - 2, 196, 15}, Alpha(ink::Gold, .25f)); Text(TextFormat("%d", static_cast<int>(k) + 1), 436, y, 10, k ? ink::Dim : ink::Gold, Align::Right); Text(o.name.c_str(), 443, y, 10, Mix(kTeamColors[o.color], WHITE, .4f)); Text(TextFormat("%d", o.kills), 560, y, 10, WHITE, Align::Right); Text(TextFormat("%d", static_cast<int>(o.damageDone)), 608, y, 10, WHITE, Align::Right); y += 17; }
     if (session_.mode() == Session::Mode::Offline) {
         if (ui_.Button(130, {208, 312, 196, 34}, "OTRA PARTIDA", Look::Primary) || IsKeyPressed(KEY_ENTER)) { StartOffline(); return; }
-        if (ui_.Button(131, {22, 318, 176, 24}, "Menú principal") || Escape()) { session_.Leave(); Go(Page::Home); return; }
-        if (ui_.Button(132, {414, 318, 204, 24}, "Cambiar arena")) { session_.Leave(); Go(Page::Setup); }
+        if (ui_.Button(131, {22, 318, 176, 24}, testing_ ? "Volver al editor" : "Menú principal") || Escape()) { session_.Leave(); Go(testing_ ? Page::Editor : Page::Home); testing_ = false; return; }
+        if (!testing_ && ui_.Button(132, {414, 318, 204, 24}, "Cambiar arena")) { session_.Leave(); Go(Page::Setup); }
     } else if (session_.mode() == Session::Mode::Host) {
         if (ui_.Button(133, {208, 312, 196, 34}, "VOLVER A LA SALA", Look::Primary) || IsKeyPressed(KEY_ENTER)) { session_.BackToLobby(); Go(Page::Lobby); }
     } else {
@@ -550,15 +593,16 @@ Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake) {
         if (!session_.started) return;
         session_.started = false; view_.Begin(session_.match, session_.me()); Go(Page::Playing);
         paused_ = chatting_ = recorded_ = false; overTime_ = 0; newRecord_ = 0; counters_ = {}; chatT_ = 0;
-        sfx_.Play(Snd::Zone, .6f, 1.4f);
+        sfx_.Play(Snd::Start, .8f);
     };
     begin();
     if (page_ == Page::Playing) PlayingPage(dt);
     else if (session_.playing() && session_.mode() == Session::Mode::Host) session_.Update({}, dt);
+    sfx_.Ambient(page_ == Page::Playing ? static_cast<int>(session_.match.theme) : -1, paused_ ? .2f : .45f);
 
     BeginLayer(world_, false);
     const bool match = page_ == Page::Playing;
-    if (match) view_.DrawWorld(session_.match, session_.me()); else Background(dt);
+    if (match) view_.DrawWorld(session_.match, session_.me()); else if (page_ == Page::Editor) view_.DrawBackdrop(editor_.arena.theme, {600, 0}, time_); else Background(dt);
     EndLayer(false);
     BeginLayer(canvas_, true);
     switch (page_) {
@@ -570,6 +614,7 @@ Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake) {
         case Page::Arsenal: ArsenalPage(); break;
         case Page::Modes: ModesPage(); break;
         case Page::Options: OptionsPage(); break;
+        case Page::Editor: EditorPage(dt); break;
         case Page::Playing: {
             const royale::Match& m = session_.match; const Fighter& f = m.fighters[session_.me()];
             const bool results = m.over && overTime_ > 2.2f;

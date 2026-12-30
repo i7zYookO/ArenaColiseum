@@ -56,6 +56,9 @@ public:
     bool useRooms{true};
     net::RendezvousServices services;
     net::NetClient* client() { return client_.get(); }
+    // Guests: the arena the host made, once it has arrived.
+    const Arena* HostArena() const { return hasCustom_ ? &custom_ : nullptr; }
+    int hostArenaVersion{0};
 
     Match match;
     std::vector<Event> events;       // to present; the reader clears it
@@ -74,6 +77,9 @@ private:
     bool playing_{false}, joined_{false};
     int me_{0};
     std::array<bool, net::MAX_PLAYERS> inMatch_{};
+    void SendArena();
+    Arena custom_; bool hasCustom_{false};
+    std::array<int, net::MAX_PLAYERS> arenaSent_{};  // last custom arena sent to each slot, plus one
     float accumulator_{0};
     uint32_t tick_{0}, lastSnapshot_{0}, sequence_{0};
     std::array<uint8_t, 6> moves_{};

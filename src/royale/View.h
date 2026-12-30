@@ -49,6 +49,7 @@ private:
     std::deque<Feed> feed_; std::deque<Banner> banners_;
     std::array<Anim, kMaxFighters> anim_{};
     size_t offersSeen_{0};
+    float streakT_{0}, heartT_{0}; int streak_{0}, held_{-1}, tick_{0}; bool duel_{false};
 };
 // Layers are drawn to low resolution canvases and enlarged. Interface pixels are
 // stored premultiplied so translucent panels keep their look.

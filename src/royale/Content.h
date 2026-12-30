@@ -7,6 +7,9 @@
 
 namespace ac::royale {
 
+inline constexpr int kCharacterCount = 16;
+inline constexpr int kColorCount = 8;
+
 enum class Rarity : uint8_t { Common, Uncommon, Rare, Epic, Legendary };
 enum class WeaponClass : uint8_t { Pistol, Smg, Rifle, Shotgun, Precision, Heavy, Explosive, Exotic };
 enum class Element : uint8_t { None, Fire, Ice, Shock, Poison };

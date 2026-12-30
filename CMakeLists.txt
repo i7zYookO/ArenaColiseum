@@ -65,7 +65,7 @@ add_executable(ArenaColiseum
   src/app/GameApp_Options.cpp
   src/core/UpdateService.cpp
   src/app/GameApp.cpp
-  src/app/Coliseum.cpp
+  src/app/Coliseum.cpp src/app/ArenaEditor.cpp
   src/app/GameApp_Playing.cpp
   src/app/GameApp_Render.cpp
   src/core/Viewport.cpp
@@ -78,7 +78,7 @@ add_executable(ArenaColiseum
   src/render/Assets.cpp
   src/ui/Widgets.cpp
   src/royale/Content.cpp
-  src/royale/Arenas.cpp
+  src/royale/Arenas.cpp src/royale/ArenaFile.cpp
   src/royale/Match.cpp
   src/royale/Bots.cpp
   src/royale/Session.cpp
@@ -164,7 +164,7 @@ if (BUILD_TESTING)
   endif()
   # Full matches over the real network code. With arguments it also checks two PCs.
   add_executable(ArenaSessionTest tests/SessionTest.cpp src/royale/Session.cpp src/royale/Content.cpp
-    src/royale/Arenas.cpp src/royale/Match.cpp src/royale/Bots.cpp src/world/Map.cpp src/world/Collision.cpp
+    src/royale/Arenas.cpp src/royale/ArenaFile.cpp src/royale/Match.cpp src/royale/Bots.cpp src/world/Map.cpp src/world/Collision.cpp
     src/render/Assets.cpp src/net/NetRuntime.cpp src/net/NetHost.cpp src/net/NetClient.cpp src/net/Rendezvous.cpp)
   target_include_directories(ArenaSessionTest PRIVATE "${CMAKE_BINARY_DIR}/generated" src "${enet_SOURCE_DIR}/include")
   target_link_libraries(ArenaSessionTest PRIVATE raylib enet Threads::Threads)
@@ -208,7 +208,7 @@ if (BUILD_TESTING)
     add_test(NAME updater_regression COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_SOURCE_DIR}/tests/UpdaterRegression.ps1")
   endif()
   add_test(NAME gameplay_regression COMMAND ArenaGameplayRegression)
-  add_executable(ArenaRoyaleTest tests/RoyaleTest.cpp src/royale/Content.cpp src/royale/Arenas.cpp
+  add_executable(ArenaRoyaleTest tests/RoyaleTest.cpp src/royale/Content.cpp src/royale/Arenas.cpp src/royale/ArenaFile.cpp
     src/royale/Match.cpp src/royale/Bots.cpp src/world/Map.cpp src/world/Collision.cpp src/render/Assets.cpp)
   target_include_directories(ArenaRoyaleTest PRIVATE "${CMAKE_BINARY_DIR}/generated" src)
   target_link_libraries(ArenaRoyaleTest PRIVATE raylib)
@@ -218,7 +218,7 @@ if (BUILD_TESTING)
   endif()
   add_test(NAME royale COMMAND ArenaRoyaleTest)
   # Manual: renders bot matches to reports/screenshots for a visual check.
-  add_executable(ArenaRoyalePreview tests/RoyalePreview.cpp src/royale/Content.cpp src/royale/Arenas.cpp
+  add_executable(ArenaRoyalePreview tests/RoyalePreview.cpp src/royale/Content.cpp src/royale/Arenas.cpp src/royale/ArenaFile.cpp
     src/royale/Match.cpp src/royale/Bots.cpp src/royale/Art.cpp src/royale/Sfx.cpp src/royale/Ui.cpp src/royale/View.cpp
     src/world/Map.cpp src/world/Collision.cpp src/render/Assets.cpp)
   target_include_directories(ArenaRoyalePreview PRIVATE "${CMAKE_BINARY_DIR}/generated" src)

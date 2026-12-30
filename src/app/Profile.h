@@ -21,9 +21,9 @@ struct Profile {
             try { n = std::stoi(value); } catch (...) { n = 0; }
             auto within = [n](int lo, int hi) { return std::clamp(n, lo, hi); };
             if (key == "nombre") me.name = value.substr(0, 16);
-            else if (key == "personaje") me.character = static_cast<uint8_t>(within(0, 7));
+            else if (key == "personaje") me.character = static_cast<uint8_t>(within(0, royale::kCharacterCount - 1));
             else if (key == "color") me.color = static_cast<uint8_t>(within(0, 7));
-            else if (key == "arena") arena = within(0, 5);
+            else if (key == "arena") arena = within(0, 999);
             else if (key == "dificultad") skill = within(0, 2);
             else if (key == "luchadores") fighters = within(2, royale::kMaxFighters);
             else if (key == "sacudida") shake = within(0, 100);

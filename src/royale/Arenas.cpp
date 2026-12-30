@@ -216,6 +216,144 @@ Arena OrbitalStation() {
     return Finish(b, "Estación Orbital", "Pasillos en tres cubiertas", Theme::Orbital, 20);
 }
 
+// Corridors under the ground, joined to the surface by shafts with platforms.
+void Tunnel(Builder& b, int x, int y, int len, int high = 5) { b.Clear(x, y - high + 1, len, high); }
+void Shaft(Builder& b, int x, int top, int bottom, int wide = 5) {
+    b.Clear(x, top, wide, bottom - top + 1);
+    for (int y = top; y <= bottom; y += 4) b.Plat(x, y, wide);
+}
+// Fills open air with ledges every four rows, so no place becomes a dead end.
+void Scatter(Builder& b, uint32_t seed, int x0, int x1, int top, int bottom, int density) {
+    Rng rng(seed);
+    for (int y = bottom, row = 0; y >= top; y -= 4, ++row)
+        for (int x = x0 + (row % 2 ? 5 : 0); x < x1; x += 11) {
+            if (rng.Range(0, 99) >= density) continue;
+            const int len = rng.Range(6, 9), at = x + rng.Range(0, 2);
+            bool open = at + len < x1;
+            for (int yy = y - 3; yy <= y + 2 && open; ++yy) for (int xx = at - 1; xx <= at + len && open; ++xx)
+                open = yy > 0 && yy < b.h && xx > 0 && xx < b.w && b.rows[yy][xx] == '.';
+            if (open) b.Plat(at, y, len);
+        }
+}
+
+Arena PharaohTomb() {
+    Builder b(240, 108);
+    const int floor = b.h - 2, g = floor - 18;  // g: first solid row of the desert
+    b.Fill(1, g, b.w - 2, 18);
+    // Great pyramid with a gallery at every third step and a central shaft.
+    const int cx = 52;
+    for (int i = 0; i < 15; ++i) b.Fill(cx - (36 - i * 2), g - 4 * (i + 1), 2 * (36 - i * 2), 4);
+    for (int k = 0; k < 4; ++k) {
+        const int y = g - 1 - k * 12, half = 36 - k * 6;
+        Tunnel(b, cx - half, y, half * 2, 5);
+        if (k) { b.Plat(cx - half - 4, y + 1, 5); b.Plat(cx + half - 1, y + 1, 5); }
+    }
+    Shaft(b, cx - 3, g - 48, floor - 1, 6);
+    // Pharaoh's chamber and side rooms.
+    b.Clear(cx - 14, g - 21, 28, 6); b.Plat(cx - 12, g - 17, 6); b.Plat(cx + 6, g - 17, 6);
+    // Crypts: two levels of tunnels.
+    Tunnel(b, 3, floor - 1, 110, 5); Tunnel(b, 10, floor - 9, 98, 5);
+    for (int x : {12, 32, 74, 100}) Shaft(b, x, g, floor - 1, 5);
+    for (int x : {22, 66, 88}) { b.Fill(x, floor - 3, 3, 3); b.Fill(x + 4, floor - 11, 2, 2); }
+    b.Pad(26, floor - 1); b.Pad(84, floor - 1);
+    // Temple with columns, seen from the centre.
+    for (int x : {97, 106}) { b.Fill(x, g - 14, 2, 10); b.Plat(x - 3, g - 4, 8); b.Plat(x - 3, g - 8, 8); }
+    b.Fill(93, g - 16, 20, 2); b.Plat(100, g - 16, 5); b.Plat(100, g - 12, 5);
+    b.Plat(91, g - 20, 9); b.Plat(103, g - 24, 10); b.Plat(92, g - 28, 10);
+    b.Pad(92, g - 1); b.Pad(3, g - 1);
+    Scatter(b, 41, 2, 118, 8, g - 20, 82);
+    b.Mirror();
+    // Obelisk between both pyramids.
+    b.Fill(118, g - 44, 4, 41); b.Plat(112, g - 4, 16);
+    for (int y = g - 8, i = 0; y > g - 48; y -= 4, ++i) b.Plat(i % 2 ? 112 : 122, y, 6);
+    b.Plat(116, g - 48, 8);
+    return Finish(b, "Tumba del Faraón", "Dos pirámides sobre sus criptas", Theme::Desert, 116);
+}
+
+Arena SkyIslands() {
+    Builder b(244, 124);
+    const int floor = b.h - 2;
+    auto island = [&](int x, int y, int w, int deep) {
+        for (int i = 0; i < deep; ++i) { const int in = i * i / 3 + (i > 0); if (w - in * 2 > 1) b.Fill(x + in, y + i, w - in * 2, 1); }
+    };
+    // Cloud sea at the bottom, with vents that throw you back up.
+    for (int x : {14, 38, 62, 86, 110}) { b.Fill(x, floor - 4, 14, 4); b.Pad(x + 6, floor - 5); b.Pad(x + 19, floor - 1); }
+    island(4, floor - 18, 34, 7); island(50, floor - 22, 30, 7); island(94, floor - 17, 26, 6);
+    island(20, floor - 40, 40, 9); island(74, floor - 44, 34, 8);
+    island(3, floor - 64, 26, 7); island(42, floor - 68, 36, 9); island(92, floor - 70, 28, 7);
+    island(18, floor - 90, 30, 7); island(66, floor - 94, 30, 7);
+    // Houses and a windmill on the islands.
+    b.Building(28, floor - 40 - 16, 16, 16); b.Building(84, floor - 44 - 12, 14, 12);
+    b.Building(52, floor - 68 - 16, 16, 16); b.Building(8, floor - 18 - 12, 14, 12);
+    for (int x : {33, 58, 77, 104}) b.Pad(x, floor - 23 + (x == 33 ? 4 : x == 104 ? 5 : x == 77 ? 0 : 0));
+    b.Pad(24, floor - 41); b.Pad(100, floor - 45); b.Pad(74, floor - 69); b.Pad(6, floor - 65);
+    Scatter(b, 77, 2, 120, 8, floor - 8, 88);
+    b.Mirror();
+    b.Fill(117, floor - 56, 10, 2);
+    for (int y = floor - 4, i = 0; y > floor - 112; y -= 4, ++i) if (b.rows[y][118] == '.' && b.rows[y][125] == '.') b.Plat(i % 2 ? 115 : 122, y, 7);
+    return Finish(b, "Islas del Cielo", "Un archipiélago sobre las nubes", Theme::Sky, 60);
+}
+
+Arena HauntedManor() {
+    Builder b(232, 110);
+    const int floor = b.h - 2, g = floor - 14;
+    b.Fill(1, g, b.w - 2, 14);
+    // Catacombs.
+    Tunnel(b, 4, floor - 1, 112, 6);
+    for (int x : {10, 34, 60, 88}) Shaft(b, x, g, floor - 1, 5);
+    for (int x : {22, 48, 74, 102}) { b.Fill(x, floor - 4, 4, 4); b.Plat(x - 5, floor - 4, 4); }
+    b.Fill(24, floor - 7, 1, 1);
+    b.Pad(28, floor - 1); b.Pad(80, floor - 1);
+    // Watch tower, wall and the manor with its three wings.
+    b.Building(6, g - 44, 16, 44); b.Building(30, g - 24, 24, 24);
+    b.Building(58, g - 40, 28, 40); b.Building(90, g - 60, 18, 60);
+    // Pointed roofs.
+    for (int i = 0; i < 6; ++i) { b.Fill(60 + i * 2, g - 41 - i, 24 - i * 4, 1); b.Fill(92 + i, g - 61 - i, 14 - i * 2, 1); }
+    b.Clear(70, g - 46, 4, 7); b.Plat(70, g - 40, 4); b.Plat(69, g - 44, 6);
+    b.Clear(97, g - 66, 4, 7); b.Plat(97, g - 60, 4); b.Plat(96, g - 64, 6);
+    // Interior walls with doors, so rooms feel separate.
+    for (int y = g - 8; y > g - 40; y -= 8) { b.Fill(72, y - 7, 1, 4); b.Fill(42, y > g - 24 ? y - 7 : 0, y > g - 24 ? 1 : 0, 4); }
+    b.Pad(25, g - 1); b.Pad(56, g - 1); b.Pad(88, g - 1); b.Pad(36, g - 25);
+    Scatter(b, 13, 2, 114, 8, g - 4, 80);
+    b.Mirror();
+    // Hanging bridge and the bell between both manors.
+    for (int y = g - 4, i = 0; y > g - 76; y -= 4, ++i) if (b.rows[y][112] == '.' && b.rows[y][119] == '.') b.Plat(i % 2 ? 109 : 116, y, 7);
+    b.Fill(114, g - 36, 4, 3);
+    return Finish(b, "Mansión Embrujada", "Salones, torres y catacumbas", Theme::Haunted, 28);
+}
+
+Arena CandyKingdom() {
+    Builder b(248, 104);
+    const int floor = b.h - 2;
+    // Chocolate rivers between cake hills.
+    b.Fill(1, floor - 3, 122, 3);
+    for (int x : {30, 74}) { b.Clear(x, floor - 3, 14, 3); b.Fill(x, floor - 1, 14, 1, '~'); b.Plat(x + 4, floor - 5, 6); }
+    // Layer cake: wide tiers with halls inside.
+    for (int i = 0; i < 5; ++i) b.Fill(2 + i * 2, floor - 3 - 8 * (i + 1), 26 - i * 4, 8);
+    for (int i = 0; i < 5; ++i) {
+        const int x = 2 + i * 2, w = 26 - i * 4, y = floor - 4 - 8 * i;
+        Tunnel(b, x + (i ? 1 : 0), y, w - (i ? 1 : 0), 5);
+        b.Plat(x + w, y + 1, 4); if (i < 4) b.Plat(x + w - 2, y - 3, 6);
+    }
+    Shaft(b, 13, floor - 43, floor - 8, 4);
+    // Candy towers joined by bridges.
+    b.Building(46, floor - 3 - 28, 18, 28); b.Building(92, floor - 3 - 44, 20, 44);
+    for (int i = 0; i < 5; ++i) b.Fill(94 + i * 2, floor - 48 - i, 16 - i * 4, 1);
+    b.Clear(100, floor - 52, 4, 6); b.Plat(100, floor - 47, 4); b.Plat(99, floor - 51, 6);
+    // Giant lollipops: a stick and a round top.
+    for (int x : {70, 34}) {
+        const int top = x == 70 ? floor - 40 : floor - 30;
+        for (int y = floor - 7; y > top + 8; y -= 4) b.Plat(x + ((floor - y) / 4 % 2 ? 2 : -5), y, 6);
+        for (int dy = -5; dy <= 5; ++dy) for (int dx = -7; dx <= 7; ++dx) if (dx * dx * 25 + dy * dy * 49 <= 25 * 49) b.Fill(x + 1 + dx, top + dy, 1, 1);
+    }
+    b.Pad(29, floor - 4); b.Pad(45, floor - 4); b.Pad(66, floor - 4); b.Pad(90, floor - 4); b.Pad(118, floor - 4);
+    Scatter(b, 23, 2, 122, 8, floor - 11, 84);
+    b.Mirror();
+    b.Fill(119, floor - 24, 10, 2); b.Fill(121, floor - 60, 6, 2);
+    for (int y = floor - 7, i = 0; y > floor - 92; y -= 4, ++i) if (b.rows[y][118] == '.' && b.rows[y][127] == '.') b.Plat(i % 2 ? 116 : 125, y, 7);
+    return Finish(b, "Reino de Dulce", "Pasteles, paletas y ríos de chocolate", Theme::Candy, 48);
+}
+
 }  // namespace
 
 std::vector<Arena> BuildArenas() {
@@ -226,6 +364,10 @@ std::vector<Arena> BuildArenas() {
     arenas.push_back(VolcanoForge());
     arenas.push_back(FrozenPeaks());
     arenas.push_back(OrbitalStation());
+    arenas.push_back(PharaohTomb());
+    arenas.push_back(SkyIslands());
+    arenas.push_back(HauntedManor());
+    arenas.push_back(CandyKingdom());
     return arenas;
 }
 

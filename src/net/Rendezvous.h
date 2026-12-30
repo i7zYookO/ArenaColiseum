@@ -19,6 +19,7 @@ namespace ac::net {
 struct RendezvousServices {
     std::string mailbox{"https://ntfy.sh"};
     std::vector<std::pair<std::string, uint16_t>> stun{{"stun.l.google.com", 19302}, {"stun.cloudflare.com", 3478}};
+    bool useLan{true}, useVpn{true};  // own addresses worth telling the other PC
 };
 
 class Rendezvous {

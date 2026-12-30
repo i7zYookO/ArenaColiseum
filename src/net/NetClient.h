@@ -13,7 +13,7 @@ namespace ac::net {
 enum class ClientState { Disconnected, Connecting, AwaitingLobby, InLobby, Playing };
 
 // Addresses of this PC for a socket on that port (LAN and Tailscale).
-std::vector<ENetAddress> LocalEndpoints(uint16_t port);
+std::vector<ENetAddress> LocalEndpoints(uint16_t port, const RendezvousServices& services);
 
 class NetClient {
 public:
@@ -49,6 +49,8 @@ public:
     bool TakeGameStart(NetGameStart& start);
     bool TakeSnapshot(std::vector<uint8_t>& bytes);
     bool TakeEvents(std::vector<uint8_t>& bytes);
+    bool TakeArenaData(std::string& text);
+    std::string Route() const;  // address of the host as this PC reaches it
     int GetRtt() const { return server_ ? static_cast<int>(server_->roundTripTime) : 0; }
     bool HasLobbyInfo() const { return lobbyReceived_; }
     uint8_t GetMySlot() const { return lobbyInfo_.yourSlot; }
@@ -69,6 +71,7 @@ private:
     ClientState state_{ClientState::Disconnected};
     NetLobbyUpdate lobbyInfo_{};
     std::vector<uint8_t> snapshot_;
+    std::string arenaData_;
     std::deque<std::vector<uint8_t>> events_;
     std::deque<NetGameStart> starts_;
     std::future<uint32_t> resolving_;  // name lookup running in the background

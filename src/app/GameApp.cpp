@@ -122,7 +122,7 @@ void GameApp::OpenClassic(Coliseum::Action action) {
     ShowCursor(); ApplySettings();
     optionsOpen_ = hasRenderedFrame_ = false; sceneTransitionT_ = 0;
     gameMode_ = action == Coliseum::Action::Endless ? GameMode::Endless : GameMode::Arena;
-    if (action == Coliseum::Action::Editor) scene_ = Scene::Editor;
+    if (action == Coliseum::Action::ClassicEditor) scene_ = Scene::Editor;
     else if (action == Coliseum::Action::Endless) scene_ = Scene::MenuDifficulty;
 #ifdef ARENA_ADMIN
     else if (action == Coliseum::Action::Cosmetics) { cosmeticEditor_.Open(); scene_ = Scene::Cosmetics; }

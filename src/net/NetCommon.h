@@ -6,7 +6,8 @@
 
 namespace ac::net {
 
-static constexpr uint32_t PROTOCOL_VERSION = 3;
+static constexpr uint32_t PROTOCOL_VERSION = 4;
+static constexpr int CHARACTER_COUNT = 16, CUSTOM_ARENA = 255;
 static constexpr uint16_t DEFAULT_PORT = 7777;
 static constexpr int MAX_PLAYERS = 4;
 static constexpr uint8_t CHANNEL_RELIABLE = 0;
@@ -23,6 +24,7 @@ enum class PacketType : uint8_t {
     ChatMessage = 5,    // Client -> Host -> broadcast
     JoinInfo    = 6,    // Client -> Host: identity right after connecting
     Events      = 7,    // Host -> Client, reliable, variable length
+    ArenaData   = 8,    // Host -> Client, reliable: the arena text when it is not one of the game's
 };
 
 #pragma pack(push, 1)

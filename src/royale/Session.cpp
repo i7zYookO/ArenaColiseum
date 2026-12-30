@@ -1,4 +1,5 @@
 #include "royale/Session.h"
+#include "royale/ArenaFile.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -219,12 +220,30 @@ void Session::Leave() {
     if (client_) client_->Disconnect(false);
     host_.reset(); client_.reset();
     mode_ = Mode::Offline; playing_ = started = false; inMatch_ = {}; events.clear(); chat.clear();
+    hasCustom_ = false; arenaSent_ = {};
+}
+
+// Arenas from the editor only exist on the host: send them to whoever lacks them.
+void Session::SendArena() {
+    if (!host_ || lobby_.arena < kArenaCount || lobby_.arena >= static_cast<int>(arenas_.size())) return;
+    std::array<bool, net::MAX_PLAYERS> here{};
+    for (const auto& p : host_->GetPlayers()) {
+        here[p.slot] = true;
+        if (arenaSent_[p.slot] == lobby_.arena + 1) continue;
+        arenaSent_[p.slot] = lobby_.arena + 1;
+        const std::string text = EncodeArena(arenas_[lobby_.arena]);
+        std::vector<uint8_t> bytes{static_cast<uint8_t>(net::PacketType::ArenaData)};
+        bytes.insert(bytes.end(), text.begin(), text.end());
+        host_->SendTo(p.slot, bytes, true);
+    }
+    for (int s = 0; s < net::MAX_PLAYERS; ++s) if (!here[s]) arenaSent_[s] = 0;
 }
 
 void Session::SetLobby(const MatchConfig& c) {
     lobby_ = c;
     if (!host_) return;
-    host_->SetLobbyOptions(static_cast<uint8_t>(c.arena), static_cast<uint8_t>(c.skill), static_cast<uint8_t>(c.totalFighters), playing_);
+    SendArena();
+    host_->SetLobbyOptions(static_cast<uint8_t>(c.arena < kArenaCount ? c.arena : net::CUSTOM_ARENA), static_cast<uint8_t>(c.skill), static_cast<uint8_t>(c.totalFighters), playing_);
     host_->BroadcastLobbyUpdate();
 }
 
@@ -237,7 +256,7 @@ void Session::HostStart(const MatchConfig& config) {
     for (const auto& p : host_->GetPlayers()) { people[p.slot] = {p.name, p.character, p.colorIdx, true}; inMatch_[p.slot] = true; }
     match.Start(arenas_[config.arena], config, people);
     net::NetGameStart start;
-    start.arena = static_cast<uint8_t>(config.arena); start.skill = static_cast<uint8_t>(config.skill); start.fighters = static_cast<uint8_t>(config.totalFighters); start.seed = config.seed;
+    start.arena = static_cast<uint8_t>(config.arena < kArenaCount ? config.arena : net::CUSTOM_ARENA); start.skill = static_cast<uint8_t>(config.skill); start.fighters = static_cast<uint8_t>(config.totalFighters); start.seed = config.seed;
     me_ = 0; playing_ = started = true; accumulator_ = 0; events.clear();
     SetLobby(config);  // names and slots arrive before the start
     host_->BroadcastGameStart(start);
@@ -274,6 +293,7 @@ void Session::Chat(const std::string& text) {
 void Session::Poll() {
     if (host_) {
         host_->Poll();
+        SendArena();
         chat.insert(chat.end(), host_->GetPendingChats().begin(), host_->GetPendingChats().end()); host_->ClearPendingChats();
         for (int s = 1; s < net::MAX_PLAYERS; ++s) {
             if (!playing_ || !inMatch_[s]) continue;
@@ -289,14 +309,18 @@ void Session::Poll() {
     client_->Poll();
     if (client_->GetState() == net::ClientState::AwaitingLobby && !joined_) { client_->SendJoinInfo(identity_.name, identity_.color, identity_.character); joined_ = true; }
     chat.insert(chat.end(), client_->GetPendingChats().begin(), client_->GetPendingChats().end()); client_->ClearPendingChats();
+    std::string text;
+    if (client_->TakeArenaData(text) && DecodeArena(text, custom_)) { hasCustom_ = true; ++hostArenaVersion; }
     net::NetGameStart start;
     while (client_->TakeGameStart(start)) {
         const auto& lobby = client_->GetLobbyInfo();
-        if (start.arena >= arenas_.size()) continue;
+        const bool own = start.arena == net::CUSTOM_ARENA;
+        if (own ? !hasCustom_ : start.arena >= kArenaCount) { error_ = "No llegó el mapa del anfitrión. Vuelve a entrar"; Leave(); return; }
+        const Arena& arena = own ? custom_ : arenas_[start.arena];
         MatchConfig config; config.arena = start.arena; config.seed = start.seed; config.skill = static_cast<BotSkill>(std::min<int>(start.skill, 2)); config.totalFighters = std::clamp<int>(start.fighters, 2, kMaxFighters);
         std::vector<PlayerEntry> people(net::MAX_PLAYERS);
         for (int i = 0; i < net::MAX_PLAYERS; ++i) if ((lobby.activePlayerMask >> i) & 1) people[i] = {lobby.names[i], lobby.characters[i], lobby.colors[i], true};
-        match.Start(arenas_[start.arena], config, people, true);
+        match.Start(arena, config, people, true);
         me_ = lobby.yourSlot; playing_ = started = true; accumulator_ = 0; lastSnapshot_ = 0; snapshotsSeen = 0; sequence_ = 0; moves_ = {}; epoch_ = 0; events.clear();
         for (int i = 0; i < kMaxFighters; ++i) match.fighters[i].net = match.fighters[i].body.pos;
     }

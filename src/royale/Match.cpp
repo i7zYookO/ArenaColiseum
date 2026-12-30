@@ -143,8 +143,8 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
         f.active = f.alive = true;
         f.human = person;
         f.name = person ? humans[i].name : kBotNames[(i * 7 + nameShift) % 20];
-        f.character = person ? humans[i].character : static_cast<uint8_t>(rng.Range(0, 7));
-        f.color = person ? humans[i].color : static_cast<uint8_t>(rng.Range(0, 7));
+        f.character = person ? humans[i].character : static_cast<uint8_t>(rng.Range(0, kCharacterCount - 1));
+        f.color = person ? humans[i].color : static_cast<uint8_t>(rng.Range(0, kColorCount - 1));
         f.body.pos = {spawns[i].x - kBodySize.x * .5f, spawns[i].y + 8 - kBodySize.y};
         f.aim = {spawns[i].x + 40, spawns[i].y};
         f.stats = ComputeStats(f.perks);

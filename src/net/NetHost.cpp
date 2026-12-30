@@ -201,9 +201,9 @@ bool NetHost::Start(uint16_t port) {
     return true;
 }
 
-std::vector<ENetAddress> LocalEndpoints(uint16_t port) {
+std::vector<ENetAddress> LocalEndpoints(uint16_t port, const RendezvousServices& services) {
     std::vector<ENetAddress> found;
-    for (const std::string& ip : {FindBestLocalIPv4(), FindTailscaleIPv4()}) {
+    for (const std::string& ip : {services.useLan ? FindBestLocalIPv4() : std::string{}, services.useVpn ? FindTailscaleIPv4() : std::string{}}) {
         ENetAddress a{};
         if (!ip.empty() && enet_address_set_host_ip(&a, ip.c_str()) == 0) { a.port = port; found.push_back(a); }
     }
@@ -213,7 +213,7 @@ std::vector<ENetAddress> LocalEndpoints(uint16_t port) {
 void NetHost::OpenRoom(const RendezvousServices& services) {
     if (!host_) return;
     roomCode_ = Rendezvous::NewCode();
-    room_.Begin(host_, roomCode_, true, LocalEndpoints(port_), services);
+    room_.Begin(host_, roomCode_, true, LocalEndpoints(port_, services), services);
 }
 
 void NetHost::Stop() {
@@ -311,7 +311,7 @@ void NetHost::Poll() {
                         std::string name = SanitizeText(joinInfo.name, sizeof(joinInfo.name));
                         if (!name.empty()) playerIt->name = std::move(name);
                         playerIt->colorIdx = static_cast<uint8_t>(joinInfo.colorIdx % 8);
-                        playerIt->character = static_cast<uint8_t>(joinInfo.character % 8);
+                        playerIt->character = static_cast<uint8_t>(joinInfo.character % CHARACTER_COUNT);
                         BroadcastLobbyUpdate();
                     }
                 } else if (header.type == PacketType::ChatMessage) {
@@ -356,14 +356,14 @@ void NetHost::BroadcastLobbyUpdate() {
     update.activePlayerMask = 1;
     CopyWireString(update.names[0], hostName_);
     update.colors[0] = static_cast<uint8_t>(hostColorIdx_ % 8);
-    update.characters[0] = static_cast<uint8_t>(hostCharacter_ % 8);
+    update.characters[0] = static_cast<uint8_t>(hostCharacter_ % CHARACTER_COUNT);
     update.arena = arena_; update.skill = skill_; update.fighters = fighters_; update.inMatch = inMatch_;
     for (const auto& connected : players_) {
         if (connected.slot <= 0 || connected.slot >= MAX_PLAYERS) continue;
         update.activePlayerMask |= static_cast<uint8_t>(1u << connected.slot);
         CopyWireString(update.names[connected.slot], connected.name);
         update.colors[connected.slot] = static_cast<uint8_t>(connected.colorIdx % 8);
-        update.characters[connected.slot] = static_cast<uint8_t>(connected.character % 8);
+        update.characters[connected.slot] = static_cast<uint8_t>(connected.character % CHARACTER_COUNT);
     }
     for (auto& player : players_) {
         update.yourSlot = static_cast<uint8_t>(player.slot);

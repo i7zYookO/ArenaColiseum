@@ -74,17 +74,19 @@ void Meet(const RendezvousServices& services, const std::string& label) {
 int main(int argc, char** argv) {
     WSADATA data; WSAStartup(MAKEWORD(2, 2), &data);
     const std::string mode = argc > 1 ? argv[1] : "";
+    RendezvousServices chosen;  // last argument: which roads may be used
+    const std::string road = argc > 3 ? argv[argc - 1] : ""; if (road == "sin-vpn" || road == "solo-internet") { chosen.useVpn = false; chosen.useLan = road == "sin-vpn"; --argc; }
     if (mode == "--real") { Meet({}, "servicios reales"); return failures != 0; }
     if (mode == "--host" && argc > 2) {
-        NetHost host; host.SetHostName("PruebaHost"); if (!host.Start(argc > 3 ? static_cast<uint16_t>(std::atoi(argv[3])) : 0)) return 1; host.OpenRoom(); bool told = false, seen = false;
+        NetHost host; host.SetHostName("PruebaHost"); if (!host.Start(argc > 3 ? static_cast<uint16_t>(std::atoi(argv[3])) : 0)) return 1; host.OpenRoom(chosen); bool told = false, seen = false;
         Until(std::chrono::seconds(std::atoi(argv[2])), &host, nullptr, [&] { if (!told && host.Room().Announced()) { told = true; std::cout << "CODIGO " << host.RoomCode() << " router " << (host.Room().StrictRouter() ? "estricto" : "normal") << std::endl; } if (!seen && !host.GetPlayers().empty()) { seen = true; std::cout << "ENTRO " << host.GetPlayers()[0].name << " ping " << host.GetRtt(1) << std::endl; } return false; });
         std::cout << (seen ? "OK" : "NADIE ENTRO") << std::endl; return !seen;
     }
     if (mode == "--join" && argc > 2) {
-        std::string code; if (!Rendezvous::ParseCode(argv[2], code)) return 2; NetClient client; client.BeginRoom(code); const auto t = Clock::now();
+        std::string code; if (!Rendezvous::ParseCode(argv[2], code)) return 2; NetClient client; client.BeginRoom(code, chosen); const auto t = Clock::now();
         const bool ok = Until(35s, nullptr, &client, [&] { return client.HasLobbyInfo() || client.GetState() == ClientState::Disconnected; }) && client.HasLobbyInfo();
         std::cout << (ok ? "OK: dentro de la sala en " : "ERROR: ") << (ok ? std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t).count()) + " ms" : client.GetLastError()) << std::endl;
-        if (ok) { client.SendJoinInfo("PruebaRemota", 3); Until(5s, nullptr, &client, [] { return false; }); std::cout << "PING " << client.GetRtt() << " ms, conectado " << client.IsConnected() << std::endl; }
+        if (ok) { client.SendJoinInfo("PruebaRemota", 3); Until(5s, nullptr, &client, [] { return false; }); std::cout << "PING " << client.GetRtt() << " ms, conectado " << client.IsConnected() << ", ruta " << client.Route() << std::endl; }
         return !ok;
     }
     std::string code;
