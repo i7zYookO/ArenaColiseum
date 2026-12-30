@@ -68,15 +68,12 @@ bool NetClient::BeginConnect(const std::string& hostIP, uint16_t port) {
 
     lastError_.clear();
     lobbyInfo_ = {};
-    lastSnapshot_ = {};
-    gameStartInfo_ = {};
-    gameStarted_ = false;
+    snapshot_.clear(); events_.clear(); starts_.clear();
     lobbyReceived_ = false;
-    snapshotReceived_ = false;
     pendingChats_.clear();
 
     if (hostIP.empty()) {
-        lastError_ = "Escribe la IPv4 del host";
+        lastError_ = "Escribe la dirección del anfitrión";
         return false;
     }
     if (!detail::AcquireENet()) {
@@ -85,32 +82,47 @@ bool NetClient::BeginConnect(const std::string& hostIP, uint16_t port) {
     }
     initialized_ = true;
 
+    hostName_ = hostIP;
+    targetPort_ = port;
+    connectDeadline_ = std::chrono::steady_clock::now() + kConnectTimeout;
+    ENetAddress address{};
+    if (enet_address_set_host_ip(&address, hostIP.c_str()) == 0) return StartHandshake(address.host);
+
+    // Names (tunnels such as Playit use them) need DNS, which can take seconds:
+    // a detached thread looks it up and Poll() continues when it is ready.
+    std::promise<uint32_t> promise;
+    resolving_ = promise.get_future();
+    std::thread([hostIP](std::promise<uint32_t> result) {
+        uint32_t found = 0;
+        if (detail::AcquireENet()) {
+            ENetAddress lookup{};
+            if (enet_address_set_host(&lookup, hostIP.c_str()) == 0) found = lookup.host;
+            detail::ReleaseENet();
+        }
+        result.set_value(found);
+    }, std::move(promise)).detach();
+    state_ = ClientState::Connecting;
+    return true;
+}
+
+bool NetClient::StartHandshake(uint32_t host) {
     client_ = enet_host_create(nullptr, 1, NUM_CHANNELS, 0, 0);
     if (!client_) {
         lastError_ = "No se pudo crear el socket del cliente";
         DestroyTransport();
+        state_ = ClientState::Disconnected;
         return false;
     }
-
     ENetAddress address{};
-    // The LAN screen intentionally accepts a numeric IPv4. This parser does
-    // not perform DNS and therefore cannot stall the render thread.
-    if (enet_address_set_host_ip(&address, hostIP.c_str()) != 0) {
-        lastError_ = "IPv4 invalida: " + hostIP;
-        DestroyTransport();
-        return false;
-    }
-    address.port = port;
-
+    address.host = host;
+    address.port = targetPort_;
     server_ = enet_host_connect(client_, &address, NUM_CHANNELS, PROTOCOL_VERSION);
     if (!server_) {
-        lastError_ = "No se pudo iniciar la conexion con " + hostIP;
+        lastError_ = "No se pudo iniciar la conexión con " + hostName_;
         DestroyTransport();
+        state_ = ClientState::Disconnected;
         return false;
     }
-
-    targetPort_ = port;
-    connectDeadline_ = std::chrono::steady_clock::now() + kConnectTimeout;
     state_ = ClientState::Connecting;
     return true;
 }
@@ -160,14 +172,22 @@ void NetClient::Disconnect(bool waitForAcknowledgement) {
     }
     DestroyTransport();
     state_ = ClientState::Disconnected;
-    gameStarted_ = false;
+    snapshot_.clear(); events_.clear(); starts_.clear();
+    resolving_ = {};
     lobbyReceived_ = false;
-    snapshotReceived_ = false;
     pendingChats_.clear();
     targetPort_ = DEFAULT_PORT;
 }
 
 void NetClient::Poll() {
+    if (resolving_.valid() && resolving_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        const uint32_t host = resolving_.get();
+        if (host) StartHandshake(host);
+        else { lastError_ = "No se encontró " + hostName_; state_ = ClientState::Disconnected; DestroyTransport(); }
+    }
+    if (state_ == ClientState::Connecting && resolving_.valid() && std::chrono::steady_clock::now() >= connectDeadline_) {
+        lastError_ = "No se encontró " + hostName_; resolving_ = {}; state_ = ClientState::Disconnected; DestroyTransport();
+    }
     if (!client_) return;
     ENetEvent event{};
     int serviceResult = 0;
@@ -207,32 +227,19 @@ void NetClient::Poll() {
                             update.names[i][sizeof(update.names[i]) - 1] = '\0';
                         lobbyInfo_ = update;
                         lobbyReceived_ = true;
-                        state_ = gameStarted_ ? ClientState::Playing
-                                             : ClientState::InLobby;
+                        state_ = update.inMatch && state_ == ClientState::Playing ? ClientState::Playing : ClientState::InLobby;
                     }
                 } else if (header.type == PacketType::GameStart) {
                     NetGameStart gameStart{};
                     if (DecodePacket(event.packet, PacketType::GameStart, gameStart)) {
-                        gameStartInfo_ = gameStart;
-                        gameStarted_ = true;
-                        // Do not finish the join until the host has also sent
-                        // a valid LobbyUpdate. This keeps incompatible hosts
-                        // under the lobby/protocol timeout.
+                        starts_.push_back(gameStart);
+                        snapshot_.clear(); events_.clear();
                         if (lobbyReceived_) state_ = ClientState::Playing;
                     }
-                } else if (header.type == PacketType::WorldSnapshot) {
-                    NetWorldSnapshot snapshot{};
-                    if (DecodePacket(event.packet, PacketType::WorldSnapshot, snapshot)) {
-                        snapshot.playerCount = std::min<uint8_t>(snapshot.playerCount, MAX_PLAYERS);
-                        snapshot.activePlayerMask &= static_cast<uint8_t>((1u << MAX_PLAYERS) - 1u);
-                        snapshot.botCount = std::min<uint8_t>(snapshot.botCount, MAX_NET_BOTS);
-                        snapshot.projectileCount = std::min<uint8_t>(snapshot.projectileCount, MAX_NET_PROJECTILES);
-                        snapshot.grenadeCount = std::min<uint8_t>(snapshot.grenadeCount, MAX_NET_GRENADES);
-                        snapshot.explosionCount = std::min<uint8_t>(snapshot.explosionCount, MAX_NET_EXPLOSIONS);
-                        snapshot.pickupCount = std::min<uint8_t>(snapshot.pickupCount, MAX_NET_PICKUPS);
-                        lastSnapshot_ = snapshot;
-                        snapshotReceived_ = true;
-                    }
+                } else if (header.type == PacketType::Snapshot) {
+                    snapshot_.assign(event.packet->data, event.packet->data + event.packet->dataLength);
+                } else if (header.type == PacketType::Events) {
+                    events_.emplace_back(event.packet->data, event.packet->data + event.packet->dataLength);
                 } else if (header.type == PacketType::ChatMessage) {
                     NetChatMessage message{};
                     if (DecodePacket(event.packet, PacketType::ChatMessage, message)) {
@@ -269,29 +276,26 @@ void NetClient::Poll() {
     }
 }
 
+bool NetClient::TakeGameStart(NetGameStart& start) {
+    if (starts_.empty()) return false;
+    start = starts_.front(); starts_.pop_front();
+    return true;
+}
+bool NetClient::TakeSnapshot(std::vector<uint8_t>& bytes) {
+    if (snapshot_.empty()) return false;
+    bytes.swap(snapshot_); snapshot_.clear();
+    return true;
+}
+bool NetClient::TakeEvents(std::vector<uint8_t>& bytes) {
+    if (events_.empty()) return false;
+    bytes.swap(events_.front()); events_.pop_front();
+    return true;
+}
+
 void NetClient::SendInput(const NetPlayerInput& input) {
     if (!server_ || !client_ || !IsConnected()) return;
     NetPlayerInput safeInput = input;
     safeInput.header.type = PacketType::PlayerInput;
-    if (!std::isfinite(safeInput.wishX)) safeInput.wishX = 0.0f;
-    if (!std::isfinite(safeInput.aimX)) safeInput.aimX = 0.0f;
-    if (!std::isfinite(safeInput.aimY)) safeInput.aimY = 0.0f;
-    if (!std::isfinite(safeInput.posX)) safeInput.posX = 0.0f;
-    if (!std::isfinite(safeInput.posY)) safeInput.posY = 0.0f;
-    if (!std::isfinite(safeInput.velX)) safeInput.velX = 0.0f;
-    if (!std::isfinite(safeInput.velY)) safeInput.velY = 0.0f;
-    safeInput.wishX = std::clamp(safeInput.wishX, -1.0f, 1.0f);
-    safeInput.aimX = std::clamp(safeInput.aimX, -100000.0f, 100000.0f);
-    safeInput.aimY = std::clamp(safeInput.aimY, -100000.0f, 100000.0f);
-    safeInput.posX = std::clamp(safeInput.posX, -100000.0f, 100000.0f);
-    safeInput.posY = std::clamp(safeInput.posY, -100000.0f, 100000.0f);
-    safeInput.velX = std::clamp(safeInput.velX, -2000.0f, 2000.0f);
-    safeInput.velY = std::clamp(safeInput.velY, -2000.0f, 2000.0f);
-    safeInput.jump = !!safeInput.jump;
-    safeInput.shoot = !!safeInput.shoot;
-    safeInput.shield = !!safeInput.shield;
-    safeInput.dash = !!safeInput.dash;
-    safeInput.weaponSlot = std::min<uint8_t>(safeInput.weaponSlot, 3);
     ENetPacket* packet = enet_packet_create(&safeInput, sizeof(safeInput), 0);
     if (!packet) return;
     if (enet_peer_send(server_, CHANNEL_UNRELIABLE, packet) < 0) {
@@ -302,11 +306,12 @@ void NetClient::SendInput(const NetPlayerInput& input) {
     enet_host_flush(client_);
 }
 
-void NetClient::SendJoinInfo(const std::string& name, uint8_t colorIdx) {
+void NetClient::SendJoinInfo(const std::string& name, uint8_t colorIdx, uint8_t character) {
     if (!server_ || !client_ || !IsConnected()) return;
     NetJoinInfo joinInfo{};
     CopyWireString(joinInfo.name, name.empty() ? std::string("Jugador") : name);
     joinInfo.colorIdx = static_cast<uint8_t>(colorIdx % 8);
+    joinInfo.character = static_cast<uint8_t>(character % 8);
     ENetPacket* packet = enet_packet_create(
         &joinInfo, sizeof(joinInfo), ENET_PACKET_FLAG_RELIABLE);
     if (!packet) return;

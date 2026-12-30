@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <thread>
+#include <vector>
 
 // Exercise real ENet packets through a transparent UDP forwarder whose public
 // port differs from the host port. This models a tunnel, not the Playit service.
@@ -67,12 +68,10 @@ int main(int argc, char** argv) {
             client.SendJoinInfo("TunnelClient", 1); identified = true;
         }
         if (!host.GetPlayers().empty() && host.GetPlayers()[0].name == "TunnelClient") {
-            ac::net::NetWorldSnapshot snapshot{};
-            snapshot.playerCount = 2; snapshot.activePlayerMask = 3;
-            snapshot.players[0].hp = 73;
-            host.BroadcastWorldSnapshot(snapshot);
+            host.SendTo(1, {static_cast<uint8_t>(ac::net::PacketType::Snapshot), 73}, false);
         }
-        if (client.HasSnapshot() && client.GetLastSnapshot().players[0].hp == 73 && forwarded > 0) {
+        std::vector<uint8_t> state;
+        if (client.TakeSnapshot(state) && state.size() == 2 && state[1] == 73 && forwarded > 0) {
             std::cout << "OK: lobby, identidad y snapshot via UDP " << front.port << " -> " << backend.port << '\n';
             return 0;
         }

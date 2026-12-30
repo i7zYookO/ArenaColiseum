@@ -17,6 +17,9 @@ float Approach(float value, float target, float lambda, float dt) { return math:
 Vector2 SafeDirection(Vector2 v) { return Vector2LengthSqr(v) < .0001f ? Vector2{1, 0} : Vector2Normalize(v); }
 Rectangle BodyRect(const Body& b) { return {b.pos.x, b.pos.y, kBodySize.x, kBodySize.y}; }
 float Falling(float value, float dt) { return std::max(0.0f, value - dt); }
+uint16_t ShotExtra(const Shot& p) {
+    return static_cast<uint16_t>(std::clamp(p.bounces, 0, 15) | (std::clamp(static_cast<int>(p.homing * 2), 0, 15) << 4) | (std::clamp(static_cast<int>(p.radius * 8), 1, 255) << 8));
+}
 char TileUnder(const world::Map& map, Vector2 p) {
     return world::TileAt(map, static_cast<int>(std::floor(p.x / kTile)), static_cast<int>(std::floor(p.y / kTile)));
 }
@@ -208,6 +211,7 @@ void Match::Respawn(int slot) {
         score -= std::max(0.0f, Vector2Distance(p, safe) - (zone.shrinking ? zone.nextRadius : zone.radius) * .8f) * 3;
         if (score > bestScore) { bestScore = score; best = p; }
     }
+    ++f.epoch; f.remoteGap = 0;
     f.body = {}; f.body.pos = {best.x - kBodySize.x * .5f, best.y + 8 - kBodySize.y};
     f.alive = true; f.respawn = 0; f.hp = f.stats.maxHp; f.shield = f.stats.shieldMax; f.shieldBroken = 0;
     f.burn = f.poison = f.frozen = f.shocked = 0; f.poisonStacks = 0; f.lastHitBy = -1;
@@ -448,6 +452,7 @@ void Match::SpawnShot(int owner, int weapon, Vector2 at, Vector2 dir, float scal
     shots.push_back(p);
     const int flags = (fragment ? 1 : 0) | (drone ? 2 : 0) | (static_cast<int>(p.element) << 2) | (p.crit ? 32 : 0) | (p.blast > 0 ? 64 : 0);
     Emit(EventType::ShotSpawn, owner, weapon, p.pos, p.vel, p.life, flags, p.id);
+    events.back().extra = ShotExtra(p);
 }
 
 void Match::Shoot(int slot) {
@@ -557,6 +562,7 @@ void Match::HitWithShot(Shot& p, int victim) {
             Emit(EventType::ShotEnd, victim, 1, p.pos, {}, 0, 0, p.id);
             p.id = nextId_++;
             Emit(EventType::ShotSpawn, victim, p.weapon, p.pos, p.vel, p.life, static_cast<int>(p.element) << 2, p.id);
+            events.back().extra = ShotExtra(p);
             return;
         }
         if (v.stats.mirror > 0 || p.blast <= 0) { p.blast = 0; p.flags &= ~static_cast<uint32_t>(WF_Split); }
@@ -686,6 +692,41 @@ void Match::StepShots(float dt) {
     shots.erase(std::remove_if(shots.begin(), shots.end(), [](const Shot& p) { return p.life <= 0; }), shots.end());
 }
 
+void Match::SpawnReplicaShot(const Event& e) {
+    const WeaponDef& w = Weapon(e.b);
+    Shot p;
+    p.id = e.id; p.weapon = e.b; p.owner = static_cast<int8_t>(std::min<int>(e.a, kMaxFighters - 1));
+    p.pos = p.start = e.pos; p.vel = e.vel; p.life = e.value; p.gravity = w.gravity;
+    p.fragment = e.c & 1; p.drone = (e.c & 2) != 0; p.element = static_cast<Element>((e.c >> 2) & 7); p.crit = (e.c & 32) != 0; p.blast = (e.c & 64) ? std::max(30.0f, w.blast) : 0;
+    p.flags = p.fragment ? w.flags & ~static_cast<uint32_t>(WF_Split | WF_Boomerang | WF_Mine) : w.flags;
+    p.bounces = e.extra & 15; p.homing = ((e.extra >> 4) & 15) * .5f; p.radius = (e.extra >> 8) / 8.0f;
+    shots.push_back(p);
+}
+
+void Match::EndReplicaShot(uint16_t id) {
+    shots.erase(std::remove_if(shots.begin(), shots.end(), [id](const Shot& p) { return p.id == id; }), shots.end());
+}
+
+uint32_t Match::AcceptRemoteBody(Fighter& f, const FighterInput& in, float dt) {
+    // Dash charges and jumps only matter to the HUD of that player; the host
+    // checks that the reported path is possible and derives what happened.
+    f.remoteGap = std::min(f.remoteGap + dt, 1.0f);
+    if (in.epoch != f.epoch) return 0;  // still describes the body before a respawn
+    const float moved = Vector2Distance(in.pos, f.body.pos);
+    if (moved > 40 + 1000 * f.remoteGap) { ++f.epoch; return 0; }  // impossible: send it back
+    if (moved > .01f) f.remoteGap = 0;
+    const bool wasDashing = f.body.dashTime > 0;
+    f.body.pos = in.pos; f.body.vel = in.vel;
+    world::ClampToMap(map, f.body.pos);
+    f.body.onGround = in.ground; f.body.climbing = in.climbing; f.body.dashTime = in.dashing ? .05f : 0;
+    if (in.move > .01f) f.body.facing = 1; else if (in.move < -.01f) f.body.facing = -1;
+    uint32_t ev = 0;
+    constexpr uint32_t bits[6] = {BE_Jump, BE_AirJump, BE_Dash, BE_Land, BE_Pad, BE_Lava};
+    for (int i = 0; i < 6; ++i) if (in.moves[i] != f.moves[i]) { ev |= bits[i]; f.moves[i] = in.moves[i]; }
+    if (wasDashing && !in.dashing) ev |= BE_DashEnd;
+    return ev;
+}
+
 void Match::StepFighter(int slot, const FighterInput& in, float dt) {
     Fighter& f = fighters[slot];
     f.aim = in.aim;
@@ -697,7 +738,7 @@ void Match::StepFighter(int slot, const FighterInput& in, float dt) {
     const float slow = (f.frozen > 0 ? .5f : 1.0f) * (f.shieldUp ? .72f : 1.0f);
     const Vector2 before = f.Center();
     const float fall = f.body.vel.y;
-    const uint32_t ev = MoveBody(map, f.body, in, moving, slow, dt);
+    const uint32_t ev = in.remote ? AcceptRemoteBody(f, in, dt) : MoveBody(map, f.body, in, moving, slow, dt);
     if (ev) Emit(EventType::Body, slot, static_cast<int>(ev), f.Center());
     if ((ev & BE_AirJump) && f.stats.Has(C_Kangaroo)) Explode({f.Center().x, f.Center().y + 8}, 42, 18, slot, 40, -1);
     if ((ev & BE_Lava) && f.lavaLock <= 0) { f.lavaLock = .3f; Hurt(slot, 16, -1, before, 0, -1); if (!f.alive) return; }

@@ -1,0 +1,244 @@
+// Plays real matches over the real network code, with bots at the controls.
+//   ArenaSessionTest                                automatic checks on this PC
+//   ArenaSessionTest --serve PORT SECONDS [ARENA]   hosts a match for another PC
+//   ArenaSessionTest --play HOST PORT SECONDS       joins it and measures the connection
+#include "royale/Session.h"
+#include "raymath.h"
+#include <algorithm>
+#include <chrono>
+#include <cstdlib>
+#include <cstring>
+#include <deque>
+#include <functional>
+#include <iostream>
+#include <thread>
+using namespace ac;
+using namespace ac::royale;
+using namespace std::chrono_literals;
+using Clock = std::chrono::steady_clock;
+
+namespace {
+int failures = 0;
+void Check(bool ok, const std::string& what) { std::cout << (ok ? "  ok     " : "  FALLO  ") << what << std::endl; failures += !ok; }
+float Seconds(Clock::duration d) { return std::chrono::duration<float>(d).count(); }
+
+// A bot playing through a Session exactly as a person would.
+struct Player {
+    explicit Player(const std::vector<Arena>& arenas) : session(arenas) {}
+    Session session;
+    BotBrain brain;
+    int shots{0}, mine{0}, kills{0}, chests{0}, perks{0}, bodies{0};
+    void Tick(float dt) {
+        session.Poll();
+        if (session.started) { session.started = false; brain.Reset(); }
+        if (!session.playing()) return;
+        session.Update(brain.Think(session.match, session.me(), dt), dt);
+        for (const Event& e : session.events) {
+            shots += e.type == EventType::ShotSpawn; mine += e.type == EventType::ShotSpawn && e.a == session.me();
+            kills += e.type == EventType::Kill; chests += e.type == EventType::ChestOpen; perks += e.type == EventType::PerkTaken; bodies += e.type == EventType::Body;
+        }
+        session.events.clear();
+    }
+};
+
+// UDP forwarder that delays and drops datagrams like a bad Wi-Fi.
+class BadNetwork {
+public:
+    BadNetwork(uint16_t hostPort, float delay, float jitter, float loss) : delay_(delay), jitter_(jitter), loss_(loss) {
+        socket_ = enet_socket_create(ENET_SOCKET_TYPE_DATAGRAM);
+        ENetAddress a{}; enet_address_set_host_ip(&a, "127.0.0.1"); host_ = a; host_.port = hostPort;
+        enet_socket_bind(socket_, &a); enet_socket_get_address(socket_, &a); port = a.port;
+        enet_socket_set_option(socket_, ENET_SOCKOPT_NONBLOCK, 1);
+    }
+    ~BadNetwork() { enet_socket_destroy(socket_); }
+    void Pump() {
+        const auto now = Clock::now();
+        for (int i = 0; i < 200; ++i) {
+            char bytes[4096]; ENetBuffer b{}; b.data = bytes; b.dataLength = sizeof(bytes); ENetAddress from{};
+            const int n = enet_socket_receive(socket_, &from, &b, 1);
+            if (n <= 0) break;
+            const bool toGuest = from.port == host_.port;
+            if (!toGuest) guest_ = from;
+            largest = std::max(largest, n); if (toGuest) down += n; else up += n;
+            if (rng_.Chance(loss_)) { ++lost; continue; }
+            queue_.push_back({now + std::chrono::microseconds(static_cast<int>((delay_ + rng_.Signed() * jitter_) * 1e6f)), std::string(bytes, n), toGuest});
+        }
+        for (auto it = queue_.begin(); it != queue_.end();) {
+            if (it->due > now) { ++it; continue; }
+            ENetBuffer b{}; b.data = it->data.data(); b.dataLength = it->data.size(); const ENetAddress to = it->toGuest ? guest_ : host_;
+            if (to.port) enet_socket_send(socket_, &to, &b, 1);
+            it = queue_.erase(it);
+        }
+    }
+    uint16_t port{0}; int lost{0}, largest{0}; long up{0}, down{0};
+private:
+    struct Packet { Clock::time_point due; std::string data; bool toGuest; };
+    ENetSocket socket_; ENetAddress host_{}, guest_{}; std::deque<Packet> queue_;
+    float delay_, jitter_, loss_; Rng rng_{5};
+};
+
+// Runs everybody in real time, or several times faster, until `done`.
+bool Run(std::vector<Player*> all, BadNetwork* net, float seconds, float speed, const std::function<bool()>& done, const std::function<void()>& each = {}) {
+    const auto start = Clock::now(); auto last = start;
+    while (Seconds(Clock::now() - start) < seconds) {
+        const auto now = Clock::now(); const float dt = std::min(.1f, Seconds(now - last)) * speed; last = now;
+        for (Player* p : all) { if (net) net->Pump(); p->Tick(dt); }
+        if (net) net->Pump();
+        if (each) each();
+        if (done && done()) return true;
+        std::this_thread::sleep_for(2ms);
+    }
+    return !done;
+}
+
+void BadConnection(const std::vector<Arena>& arenas) {
+    MatchConfig config;
+    std::cout << "Conexion mala simulada: 45 ms por lado, 20 ms de variacion, 5% de paquetes perdidos\n";
+    Player host(arenas), guest(arenas);
+    if (!host.session.Open({"Anfitrion", 1, 2}, 0)) { Check(false, "abrir sala: " + host.session.error()); return; }
+    BadNetwork net(host.session.host()->GetPort(), .045f, .020f, .05f);
+    Check(guest.session.Join("127.0.0.1", net.port, {"Invitada", 6, 5}), "empezar a conectar");
+    Check(Run({&host, &guest}, &net, 10, 1, [&] { return guest.session.InLobby() && std::string(host.session.Lobby().names[1]) == "Invitada" && std::string(guest.session.Lobby().names[1]) == "Invitada"; }), "entrar a la sala");
+    const auto lobby = guest.session.Lobby();
+    Check(lobby.yourSlot == 1 && lobby.characters[1] == 6 && lobby.colors[1] == 5 && lobby.characters[0] == 1, "nombres, personajes y colores");
+    guest.session.Chat("hola");
+    Check(Run({&host, &guest}, &net, 5, 1, [&] { return !host.session.chat.empty() && host.session.chat.back().text == "hola"; }), "chat");
+
+    config.arena = 1; config.seed = 77; config.totalFighters = 12;
+    host.session.HostStart(config);
+    Check(Run({&host, &guest}, &net, 5, 1, [&] { return guest.session.playing() && guest.session.snapshotsSeen > 2; }), "la partida empieza en las dos PCs");
+    std::vector<float> gap, others; int resets = 0, falls = 0; uint8_t epoch = host.session.match.fighters[1].epoch; const long upBefore = net.up, downBefore = net.down; const int seenBefore = guest.session.snapshotsSeen;
+    const auto measure = Clock::now();
+    Run({&host, &guest}, &net, 25, 1, {}, [&] {
+        const Match &h = host.session.match, &g = guest.session.match;
+        if (h.fighters[1].epoch != epoch) { ++resets; epoch = h.fighters[1].epoch; }
+        falls = std::max(falls, static_cast<int>(h.fighters[1].deaths));
+        if (h.fighters[1].alive && g.fighters[1].alive) gap.push_back(Vector2Distance(h.fighters[1].body.pos, g.fighters[1].body.pos));
+        for (int i = 2; i < 12; ++i) if (h.fighters[i].alive && g.fighters[i].alive) others.push_back(Vector2Distance(h.fighters[i].body.pos, g.fighters[i].body.pos));
+    });
+    const float took = Seconds(Clock::now() - measure);
+    auto at = [](std::vector<float>& v, float q) { if (v.empty()) return 9999.0f; std::sort(v.begin(), v.end()); return v[static_cast<size_t>((v.size() - 1) * q)]; };
+    std::cout << "  invitada: diferencia de posicion mediana " << at(gap, .5f) << " px, p95 " << at(gap, .95f) << "; rivales mediana " << at(others, .5f) << " px, p95 " << at(others, .95f)
+              << "\n  estados recibidos " << (guest.session.snapshotsSeen - seenBefore) / took << "/s, disparos vistos " << guest.shots << " de " << host.shots << ", bajada " << (net.down - downBefore) / took / 1024 << " KB/s, subida " << (net.up - upBefore) / took / 1024
+              << " KB/s, paquete mayor " << net.largest << " bytes, perdidos " << net.lost << ", ping " << guest.session.Ping() << " ms\n  reubicaciones " << resets << ", caidas " << falls << std::endl;
+    Check(at(gap, .5f) < 30 && at(gap, .95f) < 80, "la invitada se ve donde cree que esta");
+    Check(at(others, .5f) < 30 && at(others, .95f) < 90, "los rivales se ven cerca de su lugar real");
+    Check(guest.session.snapshotsSeen - seenBefore > took * 20, "llegan suficientes estados");
+    Check(guest.mine > 5, "la invitada dispara y lo ve (" + std::to_string(guest.mine) + ")");
+    Check(net.largest <= 1300, "los paquetes caben en una red normal");
+    Check(resets <= falls + 1, "el anfitrion no corrige movimientos validos");
+    Run({&host, &guest}, &net, 1, 1, {});
+    Check(host.session.match.fighters[1].perks == guest.session.match.fighters[1].perks || !host.session.match.fighters[1].offers.empty(), "mismas mejoras en las dos PCs");
+    guest.session.Leave();
+    Check(Run({&host}, &net, 25, 1, [&] { return host.session.Lobby().playerCount == 1; }), "si la invitada se va, la partida sigue");
+    Check(host.session.playing(), "el anfitrion sigue jugando");
+    host.session.Leave();
+}
+
+void FullMatch(const std::vector<Arena>& arenas, int round) {
+    MatchConfig config;
+    std::cout << "Partida completa con cuatro personas\n";
+    Player h(arenas); std::deque<Player> guests; for (int i = 0; i < 3; ++i) guests.emplace_back(arenas);
+    if (!h.session.Open({"Uno", 0, 0}, 0)) { Check(false, "abrir otra sala"); return; }
+    std::vector<Player*> all{&h}; for (int i = 0; i < 3; ++i) { guests[i].session.Join("127.0.0.1", h.session.host()->GetPort(), {"Invitado " + std::to_string(i + 1), static_cast<uint8_t>(i + 2), static_cast<uint8_t>(i + 2)}); all.push_back(&guests[i]); }
+    Check(Run(all, nullptr, 5, 1, [&] { return h.session.Lobby().playerCount == 4 && std::string(guests[2].session.Lobby().names[3]).size() > 0; }), "cuatro en la sala");
+    {
+        config.arena = round ? 4 : 2; config.seed = 300 + round; config.totalFighters = round ? 4 : 12;
+        h.session.HostStart(config);
+        Check(Run(all, nullptr, 5, 1, [&] { return std::all_of(guests.begin(), guests.end(), [](Player& p) { return p.session.playing(); }); }), "ronda " + std::to_string(round + 1) + " iniciada");
+        const bool ended = Run(all, nullptr, 60, 4, [&] { return h.session.match.over && std::all_of(guests.begin(), guests.end(), [](Player& p) { return p.session.match.over; }); });
+        bool same = ended; for (Player& p : guests) { same &= p.session.match.winner == h.session.match.winner; for (int i = 0; i < kMaxFighters; ++i) same &= p.session.match.fighters[i].kills == h.session.match.fighters[i].kills; }
+        Check(ended, "la partida termina en todas las PCs (" + std::to_string(static_cast<int>(h.session.match.time)) + " s)");
+        Check(same, "mismo ganador y mismos kills en todas");
+        h.session.BackToLobby();
+        Check(Run(all, nullptr, 5, 1, [&] { return std::all_of(guests.begin(), guests.end(), [](Player& p) { return !p.session.playing() && p.session.InLobby(); }); }), "todos regresan a la sala");
+    }
+    h.session.Leave();
+    Check(Run(all, nullptr, 20, 1, [&] { return std::all_of(guests.begin(), guests.end(), [](Player& p) { return !p.session.Online() && !p.session.error().empty(); }); }), "si el anfitrion cierra, todos reciben aviso");
+}
+
+void Errors(const std::vector<Arena>& arenas) {
+    MatchConfig config; config.seed = 301;
+    std::cout << "Errores\n";
+    Player lost(arenas); const auto t = Clock::now(); lost.session.Join("nombre-que-no-existe.invalid", 7777, {});
+    Check(Seconds(Clock::now() - t) < .25f, "buscar un nombre no congela el juego");
+    Check(Run({&lost}, nullptr, 20, 1, [&] { return !lost.session.Online(); }) && !lost.session.error().empty(), "nombre inexistente: " + lost.session.error());
+    Match m; config.arena = 0; m.Start(arenas[0], config, {}); Rng rng{8};
+    std::vector<uint8_t> good = WriteSnapshot(m, 0, 5);
+    for (int i = 0; i < 20000; ++i) {
+        std::vector<uint8_t> bad = good; bad.resize(1 + static_cast<size_t>(rng.Unit() * (bad.size() - 1)));
+        if (rng.Chance(.5f)) bad = good;
+        for (int k = 0; k < 6; ++k) bad[1 + static_cast<size_t>(rng.Unit() * .999f * std::max<size_t>(1, bad.size() - 1)) % std::max<size_t>(1, bad.size() - 1)] = static_cast<uint8_t>(rng.Unit() * 255);
+        Match r; if (i % 500 == 0) r.Start(arenas[0], config, {}, true); uint32_t tick = 0; ReadSnapshot(r, i % 4, bad, tick);
+        bad[0] = static_cast<uint8_t>(net::PacketType::Events); std::vector<Event> out; ReadEvents(bad, out);
+        for (const Event& e : out) if (e.type == EventType::ShotSpawn) r.SpawnReplicaShot(e);
+    }
+    Check(true, "20000 paquetes dañados sin fallar");
+}
+
+int Serve(const std::vector<Arena>& arenas, uint16_t port, int seconds, int arena) {
+    Player host(arenas);
+    if (!host.session.Open({"PruebaHost", 0, 0}, port)) { std::cerr << "ERROR: " << host.session.error() << '\n'; return 1; }
+    std::cout << "ESCUCHANDO UDP " << port << " casa=" << host.session.host()->GetLanIP() << " tailscale=" << host.session.host()->GetTailscaleIP() << std::endl;
+    bool served = false; float worst = 0; auto lastMove = Clock::now(); Vector2 last{}; size_t chats = 0; int resets = 0; uint8_t epoch = 0;
+    Run({&host}, nullptr, static_cast<float>(seconds), 1, {}, [&] {
+        Session& s = host.session;
+        for (; chats < s.chat.size(); ++chats) { std::cout << "CHAT " << s.chat[chats].sender << ": " << s.chat[chats].text << std::endl; if (s.chat[chats].text == "hola") s.host()->BroadcastChat("PruebaHost", "recibido"); }
+        if (!s.playing() && s.Lobby().playerCount > 1 && std::string(s.Lobby().names[1]) == "PruebaRemota") { MatchConfig c; c.arena = arena; c.seed = 11; s.HostStart(c); lastMove = Clock::now(); served = true; epoch = s.match.fighters[1].epoch; std::cout << "PARTIDA INICIADA" << std::endl; }
+        else if (s.playing() && (s.match.over || s.Lobby().playerCount == 1)) { std::cout << "PARTIDA TERMINADA" << std::endl; s.BackToLobby(); }
+        else if (s.playing() && s.match.fighters[1].alive) {
+            const Fighter& f = s.match.fighters[1]; if (f.epoch != epoch) { ++resets; epoch = f.epoch; }
+            if (Vector2Distance(f.body.pos, last) > .01f || Vector2Length(f.body.vel) < 1) { lastMove = Clock::now(); last = f.body.pos; } else worst = std::max(worst, Seconds(Clock::now() - lastMove));
+        }
+    });
+    std::cout << (served ? "OK: se jugo con otra PC; mayor pausa de sus controles " + std::to_string(static_cast<int>(worst * 1000)) + " ms, reubicaciones " + std::to_string(resets) : "SIN JUGADORES") << std::endl;
+    return served ? 0 : 1;
+}
+
+int Play(const std::vector<Arena>& arenas, const std::string& address, uint16_t port, int seconds) {
+    Player p(arenas);
+    const auto start = Clock::now();
+    if (!p.session.Join(address, port, {"PruebaRemota", 7, 3}) || !Run({&p}, nullptr, 20, 1, [&] { return p.session.InLobby() || !p.session.Online(); }) || !p.session.InLobby()) { std::cerr << "ERROR: " << p.session.error() << '\n'; return 1; }
+    std::cout << "SALA en " << static_cast<int>(Seconds(Clock::now() - start) * 1000) << " ms" << std::endl;
+    p.session.Chat("hola");
+    std::vector<int> pings; int seen = 0; float worst = 0; auto lastSeen = Clock::now(); bool began = false; float played = 0; auto last = Clock::now(); std::vector<float> jumps;
+    Run({&p}, nullptr, static_cast<float>(seconds), 1, [&] { return !p.session.Online(); }, [&] {
+        const auto now = Clock::now(); const float dt = Seconds(now - last); last = now;
+        if (!p.session.playing()) { seen = 0; return; }
+        if (!began) { began = true; std::cout << "PARTIDA RECIBIDA" << std::endl; }
+        played += dt;
+        if (p.session.snapshotsSeen != seen) {
+            if (seen) worst = std::max(worst, Seconds(now - lastSeen));
+            seen = p.session.snapshotsSeen; lastSeen = now; pings.push_back(p.session.Ping());
+            for (int i = 0; i < kMaxFighters; ++i) if (i != p.session.me() && p.session.match.fighters[i].alive) jumps.push_back(Vector2Distance(p.session.match.fighters[i].net, p.session.match.fighters[i].body.pos));
+        }
+    });
+    if (!p.session.Online()) { std::cerr << "ERROR: " << p.session.error() << '\n'; return 1; }
+    const bool chat = std::any_of(p.session.chat.begin(), p.session.chat.end(), [](const net::ChatEntry& c) { return c.text == "recibido"; });
+    if (pings.empty()) { std::cerr << "ERROR: hubo sala pero no llego la partida\n"; return 1; }
+    std::sort(pings.begin(), pings.end()); std::sort(jumps.begin(), jumps.end());
+    std::cout << "ESTADOS " << pings.size() / played << "/s de 30, MAYOR PAUSA " << static_cast<int>(worst * 1000) << " ms\nPING ms: mediana " << pings[pings.size() / 2] << ", p95 " << pings[pings.size() * 95 / 100] << ", max " << pings.back()
+              << "\nCORRECCION DE RIVALES px: mediana " << jumps[jumps.size() / 2] << ", p95 " << jumps[jumps.size() * 95 / 100]
+              << "\nDISPAROS " << p.shots << " (propios " << p.mine << "), KILLS " << p.kills << ", COFRES " << p.chests << ", MEJORAS " << p.perks << ", CHAT " << (chat ? "si" : "no") << std::endl;
+    const bool ok = chat && p.shots > 0 && pings.size() / played > 20;
+    std::cout << (ok ? "OK" : "FALLO") << std::endl;
+    return ok ? 0 : 1;
+}
+bool Number(const char* text, long low, long high, long& v) { char* end = nullptr; v = std::strtol(text, &end, 10); return end != text && !*end && v >= low && v <= high; }
+}  // namespace
+
+int main(int argc, char** argv) {
+    const auto arenas = BuildArenas();
+    long port = 0, seconds = 0, arena = 1;
+    if (argc <= 2) {  // no argument: every part in a row
+        const std::string part = argc == 2 ? argv[1] : "";
+        if (part.empty() || part == "red") BadConnection(arenas);
+        if (part.empty() || part == "partida1") FullMatch(arenas, 0);
+        if (part.empty() || part == "partida2") FullMatch(arenas, 1);
+        if (part.empty() || part == "errores") Errors(arenas);
+        std::cout << (failures ? "FALLO" : "OK") << std::endl; return failures ? 1 : 0; }
+    if (argc >= 4 && !std::strcmp(argv[1], "--serve") && Number(argv[2], 1, 65535, port) && Number(argv[3], 1, 3600, seconds) && (argc == 4 || Number(argv[4], 0, static_cast<long>(arenas.size()) - 1, arena))) return Serve(arenas, static_cast<uint16_t>(port), static_cast<int>(seconds), static_cast<int>(arena));
+    if (argc == 5 && !std::strcmp(argv[1], "--play") && Number(argv[3], 1, 65535, port) && Number(argv[4], 1, 3600, seconds)) return Play(arenas, argv[2], static_cast<uint16_t>(port), static_cast<int>(seconds));
+    std::cerr << "Uso: (sin argumentos) | --serve PUERTO SEGUNDOS [ARENA] | --play DIRECCION PUERTO SEGUNDOS\n";
+    return 2;
+}

@@ -31,13 +31,18 @@ void DrawButton(const Button& b, bool selected) {
     const float sel = selected ? 0.55f : 0.0f;
     const float w = ac::math::Saturate(std::max(b.hover, sel));
 
-    Color base = Color{28, 26, 36, 255};
-    Color hi = Color{44, 42, 62, 255};
+    Color base = Color{66, 57, 116, 255};
+    Color hi = Color{104, 88, 168, 255};
     Color fill = ac::math::LerpColor(base, hi, w);
-    Color border = ac::math::LerpColor(Color{70, 70, 82, 255}, Color{255, 235, 120, 255}, w);
+    Color border = ac::math::LerpColor(Color{32, 26, 58, 255}, Color{255, 200, 72, 255}, w);
 
-    DrawRectangleRounded(r, 0.22f, 8, fill);
-    DrawRectangleRoundedLines(r, 0.22f, 8, border);
+    // Same bevelled look as the main menus.
+    r = {std::floor(r.x), std::floor(r.y), std::floor(r.width), std::floor(r.height)};
+    DrawRectangleRec({r.x, r.y + 1, r.width, r.height}, Color{12, 9, 24, 255});
+    DrawRectangleRec({r.x + 1, r.y, r.width - 2, r.height}, border);
+    DrawRectangleRec({r.x + 2, r.y + 1, r.width - 4, r.height - 2}, Color{(unsigned char)(fill.r / 2), (unsigned char)(fill.g / 2), (unsigned char)(fill.b / 2), 255});
+    DrawRectangleRec({r.x + 2, r.y + 1, r.width - 4, r.height - 4}, fill);
+    DrawRectangleRec({r.x + 2, r.y + 1, r.width - 4, 1}, Color{(unsigned char)std::min(255, fill.r + 40), (unsigned char)std::min(255, fill.g + 40), (unsigned char)std::min(255, fill.b + 40), 255});
 
     float fs = 10.0f; // Keep the pixel font legible even with compact buttons.
     while (fs > 5 && MeasureTextEx(GetFontDefault(),b.text.c_str(),fs,1).x > r.width-6) fs -= 0.5f;
@@ -60,8 +65,9 @@ void DrawTooltip(Vector2 mouse, const char* text) {
 }
 
 void DrawPanel(Rectangle r) {
-    DrawRectangleRounded(r, 0.18f, 10, Color{18, 16, 22, 200});
-    DrawRectangleRoundedLines(r, 0.18f, 10, Color{70, 70, 82, 255});
+    DrawRectangleRec(r, Color{12, 9, 24, 255});
+    DrawRectangleRec({r.x + 1, r.y + 1, r.width - 2, r.height - 2}, Color{88, 78, 142, 255});
+    DrawRectangleRec({r.x + 2, r.y + 2, r.width - 4, r.height - 4}, Color{34, 29, 62, 235});
 }
 
 void UpdateTextInput(std::string& s, int maxLen) {

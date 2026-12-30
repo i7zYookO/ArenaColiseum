@@ -135,7 +135,7 @@ constexpr ComboDef kCombos[C_COUNT] = {
     {"Plaga","El veneno salta a los de cerca",P_Poison,P_Pierce,1,1},
     {"Vampiro nocturno","Los críticos curan el triple",P_Vampire,P_Crit,1,1},
     {"Fortaleza","El escudo cubre el doble y recarga en uso",P_ShieldCap,P_ShieldSize,1,1},
-    {"Espejo infinito","Siempre devuelves, con doble daño y puntería",P_Mirror,P_Bounce,1,1},
+    {"Espejo infinito","Siempre devuelve, con doble daño y mira",P_Mirror,P_Bounce,1,1},
     {"Cometa","El dash termina en explosión",P_DashFire,P_DashCharge,1,1},
     {"Canguro","Cada salto en el aire lanza una onda",P_Jump,P_Knock,1,1},
     {"Meteoro","Tu pisotón explota al caer",P_Stomp,P_JumpHeight,1,1},

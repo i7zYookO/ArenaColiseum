@@ -281,25 +281,10 @@ void NetHost::Poll() {
                     NetPlayerInput input{};
                     if (DecodePacket(event.packet, PacketType::PlayerInput, input) &&
                         (!playerIt->hasInput || static_cast<int32_t>(input.sequence - playerIt->lastInput.sequence) > 0)) {
-                        if (!std::isfinite(input.wishX)) input.wishX = 0.0f;
-                        if (!std::isfinite(input.aimX)) input.aimX = 0.0f;
-                        if (!std::isfinite(input.aimY)) input.aimY = 0.0f;
-                        if (!std::isfinite(input.posX)) input.posX = 0.0f;
-                        if (!std::isfinite(input.posY)) input.posY = 0.0f;
-                        if (!std::isfinite(input.velX)) input.velX = 0.0f;
-                        if (!std::isfinite(input.velY)) input.velY = 0.0f;
-                        input.wishX = std::clamp(input.wishX, -1.0f, 1.0f);
-                        input.aimX = std::clamp(input.aimX, -100000.0f, 100000.0f);
-                        input.aimY = std::clamp(input.aimY, -100000.0f, 100000.0f);
-                        input.posX = std::clamp(input.posX, -100000.0f, 100000.0f);
-                        input.posY = std::clamp(input.posY, -100000.0f, 100000.0f);
-                        input.velX = std::clamp(input.velX, -2000.0f, 2000.0f);
-                        input.velY = std::clamp(input.velY, -2000.0f, 2000.0f);
-                        input.jump = !!input.jump;
-                        input.shoot = !!input.shoot;
-                        input.shield = !!input.shield;
-                        input.dash = !!input.dash;
-                        input.weaponSlot = std::min<uint8_t>(input.weaponSlot, 3);
+                        for (float* v : {&input.aimX, &input.aimY, &input.posX, &input.posY, &input.velX, &input.velY})
+                            *v = std::isfinite(*v) ? std::clamp(*v, -20000.0f, 20000.0f) : 0.0f;
+                        input.move = std::clamp<int8_t>(input.move, -100, 100);
+                        input.choice = std::min<uint8_t>(input.choice, 2);
                         playerIt->lastInput = input;
                         playerIt->hasInput = true;
                     }
@@ -309,6 +294,7 @@ void NetHost::Poll() {
                         std::string name = SanitizeText(joinInfo.name, sizeof(joinInfo.name));
                         if (!name.empty()) playerIt->name = std::move(name);
                         playerIt->colorIdx = static_cast<uint8_t>(joinInfo.colorIdx % 8);
+                        playerIt->character = static_cast<uint8_t>(joinInfo.character % 8);
                         BroadcastLobbyUpdate();
                     }
                 } else if (header.type == PacketType::ChatMessage) {
@@ -353,11 +339,14 @@ void NetHost::BroadcastLobbyUpdate() {
     update.activePlayerMask = 1;
     CopyWireString(update.names[0], hostName_);
     update.colors[0] = static_cast<uint8_t>(hostColorIdx_ % 8);
+    update.characters[0] = static_cast<uint8_t>(hostCharacter_ % 8);
+    update.arena = arena_; update.skill = skill_; update.fighters = fighters_; update.inMatch = inMatch_;
     for (const auto& connected : players_) {
         if (connected.slot <= 0 || connected.slot >= MAX_PLAYERS) continue;
         update.activePlayerMask |= static_cast<uint8_t>(1u << connected.slot);
         CopyWireString(update.names[connected.slot], connected.name);
         update.colors[connected.slot] = static_cast<uint8_t>(connected.colorIdx % 8);
+        update.characters[connected.slot] = static_cast<uint8_t>(connected.character % 8);
     }
     for (auto& player : players_) {
         update.yourSlot = static_cast<uint8_t>(player.slot);
@@ -370,11 +359,10 @@ void NetHost::BroadcastLobbyUpdate() {
     enet_host_flush(host_);
 }
 
-void NetHost::BroadcastGameStart(uint8_t mapIndex, uint8_t difficulty) {
+void NetHost::BroadcastGameStart(const NetGameStart& start) {
     if (!host_) return;
-    NetGameStart gameStart{};
-    gameStart.mapIndex = mapIndex;
-    gameStart.difficulty = difficulty;
+    NetGameStart gameStart = start;
+    gameStart.header.type = PacketType::GameStart;
     ENetPacket* packet = enet_packet_create(
         &gameStart, sizeof(gameStart), ENET_PACKET_FLAG_RELIABLE);
     if (!packet) return;
@@ -382,21 +370,22 @@ void NetHost::BroadcastGameStart(uint8_t mapIndex, uint8_t difficulty) {
     enet_host_flush(host_);
 }
 
-void NetHost::BroadcastWorldSnapshot(const NetWorldSnapshot& snap) {
-    if (!host_) return;
-    NetWorldSnapshot safeSnapshot = snap;
-    safeSnapshot.header.type = PacketType::WorldSnapshot;
-    safeSnapshot.playerCount = std::min<uint8_t>(safeSnapshot.playerCount, MAX_PLAYERS);
-    safeSnapshot.activePlayerMask &= static_cast<uint8_t>((1u << MAX_PLAYERS) - 1u);
-    safeSnapshot.botCount = std::min<uint8_t>(safeSnapshot.botCount, MAX_NET_BOTS);
-    safeSnapshot.projectileCount = std::min<uint8_t>(safeSnapshot.projectileCount, MAX_NET_PROJECTILES);
-    safeSnapshot.grenadeCount = std::min<uint8_t>(safeSnapshot.grenadeCount, MAX_NET_GRENADES);
-    safeSnapshot.explosionCount = std::min<uint8_t>(safeSnapshot.explosionCount, MAX_NET_EXPLOSIONS);
-    safeSnapshot.pickupCount = std::min<uint8_t>(safeSnapshot.pickupCount, MAX_NET_PICKUPS);
-    ENetPacket* packet = enet_packet_create(&safeSnapshot, sizeof(safeSnapshot), 0);
-    if (!packet) return;
-    enet_host_broadcast(host_, CHANNEL_UNRELIABLE, packet);
-    enet_host_flush(host_);
+void NetHost::SendTo(int slot, const std::vector<uint8_t>& bytes, bool reliable) {
+    if (!host_ || bytes.empty()) return;
+    for (auto& player : players_) {
+        if (player.slot != slot) continue;
+        ENetPacket* packet = enet_packet_create(bytes.data(), bytes.size(), reliable ? ENET_PACKET_FLAG_RELIABLE : 0);
+        if (packet && enet_peer_send(player.peer, reliable ? CHANNEL_RELIABLE : CHANNEL_UNRELIABLE, packet) < 0)
+            enet_packet_destroy(packet);
+        return;
+    }
+}
+
+void NetHost::Flush() { if (host_) enet_host_flush(host_); }
+
+int NetHost::GetRtt(int slot) const {
+    for (const auto& player : players_) if (player.slot == slot) return static_cast<int>(player.peer->roundTripTime);
+    return 0;
 }
 
 void NetHost::BroadcastChat(const std::string& sender, const std::string& text) {

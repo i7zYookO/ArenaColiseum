@@ -65,6 +65,7 @@ add_executable(ArenaColiseum
   src/app/GameApp_Options.cpp
   src/core/UpdateService.cpp
   src/app/GameApp.cpp
+  src/app/Coliseum.cpp
   src/app/GameApp_Playing.cpp
   src/app/GameApp_Render.cpp
   src/core/Viewport.cpp
@@ -80,6 +81,7 @@ add_executable(ArenaColiseum
   src/royale/Arenas.cpp
   src/royale/Match.cpp
   src/royale/Bots.cpp
+  src/royale/Session.cpp
   src/royale/Art.cpp
   src/royale/Sfx.cpp
   src/royale/Ui.cpp
@@ -151,15 +153,21 @@ if (BUILD_TESTING)
   endif()
   add_test(NAME net_tunnel COMMAND ArenaNetTunnelTest)
   set_tests_properties(net_tunnel PROPERTIES TIMEOUT 15)
-  # Manual two-PC check over a real network; see the usage at the top of the file.
-  add_executable(ArenaNetRemoteCheck tests/NetRemoteCheck.cpp
-    src/net/NetRuntime.cpp src/net/NetHost.cpp src/net/NetClient.cpp)
-  target_include_directories(ArenaNetRemoteCheck PRIVATE src ${enet_SOURCE_DIR}/include)
-  target_link_libraries(ArenaNetRemoteCheck PRIVATE enet Threads::Threads)
+  # Full matches over the real network code. With arguments it also checks two PCs.
+  add_executable(ArenaSessionTest tests/SessionTest.cpp src/royale/Session.cpp src/royale/Content.cpp
+    src/royale/Arenas.cpp src/royale/Match.cpp src/royale/Bots.cpp src/world/Map.cpp src/world/Collision.cpp
+    src/render/Assets.cpp src/net/NetRuntime.cpp src/net/NetHost.cpp src/net/NetClient.cpp)
+  target_include_directories(ArenaSessionTest PRIVATE "${CMAKE_BINARY_DIR}/generated" src "${enet_SOURCE_DIR}/include")
+  target_link_libraries(ArenaSessionTest PRIVATE raylib enet Threads::Threads)
   if(WIN32)
-    target_compile_definitions(ArenaNetRemoteCheck PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-    target_link_libraries(ArenaNetRemoteCheck PRIVATE ws2_32 winmm)
+    target_compile_definitions(ArenaSessionTest PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN NOGDI NOUSER)
+    target_link_libraries(ArenaSessionTest PRIVATE ws2_32 winmm)
   endif()
+  # Independent parts, so ctest -j can run them side by side.
+  foreach(part red partida1 partida2 errores)
+    add_test(NAME session_${part} COMMAND ArenaSessionTest ${part})
+    set_tests_properties(session_${part} PROPERTIES TIMEOUT 120)
+  endforeach()
 
   # Small hidden-window renderer used to visually inspect weapon silhouettes
   # without navigating through a full match.

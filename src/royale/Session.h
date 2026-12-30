@@ -1,0 +1,77 @@
+#pragma once
+// One match seen from this PC: alone, as the host or as a guest. The rest of
+// the game only reads `match` and `events`, whatever the mode is.
+#include "royale/Match.h"
+#include "net/NetHost.h"
+#include "net/NetClient.h"
+#include <memory>
+#include <string>
+#include <vector>
+namespace ac::royale {
+
+struct Identity { std::string name{"Jugador"}; uint8_t character{0}, color{0}; };
+
+// Compact, bounds-checked encoding shared by both ends.
+std::vector<uint8_t> WriteSnapshot(const Match& m, int viewer, uint32_t tick);
+bool ReadSnapshot(Match& m, int me, const std::vector<uint8_t>& bytes, uint32_t& lastTick);
+std::vector<uint8_t> WriteEvents(const std::vector<Event>& events, int viewer);
+bool ReadEvents(const std::vector<uint8_t>& bytes, std::vector<Event>& out);
+
+class Session {
+public:
+    enum class Mode { Offline, Host, Client };
+    static constexpr float kStep = 1.0f / 60;
+
+    explicit Session(const std::vector<Arena>& arenas) : arenas_(arenas) {}
+    ~Session() { Leave(); }
+    void StartOffline(const Arena& arena, const MatchConfig& config, const Identity& me);
+    bool Open(const Identity& me, uint16_t port = net::DEFAULT_PORT);
+    bool Join(const std::string& host, uint16_t port, const Identity& me);
+    void HostStart(const MatchConfig& config);
+    // The host returns everybody to the lobby.
+    void BackToLobby();
+    void SetLobby(const MatchConfig& config);
+    void Leave();
+
+    // Services the network. Call every frame, also from menus.
+    void Poll();
+    // Advances the match by real time in fixed steps.
+    void Update(const FighterInput& input, float dt);
+
+    Mode mode() const { return mode_; }
+    bool Online() const { return mode_ != Mode::Offline; }
+    bool playing() const { return playing_; }
+    bool Connecting() const;
+    bool InLobby() const;
+    int me() const { return me_; }
+    net::NetLobbyUpdate Lobby() const;
+    int Ping() const;
+    void Chat(const std::string& text);
+    const std::string& error() const { return error_; }
+    void ClearError() { error_.clear(); }
+    net::NetHost* host() { return host_.get(); }
+
+    Match match;
+    std::vector<Event> events;       // to present; the reader clears it
+    std::vector<net::ChatEntry> chat;
+    bool started{false};             // set when a match begins; the reader clears it
+    int snapshotsSeen{0};
+private:
+    void Step(const FighterInput& input);
+    void StepClient(const FighterInput& input);
+    const std::vector<Arena>& arenas_;
+    std::unique_ptr<net::NetHost> host_;
+    std::unique_ptr<net::NetClient> client_;
+    Mode mode_{Mode::Offline};
+    Identity identity_;
+    MatchConfig lobby_{};
+    bool playing_{false}, joined_{false};
+    int me_{0};
+    std::array<bool, net::MAX_PLAYERS> inMatch_{};
+    float accumulator_{0};
+    uint32_t tick_{0}, lastSnapshot_{0}, sequence_{0};
+    std::array<uint8_t, 6> moves_{};
+    uint8_t epoch_{0};
+    std::string error_;
+};
+}  // namespace ac::royale

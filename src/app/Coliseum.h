@@ -1,0 +1,71 @@
+#pragma once
+// The main game: menus, lobby and Coliseo matches. GameApp owns the window and
+// only takes over for the classic modes and the map editor.
+#include "app/Profile.h"
+#include "core/UpdateService.h"
+#include "royale/Session.h"
+#include "royale/View.h"
+#include <memory>
+#include <string>
+#include <vector>
+namespace ac::app {
+
+// "192.168.1.20", "example.net:7777"... Returns false when it cannot be an address.
+bool ParseEndpoint(const std::string& text, std::string& host, uint16_t& port);
+
+class Coliseum {
+public:
+    enum class Page { Home, Setup, Online, Lobby, Character, Arsenal, Modes, Options, Playing };
+    enum class Action { None, Quit, ClassicArena, Endless, Editor, Cosmetics };
+    struct Pointer { Vector2 at{}; bool pressed{false}, down{false}; };
+
+    Coliseum(Settings& settings, UpdateService& updater) : settings_(settings), updater_(updater), view_(art_, sfx_), session_(arenas_) {}
+    void Load();
+    void Unload();
+    void ApplySettings();
+    // One frame: input, simulation and drawing to the window. Tests pass their own pointer.
+    Action Frame(float dt, const Pointer* fake = nullptr);
+    bool InMenus() const { return page_ != Page::Playing; }
+    royale::Art& art() { return art_; }
+    const Profile& profile() const { return profile_; }
+
+private:
+    friend struct AppRegression;
+    void Go(Page page);
+    void HomePage(); void SetupPage(); void OnlinePage(); void LobbyPage(); void CharacterPage(); void ArsenalPage(); void ModesPage(); void OptionsPage();
+    void PlayingPage(float dt);
+    void PauseMenu(); void Results();
+    void StartOffline();
+    void Background(float dt);
+    void Header(const char* title, Page back);
+    bool ArenaCard(int id, int arena, Rectangle r, bool selected, bool active = true);
+    void Hero(int character, int color, Vector2 feet, float scale, int pose, bool weapon = false);
+    void ChatBox(Rectangle r, bool always);
+    void UpdateCloud();
+    void AudioOptions(float x, float y, float w);
+    bool Escape() const { return IsKeyPressed(KEY_ESCAPE) && ui_.focus < 0; }
+    royale::FighterInput ReadControls();
+    void EnsurePreview();
+
+    Settings& settings_;
+    UpdateService& updater_;
+    std::vector<royale::Arena> arenas_;
+    royale::Art art_;
+    royale::Sfx sfx_;
+    royale::View view_;
+    royale::Session session_;
+    royale::Ui ui_;
+    Profile profile_;
+    Page page_{Page::Home}, characterBack_{Page::Home}, optionsBack_{Page::Home};
+    Action action_{Action::None};
+    RenderTexture2D world_{}, canvas_{};
+    std::vector<RenderTexture2D> previews_;
+    float time_{0}, fade_{0}, status_{0}, overTime_{0}, chatT_{0};
+    std::string notice_, address_, chatText_;
+    int tab_{0}, theme_{0};
+    bool paused_{false}, chatting_{false}, recorded_{false}, typing_{false};
+    size_t chatSeen_{0};
+    royale::FighterInput counters_{};
+    int newRecord_{0};
+};
+}  // namespace ac::app

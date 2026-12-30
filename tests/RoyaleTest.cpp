@@ -121,12 +121,27 @@ void TestMatches(int rounds) {
     Require(zoneDeaths * 4 < kills, "most deaths come from fights");
     Require(slowest < 4, "a step must fit easily in a frame");
 }
+// Doing nothing must not be a good strategy.
+void TestIdlePlayer() {
+    const auto arenas = BuildArenas();
+    std::array<FighterInput, kMaxFighters> none{};
+    int total = 0, count = 0; std::string places;
+    for (int round = 0; round < 3; ++round) for (size_t a = 0; a < arenas.size(); ++a) {
+        Match m; MatchConfig c; c.arena = static_cast<int>(a); c.seed = 900 + round * 17 + static_cast<uint32_t>(a); c.skill = BotSkill::Medium;
+        m.Start(arenas[a], c, {PlayerEntry{"Quieto", 0, 0, true}});
+        while (!m.over && m.time < 420) { m.Step(none, kDt); m.ClearEvents(); }
+        total += m.fighters[0].place; ++count; places += " " + std::to_string(m.fighters[0].place) + "(" + std::to_string(m.fighters[0].deaths) + ")";
+    }
+    std::cout << "  jugador quieto, lugar y muertes:" << places << "; promedio " << static_cast<float>(total) / count << "\n";
+    Require(total >= count * 6, "an idle player places too well");
+}
 }  // namespace
 int main(int argc, char** argv) {
     try {
         std::cout << "Contenido\n"; TestContent();
         TestRules(); std::cout << "Reglas OK\n";
         TestArenas(); std::cout << "Arenas OK\n";
+        TestIdlePlayer();
         TestMatches(argc > 1 ? std::atoi(argv[1]) : 2);
         std::cout << "PASS\n"; return 0;
     } catch (const std::exception& e) { std::cerr << "FAIL: " << e.what() << '\n'; return 1; }

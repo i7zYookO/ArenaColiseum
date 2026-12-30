@@ -1,19 +1,4 @@
-// Winsock must come before windows.h / raylib
-#ifdef _WIN32
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <winsock2.h>
-#include <ws2tcpip.h>
-#ifdef Rectangle
-#undef Rectangle
-#endif
-#ifdef ShowCursor
-#undef ShowCursor
-#endif
-#endif
-#include "net/NetHost.h"
-#include "net/NetClient.h"
+#include "app/Coliseum.h"
 #include "app/GameApp.h"
 #include "raymath.h"
 #include "core/MathUtil.h"
@@ -21,9 +6,7 @@
 #include "world/MapIO.h"
 #include "world/Collision.h"
 #include <algorithm>
-#include <charconv>
 #include <cmath>
-#include <system_error>
 
 using namespace ac::cfg;
 
@@ -49,12 +32,13 @@ void GameApp::Init() {
     SetTextureFilter(transitionRt_.texture, TEXTURE_FILTER_POINT);
     assets_.Load();
     cosmetics_.Load();
-    settings_.Load(); ApplySettings();
+    settings_.Load();
+    coliseum_ = std::make_unique<Coliseum>(settings_, updater_);
+    coliseum_->Load();
+    ApplySettings();
 #ifndef ARENA_ADMIN
     updater_.Check();
 #endif
-    for (int i = 0; i < kNumPlayerColors; ++i)
-        playerPaletteTex_[i] = render::MakeDudeTexture(kPlayerColors[i], kPlayerAccents[i]);
     maps_ = world::BuildMaps();
     params_ = game::GetDifficultyParams(selectedDifficulty_);
     currentMap_ = maps_[0];
@@ -76,12 +60,7 @@ void GameApp::Init() {
 }
 
 void GameApp::Shutdown() {
-    LeaveOnlineSession();
-    if (playerTex_.id) { UnloadTexture(playerTex_); playerTex_ = {}; }
-    for (auto& texture : playerPaletteTex_) {
-        if (texture.id) UnloadTexture(texture);
-        texture = {};
-    }
+    coliseum_->Unload();
     cosmetics_.Unload();
     assets_.Unload();
     if (transitionRt_.id) UnloadRenderTexture(transitionRt_);
@@ -101,11 +80,6 @@ static Vector2 FindRandomSpawnOnPlatform(const world::Map& map, Vector2 fallback
 }
 
 void GameApp::ResetRun() {
-    // Regenerate player texture with selected color
-    if (playerTex_.id) { UnloadTexture(playerTex_); playerTex_ = {}; }
-    playerTex_ = render::MakeDudeTexture(kPlayerColors[playerColorIdx_], kPlayerAccents[playerColorIdx_]);
-
-    chatMessages_.clear(); chatOpen_ = false; chatInput_.clear();
     params_ = game::GetDifficultyParams(selectedDifficulty_);
     projectiles_.clear(); particles_.clear(); grenades_.clear(); explosions_.clear(); pickups_.clear();
     
@@ -120,8 +94,7 @@ void GameApp::ResetRun() {
     player_ = {};
     player_.pos = currentMap_.playerSpawn;
     player_.size = Vector2{12,14};
-    const bool onlineMatch = isHosting_ || isClient_;
-    if (gameMode_ == GameMode::Arena && !onlineMatch) {
+    if (gameMode_ == GameMode::Arena) {
         for (int i = 0; i < 4; i++) {
             float px = (float)GetRandomValue(20, world::MapWidth(currentMap_)*cfg::TILE - 20);
             pickups_.push_back({Vector2{px, 40.0f}, 6.0f, 20, true, 0.0f});
@@ -137,56 +110,24 @@ void GameApp::ResetRun() {
     playerDropDown_=false; dropDownTimer_=0;
     camShake_=0; camShakeT_=0; hitFlash_=0;
     cam_.target = Vector2{player_.pos.x+player_.size.x*0.5f, player_.pos.y+player_.size.y*0.5f};
-    if (gameMode_ == GameMode::Arena && !onlineMatch) ent::SpawnBots(bots_, currentMap_, params_);
+    if (gameMode_ == GameMode::Arena) ent::SpawnBots(bots_, currentMap_, params_);
     else bots_.clear();
     InitAmmo();
     playerWeapon_ = game::WeaponType::Rifle;
-    networkPlayers_ = {};
-    networkAim_ = {};
-    networkWeapons_ = {};
-    networkPlayerActive_ = {};
-    networkShieldActive_ = {};
-    networkShootCd_ = {};
-    networkShieldHp_.fill(100.0f);
-    networkShieldCd_ = {}; networkShieldQuiet_ = {}; networkInputAge_ = {}; networkLastSequence_ = {};
-    networkRespawnTimer_ = {};
     shieldHp_ = 100; shieldCd_ = 0; shieldNoDamageTimer_ = 0; shieldActive_ = false;
-    netSnapshotAccumulator_ = 0.0f;
-    netServerTick_ = 0;
-    netInputSequence_ = 0;
-    netLastAppliedTick_ = 0;
-    onlineGameOver_ = false;
-    onlineVictory_ = false;
-
-    if (isHosting_) {
-        networkPlayers_[0] = player_;
-        networkPlayerActive_[0] = true;
-    } else if (isClient_ && netClient_) {
-        const int slot = std::clamp<int>(netClient_->GetMySlot(), 0, net::MAX_PLAYERS - 1);
-        player_.pos.x += static_cast<float>(slot * 14);
-        world::ClampToMap(currentMap_, player_.pos);
-        cam_.target = Vector2{player_.pos.x + player_.size.x * 0.5f,
-                              player_.pos.y + player_.size.y * 0.5f};
-        networkPlayers_[slot] = player_;
-        networkPlayerActive_[slot] = true;
-    }
     scene_ = Scene::Playing;
 }
 
-void GameApp::LeaveOnlineSession() {
-    if (netHost_) {
-        netHost_->Stop();
-        netHost_.reset();
-    }
-    if (netClient_) {
-        netClient_->Disconnect(false);
-        netClient_.reset();
-    }
-    isHosting_ = false;
-    isClient_ = false;
-    joinInfoSent_ = false;
-    networkPlayerActive_.fill(false);
-    onlineGameOver_ = false;
+void GameApp::OpenClassic(Coliseum::Action action) {
+    ShowCursor(); ApplySettings();
+    optionsOpen_ = hasRenderedFrame_ = false; sceneTransitionT_ = 0;
+    gameMode_ = action == Coliseum::Action::Endless ? GameMode::Endless : GameMode::Arena;
+    if (action == Coliseum::Action::Editor) scene_ = Scene::Editor;
+    else if (action == Coliseum::Action::Endless) scene_ = Scene::MenuDifficulty;
+#ifdef ARENA_ADMIN
+    else if (action == Coliseum::Action::Cosmetics) { cosmeticEditor_.Open(); scene_ = Scene::Cosmetics; }
+#endif
+    else scene_ = Scene::MenuMap;
 }
 
 void GameApp::Run() {
@@ -197,6 +138,19 @@ void GameApp::Run() {
         Viewport vp = ComputeViewport(GetScreenWidth(), GetScreenHeight());
         menuTime_ += dt;
         updater_.Poll(dt);
+        if (scene_ == Scene::Home) {
+            if (assets_.menuMusicLoaded) {
+                if (coliseum_->InMenus() && !IsMusicStreamPlaying(assets_.menuMusic)) PlayMusicStream(assets_.menuMusic);
+                else if (!coliseum_->InMenus() && IsMusicStreamPlaying(assets_.menuMusic)) StopMusicStream(assets_.menuMusic);
+                SetMusicVolume(assets_.menuMusic, settings_.music);
+                UpdateMusicStream(assets_.menuMusic);
+            }
+            HideCursor();
+            const Coliseum::Action action = coliseum_->Frame(dt);
+            if (action == Coliseum::Action::Quit) break;
+            if (action != Coliseum::Action::None) OpenClassic(action);
+            continue;
+        }
         sceneTransitionT_ = std::max(0.0f, sceneTransitionT_ - dt);
         ent::UpdateParticles(particles_, dt);
         menuMsgT_ = std::max(0.0f, menuMsgT_-dt);
@@ -211,7 +165,7 @@ void GameApp::Run() {
         ui.mousePressed = sceneTransitionT_ <= 0.0f && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
         ui.modalOpen = mapPickerOpen_ || editorDialogOpen_;
 
-        bool isMenu = (scene_==Scene::MenuMain||scene_==Scene::MenuName||scene_==Scene::MenuPlay||scene_==Scene::MenuMap||scene_==Scene::MenuDifficulty||scene_==Scene::MenuMultiplayer||scene_==Scene::Lobby);
+        const bool isMenu = scene_==Scene::MenuMap||scene_==Scene::MenuDifficulty;
         if (isMenu) {
             // Play/update menu music
             if (assets_.menuMusicLoaded) {
@@ -228,20 +182,18 @@ void GameApp::Run() {
         }
 
         bool toggledOptions = false;
-        if (IsKeyPressed(KEY_ESCAPE) && !chatOpen_ && (scene_==Scene::Playing || scene_==Scene::GameOver || scene_==Scene::MenuMain)) {
+        if (IsKeyPressed(KEY_ESCAPE) && (scene_==Scene::Playing || scene_==Scene::GameOver)) {
             optionsOpen_ = !optionsOpen_; toggledOptions = true;
         }
         const bool optionsWereOpen = optionsOpen_;
         if (optionsOpen_ && !toggledOptions) UpdateOptions(dt,ui);
         // Consume the click/key that closes the modal. Otherwise it can also
         // activate the main-menu button occupying the same screen position.
-        if (optionsWereOpen || optionsOpen_ || toggledOptions) {
-            if (scene_==Scene::Playing && (isHosting_ || isClient_)) UpdatePlaying(dt,ui);
-        } else if (scene_==Scene::MenuMain||scene_==Scene::MenuName||scene_==Scene::MenuPlay||scene_==Scene::MenuMap||scene_==Scene::MenuDifficulty||scene_==Scene::MenuMultiplayer||scene_==Scene::Lobby)
-            UpdateMenu(dt, ui);
+        if (optionsWereOpen || optionsOpen_ || toggledOptions) {}
+        else if (scene_==Scene::MenuMap||scene_==Scene::MenuDifficulty) UpdateMenu(dt, ui);
 #ifdef ARENA_ADMIN
         else if (scene_==Scene::Cosmetics) {
-            if (cosmeticEditor_.Update(dt,ui)) { cosmetics_.ReloadLocal(); scene_=Scene::MenuMain; }
+            if (cosmeticEditor_.Update(dt,ui)) { cosmetics_.ReloadLocal(); scene_=Scene::Home; }
         }
 #endif
         else if (scene_==Scene::Editor)
@@ -250,9 +202,8 @@ void GameApp::Run() {
             UpdatePlaying(dt, ui);
         else if (scene_==Scene::GameOver) {
             if (IsKeyPressed(KEY_R)) ResetRun();
-            if (IsKeyPressed(KEY_ESCAPE)) { LeaveOnlineSession(); scene_ = Scene::MenuMain; }
+            if (IsKeyPressed(KEY_ESCAPE)) scene_ = Scene::Home;
         }
-        if (quitRequested_) break;
         if (scene_==Scene::MenuMap||scene_==Scene::MenuDifficulty) currentMap_ = maps_[selectedMap_];
         Render();
     }
@@ -263,255 +214,11 @@ void GameApp::PlayMenuBlip() {
     if (assets_.sfxMenuBlip.frameCount > 0) PlaySound(assets_.sfxMenuBlip);
 }
 
-void GameApp::PasteToString(std::string& s, size_t maxLen, bool ipv4EndpointOnly) {
-    const char* clip = GetClipboardText();
-    if (!clip) return;
-    for (const char* p = clip; *p; ++p) {
-        if (s.size() >= maxLen) break;
-        char c = *p;
-        bool ok = ipv4EndpointOnly
-            ? ((c >= '0' && c <= '9') || c == '.' ||
-               (c == ':' && s.find(':') == std::string::npos))
-            : (c >= 32 && c < 127);
-        if (ok) s += c;
-    }
-}
-
-bool GameApp::ParseJoinEndpoint(const std::string& endpoint, std::string& host, uint16_t& port) {
-    host.clear();
-    port = net::DEFAULT_PORT;
-    if (endpoint.empty()) return false;
-
-    const size_t colon = endpoint.find(':');
-    const std::string candidateHost = endpoint.substr(0, colon);
-    if (candidateHost.empty()) return false;
-    for (const char c : candidateHost)
-        if ((c < '0' || c > '9') && c != '.') return false;
-
-    if (colon == std::string::npos) {
-        host = candidateHost;
-        return true;
-    }
-    if (colon + 1 == endpoint.size() ||
-        endpoint.find(':', colon + 1) != std::string::npos)
-        return false;
-
-    const std::string portText = endpoint.substr(colon + 1);
-    unsigned int parsedPort = 0;
-    const auto result = std::from_chars(
-        portText.data(), portText.data() + portText.size(), parsedPort);
-    if (result.ec != std::errc{} ||
-        result.ptr != portText.data() + portText.size() ||
-        parsedPort < 1 || parsedPort > 65535)
-        return false;
-
-    host = candidateHost;
-    port = static_cast<uint16_t>(parsedPort);
-    return true;
-}
-
 GameApp::GameApp() = default;
 GameApp::~GameApp() = default;
 
 void GameApp::UpdateMenu(float dt, const ui::UIContext& ui) {
-    if (scene_ == Scene::MenuMain) {
-        if (ui.mousePressed && CheckCollisionPointRec(ui.mouse,{286,4,30,30})) {
-#ifdef ARENA_ADMIN
-            menuMsg_="Admin: usa Release para publicar"; menuMsgT_=3;
-#else
-            if (updater_.state==ac::UpdateService::State::Outdated) {
-                if (updater_.LaunchUpdater()) quitRequested_=true;
-            } else updater_.Check();
-#endif
-            return;
-        }
-        if (ui::UpdateButton(btnPlay_, ui, false, dt)||IsKeyPressed(KEY_ENTER)) { PlayMenuBlip(); gameMode_=GameMode::Arena; scene_=Scene::MenuPlay; }
-        if (ui::UpdateButton(btnMultiplayer_, ui, false, dt)) { PlayMenuBlip(); scene_=Scene::MenuName; }
-#ifdef ARENA_ADMIN
-        if (ui::UpdateButton(btnAdmin_,ui,false,dt)) { cosmeticEditor_.Open(); scene_=Scene::Cosmetics; }
-#endif
-        if (ui::UpdateButton(btnOptions_, ui, false, dt)) { PlayMenuBlip(); optionsOpen_=true; }
-        if (ui::UpdateButton(btnEditor_, ui, false, dt)) { PlayMenuBlip(); scene_ = Scene::Editor; }
-        if (ui::UpdateButton(btnQuit_, ui, false, dt)) { PlayMenuBlip(); quitRequested_ = true; }
-    } else if (scene_ == Scene::MenuName) {
-        // Name input
-        if (typingName_) {
-            int key = GetCharPressed();
-            while (key > 0) {
-                if (playerName_.size() < 15 && key >= 32 && key < 127) playerName_ += (char)key;
-                key = GetCharPressed();
-            }
-            if (IsKeyPressed(KEY_BACKSPACE) && !playerName_.empty()) playerName_.pop_back();
-            if (IsKeyPressed(KEY_ENTER)) typingName_ = false;
-            if ((IsKeyDown(KEY_LEFT_CONTROL)||IsKeyDown(KEY_RIGHT_CONTROL)) && IsKeyPressed(KEY_V))
-                PasteToString(playerName_, 15, false);
-        }
-        Rectangle nameRect{84,96,152,16};
-        if (CheckCollisionPointRec(ui.mouse, nameRect) && ui.mousePressed) typingName_ = true;
-        else if (ui.mousePressed) typingName_ = false;
-
-        // Color swatches — 8 squares centered horizontally
-        for (int i = 0; i < kNumPlayerColors; i++) {
-            Rectangle sr{97.0f + i*16.0f, 122.0f, 14.0f, 14.0f};
-            if (CheckCollisionPointRec(ui.mouse, sr) && ui.mousePressed) {
-                playerColorIdx_ = i; PlayMenuBlip();
-            }
-        }
-        btnContinue_.rect = {84,144,152,20}; btnContinue_.text="Continuar";
-        if (ui::UpdateButton(btnContinue_, ui, false, dt)||IsKeyPressed(KEY_ENTER)) {
-            PlayMenuBlip();
-            if (playerName_.empty()) playerName_ = "Jugador";
-            typingName_ = false;
-            scene_ = Scene::MenuMultiplayer;
-        }
-        if (ui::UpdateButton(btnBack_, ui, false, dt)||IsKeyPressed(KEY_ESCAPE)) {
-            PlayMenuBlip(); scene_ = Scene::MenuMain;
-        }
-    } else if (scene_ == Scene::MenuMultiplayer) {
-        bool connecting = netClient_ &&
-            (netClient_->GetState() == net::ClientState::Connecting ||
-             netClient_->GetState() == net::ClientState::AwaitingLobby);
-
-        // Finish the ENet handshake incrementally so the window keeps drawing
-        // and responding while an unreachable host times out.
-        if (connecting) {
-            netClient_->Poll();
-            if (netClient_->GetState() == net::ClientState::AwaitingLobby &&
-                !joinInfoSent_) {
-                netClient_->SendJoinInfo(playerName_, (uint8_t)playerColorIdx_);
-                joinInfoSent_ = true;
-            }
-            // LobbyUpdate and GameStart can arrive in the same Poll(). Treat
-            // both as a completed join; the Lobby scene will apply GameStart
-            // on its next update instead of leaving the client in this menu.
-            if (netClient_->GetState() == net::ClientState::InLobby ||
-                netClient_->GetState() == net::ClientState::Playing) {
-                if (!joinInfoSent_)
-                    netClient_->SendJoinInfo(playerName_, (uint8_t)playerColorIdx_);
-                joinInfoSent_ = true;
-                lobbyStatus_ = "Conectado!";
-                scene_ = Scene::Lobby;
-                return;
-            }
-            if (netClient_->GetState() == net::ClientState::Disconnected) {
-                lobbyStatus_ = netClient_->GetLastError();
-                netClient_.reset();
-                isClient_ = false;
-                connecting = false;
-            }
-        }
-
-        // LAN connections use a numeric IPv4, which is parsed without a DNS
-        // lookup. This also makes it clear that 127.0.0.1 is not for another PC.
-        if (typingIP_ && !connecting) {
-            int key = GetCharPressed();
-            while (key > 0) {
-                const bool validChar = (key >= '0' && key <= '9') || key == '.' ||
-                    (key == ':' && joinIP_.find(':') == std::string::npos);
-                if (validChar && joinIP_.size() < 21) joinIP_ += (char)key;
-                key = GetCharPressed();
-            }
-            if (IsKeyPressed(KEY_BACKSPACE) && !joinIP_.empty()) joinIP_.pop_back();
-            if (IsKeyPressed(KEY_ENTER)) typingIP_ = false;
-            if ((IsKeyDown(KEY_LEFT_CONTROL)||IsKeyDown(KEY_RIGHT_CONTROL)) && IsKeyPressed(KEY_V))
-                PasteToString(joinIP_, 21, true);
-        }
-        Rectangle ipRect{84,135,152,16};
-        if (!connecting && CheckCollisionPointRec(ui.mouse, ipRect) && ui.mousePressed) typingIP_ = true;
-        else if (ui.mousePressed && !CheckCollisionPointRec(ui.mouse, ipRect)) typingIP_ = false;
-
-        if (!connecting && ui::UpdateButton(btnHost_, ui, false, dt)) {
-            PlayMenuBlip();
-            // The LAN MVP uses a built-in deterministic setup so every peer
-            // is guaranteed to own the same map data.
-            selectedMap_ = 0;
-            selectedDifficulty_ = game::Difficulty::Medium;
-            netHost_ = std::make_unique<net::NetHost>();
-            netHost_->SetHostName(playerName_);
-            netHost_->SetHostColor((uint8_t)playerColorIdx_);
-            if (netHost_->Start()) {
-                isHosting_ = true; isClient_ = false;
-                lobbyStatus_ = "Esperando jugadores en puerto 7777...";
-                scene_ = Scene::Lobby;
-            } else {
-                lobbyStatus_ = netHost_->GetLastError(); netHost_.reset();
-            }
-        }
-        if (!connecting && ui::UpdateButton(btnJoin_, ui, false, dt)) {
-            PlayMenuBlip();
-            std::string host;
-            uint16_t port = net::DEFAULT_PORT;
-            if (!ParseJoinEndpoint(joinIP_, host, port)) {
-                lobbyStatus_ = "Servidor invalido";
-            } else {
-                netClient_ = std::make_unique<net::NetClient>();
-                lobbyStatus_ = "Conectando a " + joinIP_;
-                if (netClient_->BeginConnect(host, port)) {
-                    isClient_ = true;
-                    isHosting_ = false;
-                    joinInfoSent_ = false;
-                    typingIP_ = false;
-                    connecting = true;
-                } else {
-                    lobbyStatus_ = netClient_->GetLastError(); netClient_.reset();
-                }
-            }
-        }
-        if (ui::UpdateButton(btnBack_, ui, false, dt)||IsKeyPressed(KEY_ESCAPE)) {
-            PlayMenuBlip();
-            if (connecting) {
-                LeaveOnlineSession();
-                lobbyStatus_ = "Conexion cancelada";
-            } else {
-                scene_ = Scene::MenuName;
-            }
-        }
-    } else if (scene_ == Scene::Lobby) {
-        // Poll network
-        if (isHosting_ && netHost_) {
-            netHost_->Poll();
-            lobbyStatus_ = "Jugadores: " + std::to_string(netHost_->GetPlayerCount()) + "/" + std::to_string(net::MAX_PLAYERS);
-            btnLobbyStart_.rect = {84,138,152,20};  // sync with render layout
-            if (ui::UpdateButton(btnLobbyStart_, ui, false, dt) && netHost_->GetPlayerCount() >= 2) {
-                PlayMenuBlip();
-                netHost_->BroadcastGameStart((uint8_t)selectedMap_, (uint8_t)selectedDifficulty_);
-                gameMode_ = GameMode::Arena;
-                ResetRun();
-                lobbyStatus_ = "Partida iniciada!";
-            }
-        }
-        if (isClient_ && netClient_) {
-            netClient_->Poll();
-            if (netClient_->GetState() == net::ClientState::Disconnected) {
-                lobbyStatus_ = "Desconectado del servidor";
-                netClient_.reset();
-                isClient_ = false;
-                scene_ = Scene::MenuMultiplayer;
-            } else {
-                auto& info = netClient_->GetLobbyInfo();
-                lobbyStatus_ = "Lobby: " + std::to_string(info.playerCount) + "/" + std::to_string(net::MAX_PLAYERS) + " jugadores | Tu slot: " + std::to_string(info.yourSlot + 1);
-            }
-            if (netClient_ && netClient_->HasGameStarted()) {
-                PlayMenuBlip();
-                const auto& start = netClient_->GetGameStartInfo();
-                if (start.mapIndex < maps_.size()) selectedMap_ = start.mapIndex;
-                if (start.difficulty <= static_cast<uint8_t>(game::Difficulty::Hard))
-                    selectedDifficulty_ = static_cast<game::Difficulty>(start.difficulty);
-                gameMode_ = GameMode::Arena;
-                ResetRun();
-            }
-        }
-        if (ui::UpdateButton(btnBack_, ui, false, dt)||IsKeyPressed(KEY_ESCAPE)) {
-            PlayMenuBlip();
-            LeaveOnlineSession();
-            scene_ = Scene::MenuMultiplayer;
-        }
-    } else if (scene_ == Scene::MenuPlay) {
-        btnContinue_.rect={84,80,152,22}; btnContinue_.text="Map";
-        if (ui::UpdateButton(btnEndless_,ui,false,dt)) { gameMode_=GameMode::Endless; scene_=Scene::MenuDifficulty; }
-        if (ui::UpdateButton(btnContinue_, ui, false, dt)||IsKeyPressed(KEY_ENTER)) { PlayMenuBlip(); gameMode_=GameMode::Arena; scene_ = Scene::MenuMap; }
-        if (ui::UpdateButton(btnBack_, ui, false, dt)||IsKeyPressed(KEY_ESCAPE)) { PlayMenuBlip(); scene_ = Scene::MenuMain; }
-    } else if (scene_ == Scene::MenuMap) {
+    if (scene_ == Scene::MenuMap) {
         if (mapPickerOpen_) {
             ui::UpdateTextInput(mapPickerFilename_, 28);
             Rectangle lr{66,98,188,40}; float rh=11; int mr=(int)(lr.height/rh);
@@ -562,7 +269,7 @@ void GameApp::UpdateMenu(float dt, const ui::UIContext& ui) {
             }
             if (!mapPickerOpen_) {
                 if (ui::UpdateButton(btnNext_,ui,false,dt)||IsKeyPressed(KEY_ENTER)) { PlayMenuBlip(); scene_=Scene::MenuDifficulty; }
-                if (ui::UpdateButton(btnBack_,ui,false,dt)||IsKeyPressed(KEY_ESCAPE)) { PlayMenuBlip(); scene_=Scene::MenuPlay; }
+                if (ui::UpdateButton(btnBack_,ui,false,dt)||IsKeyPressed(KEY_ESCAPE)) { PlayMenuBlip(); scene_=Scene::Home; }
             }
         }
     } else if (scene_ == Scene::MenuDifficulty) {
@@ -573,7 +280,7 @@ void GameApp::UpdateMenu(float dt, const ui::UIContext& ui) {
         if (ui::UpdateButton(btnMed_,ui,selectedDifficulty_==game::Difficulty::Medium,dt)) { PlayMenuBlip(); selectedDifficulty_=game::Difficulty::Medium; }
         if (ui::UpdateButton(btnHard_,ui,selectedDifficulty_==game::Difficulty::Hard,dt)) { PlayMenuBlip(); selectedDifficulty_=game::Difficulty::Hard; }
         if (ui::UpdateButton(btnStart_,ui,false,dt)||IsKeyPressed(KEY_ENTER)) { PlayMenuBlip(); ResetRun(); }
-        if (ui::UpdateButton(btnBack_,ui,false,dt)||IsKeyPressed(KEY_ESCAPE)) { PlayMenuBlip(); scene_=gameMode_==GameMode::Endless?Scene::MenuPlay:Scene::MenuMap; }
+        if (ui::UpdateButton(btnBack_,ui,false,dt)||IsKeyPressed(KEY_ESCAPE)) { PlayMenuBlip(); scene_=gameMode_==GameMode::Endless?Scene::Home:Scene::MenuMap; }
     }
 }
 
@@ -628,9 +335,9 @@ void GameApp::UpdateEditor(float dt, ui::UIContext& ui) {
                 gameMode_=GameMode::Arena;
                 ResetRun();
             }
-            if (ui::UpdateButton(edBackBtn_,ui,false,dt)||IsKeyPressed(KEY_ESCAPE)) scene_=Scene::MenuMain;
+            if (ui::UpdateButton(edBackBtn_,ui,false,dt)||IsKeyPressed(KEY_ESCAPE)) scene_=Scene::Home;
         }
-        if (IsKeyPressed(KEY_ESCAPE)) scene_=Scene::MenuMain;
+        if (IsKeyPressed(KEY_ESCAPE)) scene_=Scene::Home;
     }
     if (editorDialogOpen_) {
         ui.modalOpen=true;

@@ -13,7 +13,7 @@ struct ConnectedPlayer {
     bool ready{false};
     bool hasInput{false};
     NetPlayerInput lastInput{};
-    uint8_t colorIdx{0};
+    uint8_t colorIdx{0}, character{0};
 };
 
 class NetHost {
@@ -27,8 +27,11 @@ public:
     void Stop();
     void Poll();
     void BroadcastLobbyUpdate();
-    void BroadcastGameStart(uint8_t mapIndex, uint8_t difficulty);
-    void BroadcastWorldSnapshot(const NetWorldSnapshot& snap);
+    void BroadcastGameStart(const NetGameStart& start);
+    // The first byte of the buffer is the packet type.
+    void SendTo(int slot, const std::vector<uint8_t>& bytes, bool reliable);
+    void Flush();
+    int GetRtt(int slot) const;
     void BroadcastChat(const std::string& sender, const std::string& text);
 
     int GetPlayerCount() const { return (int)players_.size() + 1; }
@@ -48,14 +51,17 @@ public:
     // Host identity shown in lobby
     void SetHostName(const std::string& n) { hostName_ = n; }
     void SetHostColor(uint8_t c) { hostColorIdx_ = c; }
-    uint8_t GetHostColor() const { return hostColorIdx_; }
+    void SetHostCharacter(uint8_t c) { hostCharacter_ = c; }
+    // Rules shown to everybody while they wait.
+    void SetLobbyOptions(uint8_t arena, uint8_t skill, uint8_t fighters, bool inMatch) { arena_ = arena; skill_ = skill; fighters_ = fighters; inMatch_ = inMatch; }
 
 private:
     ENetHost* host_{nullptr};
     std::vector<ConnectedPlayer> players_;
     std::vector<ChatEntry> pendingChats_;
     std::string hostName_{"Host"};
-    uint8_t hostColorIdx_{0};
+    uint8_t hostColorIdx_{0}, hostCharacter_{0}, arena_{0}, skill_{1}, fighters_{12};
+    bool inMatch_{false};
     uint16_t port_{0};
     std::string localIP_{"127.0.0.1"};
     std::string tailscaleIP_;

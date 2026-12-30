@@ -23,6 +23,11 @@ struct FighterInput {
     // Counters instead of edges: a lost packet cannot swallow a key press.
     uint8_t interact{0}, swap{0}, reload{0}, choose{0};
     uint8_t choice{0};
+    // Filled by the network host: this fighter already moved on its own PC.
+    bool remote{false}, ground{false}, dashing{false}, climbing{false};
+    uint8_t epoch{0};
+    Vector2 pos{}, vel{};
+    std::array<uint8_t, 6> moves{};  // counters: jump, air jump, dash, land, pad, lava
 };
 
 enum BodyEvent : uint32_t {
@@ -62,6 +67,10 @@ struct Fighter {
     int poisonStacks{0};
     int8_t burnOwner{-1}, poisonOwner{-1}, lastHitBy{-1};
     float burnPower{1}, poisonPower{1};
+    uint8_t epoch{0};  // changes whenever the host moves the body by itself
+    float remoteGap{0};
+    Vector2 net{};  // last position the host reported, on guests
+    std::array<uint8_t, 6> moves{};
     float respawn{0};  // seconds until this fighter returns (early game only)
     int deaths{0};
     float adrenaline{0}, invulnerable{0}, hurt{0}, muzzle{0}, stompLock{0}, spikeLock{0}, contactLock{0}, lavaLock{0};
@@ -116,6 +125,7 @@ struct Event {
     uint16_t id{0};
     Vector2 pos{}, vel{};
     float value{0};
+    uint16_t extra{0};  // ShotSpawn: bounces, homing and size for the viewers
 };
 
 enum class BotSkill : uint8_t { Easy, Medium, Hard };
@@ -137,6 +147,9 @@ public:
     void Start(const Arena& arena, const MatchConfig& config, const std::vector<PlayerEntry>& humans, bool replica = false);
     void Step(const std::array<FighterInput, kMaxFighters>& inputs, float dt);
     void StepReplica(float dt);
+    void SpawnReplicaShot(const Event& event);
+    void EndReplicaShot(uint16_t id);
+    int MagOf(int slot) const { return MagSize(fighters[slot], fighters[slot].WeaponId()); }
 
     // A disconnected person leaves the match; their loot stays.
     void Retire(int slot);
@@ -173,6 +186,7 @@ public:
 
 private:
     friend class BotBrain;
+    uint32_t AcceptRemoteBody(Fighter& f, const FighterInput& in, float dt);
     void StepFighter(int slot, const FighterInput& in, float dt);
     void StepShots(float dt);
     bool MoveShot(Shot& shot, float dt);  // false when it ends on terrain

@@ -97,7 +97,7 @@ Arena NeonCity() {
     b.Plat(12, floor - 36, 10); b.Plat(18, floor - 40, 12); b.Plat(118, floor - 40, 12); b.Plat(126, floor - 44, 12);
     b.Plat(168, floor - 32, 14); b.Plat(160, floor - 36, 10); b.Plat(172, floor - 40, 10);
     b.Pad(68, floor - 25); b.Pad(176, floor - 29); b.Pad(16, floor - 33);
-    return Finish(b, "Ciudad Neón", "Torres huecas unidas por pasarelas", Theme::Neon, 30);
+    return Finish(b, "Ciudad Neón", "Torres unidas por pasarelas", Theme::Neon, 30);
 }
 
 Arena JungleTemple() {
@@ -127,7 +127,7 @@ Arena JungleTemple() {
     b.Pad(20, floor - 1); b.Pad(38, floor - 1); b.Pad(58, floor - 1);
     b.Mirror();
     b.Fill(84, floor - 45, 12, 1, '='); b.Pad(90, floor - 1);
-    return Finish(b, "Templo de la Selva", "Una pirámide entre árboles gigantes", Theme::Jungle, 20);
+    return Finish(b, "Templo de la Selva", "Pirámide entre árboles gigantes", Theme::Jungle, 20);
 }
 
 Arena VolcanoForge() {
@@ -187,7 +187,7 @@ Arena FrozenPeaks() {
     b.Pad(68, floor - 1); b.Pad(8, floor - 1); b.Pad(64, floor - 1); b.Pad(62, floor - 61);
     b.Mirror();
     b.Fill(74, floor - 88, 8, 2);
-    return Finish(b, "Cumbres Heladas", "La más alta: dos montañas y un abismo", Theme::Ice, 70);
+    return Finish(b, "Cumbres Heladas", "Dos montañas y un abismo", Theme::Ice, 70);
 }
 
 Arena OrbitalStation() {
@@ -213,7 +213,7 @@ Arena OrbitalStation() {
     b.Mirror();
     for (int y = floor - 4, i = 0; y > floor - 60; y -= 4, ++i) b.Plat(i % 2 ? 98 : 104, y, 7);
     b.Pad(103, floor - 1);
-    return Finish(b, "Estación Orbital", "Módulos y pasillos en tres cubiertas", Theme::Orbital, 20);
+    return Finish(b, "Estación Orbital", "Pasillos en tres cubiertas", Theme::Orbital, 20);
 }
 
 }  // namespace

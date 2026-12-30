@@ -14,34 +14,18 @@
 #endif
 #include "core/Settings.h"
 #include "core/UpdateService.h"
-#include "net/NetCommon.h"
+#include "app/Coliseum.h"
 #include <array>
 #include <string>
 #include <vector>
 #include <memory>
 
-namespace ac::net {
-    class NetHost;
-    class NetClient;
-}
-
 namespace ac::app {
 
-enum class Scene { MenuMain, MenuName, MenuPlay, MenuMap, MenuDifficulty, MenuMultiplayer, Lobby, Editor, Cosmetics, Playing, GameOver };
+enum class Scene { Home, MenuMap, MenuDifficulty, Editor, Cosmetics, Playing, GameOver };
 enum class EditorTool { Block, Erase, PlayerSpawn, BotSpawn, Pan, Stair, Platform, Moving };
 enum class EditorTab { Build, Entities, System };
 enum class GameMode { Arena, Endless };
-
-// Preset player colors (body + accent pairs)
-static constexpr Color kPlayerColors[8] = {
-    {60,210,130,255},{210,80,90,255},{100,160,255,255},{255,215,50,255},
-    {200,100,255,255},{255,150,50,255},{50,220,210,255},{255,100,180,255}
-};
-static constexpr Color kPlayerAccents[8] = {
-    {20,40,30,255},{40,20,20,255},{20,30,60,255},{60,50,10,255},
-    {40,20,60,255},{60,40,10,255},{10,60,60,255},{60,20,40,255}
-};
-static constexpr int kNumPlayerColors = 8;
 
 class GameApp {
 public:
@@ -62,24 +46,16 @@ private:
     void ResetRun();
     void InitAmmo();
     void PlayMenuBlip();
-    void PasteToString(std::string& s, size_t maxLen, bool ipv4EndpointOnly = false);
-    static bool ParseJoinEndpoint(const std::string& endpoint, std::string& host, uint16_t& port);
-    void LeaveOnlineSession();
-    void UpdateHostRemotePlayers(float dt);
-    void SendClientInput(float wish, Vector2 aimPoint, bool wantsToShoot);
-    void BroadcastHostSnapshot(float dt);
-    void ApplyClientSnapshot(float dt);
-    void UpdateOnlineRespawns(float dt);
-    void RespawnOnlinePlayer(int slot);
+    void OpenClassic(Coliseum::Action action);
+    void DrawActor(const ac::ent::Actor& actor, int character, int color, bool left, Color tint);
 
     void UpdateOptions(float dt, const ac::ui::UIContext& ui);
     void RenderOptions();
     void ApplySettings();
     ac::UpdateService updater_;
-    void DrawUpdateCloud();
     ac::Settings settings_;
+    std::unique_ptr<Coliseum> coliseum_;
     bool optionsOpen_{false};
-    ac::ui::Button btnOptions_{{84,128,152,18},"Opciones"};
     ac::ui::Button optMinus_[3]{{{190,48,30,22},"-"},{{190,78,30,22},"-"},{{190,108,30,22},"-"}};
     ac::ui::Button optPlus_[3]{{{234,48,30,22},"+"},{{234,78,30,22},"+"},{{234,108,30,22},"+"}};
     ac::ui::Button optClose_{{44,146,106,22},"Volver"}, optExit_{{170,146,106,22},"Menu principal"};
@@ -87,7 +63,6 @@ private:
     ac::render::Cosmetics cosmetics_;
 #ifdef ARENA_ADMIN
     CosmeticEditor cosmeticEditor_;
-    ac::ui::Button btnAdmin_{{240,128,76,18},"Admin"};
 #endif
 
     // Core
@@ -97,13 +72,12 @@ private:
     float menuTime_{0};
 
     // Game state
-    Scene scene_{Scene::MenuMain};
-    Scene renderedScene_{Scene::MenuMain};
+    Scene scene_{Scene::Home};
+    Scene renderedScene_{Scene::Home};
     float sceneTransitionT_{0.0f};
     float sceneTransitionDuration_{0.22f};
     int sceneTransitionDirection_{0};
     bool hasRenderedFrame_{false};
-    bool quitRequested_{false};
     GameMode gameMode_{GameMode::Arena};
     std::vector<ac::world::Map> maps_;
     int selectedMap_{0};
@@ -121,10 +95,6 @@ private:
     std::vector<ac::ent::Grenade> grenades_;
     std::vector<ac::ent::Explosion> explosions_;
     std::vector<ac::ent::Pickup> pickups_;
-
-    // Player texture (regenerated per color)
-    Texture2D playerTex_{};
-    std::array<Texture2D, kNumPlayerColors> playerPaletteTex_{};
 
     // Camera
     Camera2D cam_{};
@@ -163,57 +133,9 @@ private:
     bool playerDropDown_{false};
     float dropDownTimer_{0};
 
-    // Player identity (name + color)
-    std::string playerName_{"Jugador"};
-    int playerColorIdx_{0};
-    bool typingName_{false};
-
-    // Chat
-    bool chatOpen_{false};
-    std::string chatInput_;
-    std::vector<ac::net::ChatEntry> chatMessages_;
-
     // Menu
     std::array<Vector2,64> menuStars_{};
     std::array<float,64> menuStarSpd_{};
-    ac::ui::Button btnPlay_{{84,65,152,18},"Play"};
-    ac::ui::Button btnMultiplayer_{{84,86,152,18},"Multijugador"};
-    ac::ui::Button btnEndless_{{84,112,152,22},"Modo Endless"};
-    ac::ui::Button btnEditor_{{84,107,152,18},"Editor de mapas"};
-    ac::ui::Button btnQuit_{{84,149,152,18},"Salir"};
-    ac::ui::Button btnHost_{{84,80,152,22},"Hostear Partida"};
-    ac::ui::Button btnJoin_{{84,110,152,22},"Unirse a Partida"};
-    ac::ui::Button btnLobbyStart_{{84,140,152,22},"Iniciar Partida"};
-    // Empty by default so a client on another PC cannot accidentally connect
-    // to its own loopback address (127.0.0.1).
-    // Numeric IPv4, optionally followed by :port.
-    std::string joinIP_;
-    bool typingIP_{false};
-
-    // Networking
-    std::unique_ptr<ac::net::NetHost> netHost_;
-    std::unique_ptr<ac::net::NetClient> netClient_;
-    bool isHosting_{false};
-    bool isClient_{false};
-    bool joinInfoSent_{false};
-    std::string lobbyStatus_;
-    std::array<ac::ent::Actor, ac::net::MAX_PLAYERS> networkPlayers_{};
-    std::array<Vector2, ac::net::MAX_PLAYERS> networkAim_{};
-    std::array<uint8_t, ac::net::MAX_PLAYERS> networkWeapons_{};
-    std::array<bool, ac::net::MAX_PLAYERS> networkPlayerActive_{};
-    std::array<bool, ac::net::MAX_PLAYERS> networkShieldActive_{};
-    std::array<float, ac::net::MAX_PLAYERS> networkShootCd_{};
-    std::array<float, ac::net::MAX_PLAYERS> networkShieldHp_{};
-    std::array<float, ac::net::MAX_PLAYERS> networkShieldCd_{}, networkShieldQuiet_{}, networkInputAge_{};
-    std::array<float, ac::net::MAX_PLAYERS> networkRespawnTimer_{};
-    std::array<uint32_t, ac::net::MAX_PLAYERS> networkLastSequence_{};
-    float netSnapshotAccumulator_{0.0f};
-    uint32_t netServerTick_{0};
-    uint32_t netInputSequence_{0};
-    uint32_t netLastAppliedTick_{0};
-    bool onlineGameOver_{false};
-    bool onlineVictory_{false};
-    ac::ui::Button btnContinue_{{84,144,152,20},"Continuar"};
     ac::ui::Button btnBack_{{8,154,68,18},"Atras"};
     ac::ui::Button btnNext_{{244,154,68,18},"Siguiente"};
     float mapGridScroll_{0};

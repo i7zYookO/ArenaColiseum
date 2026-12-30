@@ -8,6 +8,7 @@
 #include <functional>
 #include <iostream>
 #include <thread>
+#include <vector>
 
 namespace {
 
@@ -58,7 +59,7 @@ void RunHost(SharedState& shared) {
     }
     shared.ready.store(true);
 
-    bool gameStartSent = false;
+    bool gameStartSent = false, eventsSent = false;
     auto lastSnapshot = std::chrono::steady_clock::time_point{};
     const auto hardDeadline = std::chrono::steady_clock::now() + 10s;
     while (!shared.stop.load() && std::chrono::steady_clock::now() < hardDeadline) {
@@ -68,17 +69,15 @@ void RunHost(SharedState& shared) {
             players[0].colorIdx == 5) {
             shared.joinSeen.store(true);
             if (!gameStartSent) {
-                host.BroadcastGameStart(2, 1);
+                ac::net::NetGameStart start{}; start.arena = 2; start.skill = 1; start.fighters = 9; start.seed = 123456789;
+                host.BroadcastGameStart(start);
                 gameStartSent = true;
             }
 
             const auto& input = players[0].lastInput;
-            if (AlmostEqual(input.wishX, 0.625f) && input.jump && input.shoot &&
-                !input.shield && input.dash && AlmostEqual(input.aimX, 123.5f) &&
-                AlmostEqual(input.aimY, -44.25f) && input.weaponSlot == 2 &&
-                input.sequence == 42 && AlmostEqual(input.posX, 88.0f) &&
-                AlmostEqual(input.posY, 52.0f) && AlmostEqual(input.velX, 16.0f) &&
-                AlmostEqual(input.velY, -9.0f)) {
+            if (input.move == -63 && input.flags == (ac::net::IN_JUMP | ac::net::IN_FIRE | ac::net::IN_DASH) &&
+                AlmostEqual(input.aimX, 123.5f) && AlmostEqual(input.aimY, -44.25f) && input.swap == 2 && input.sequence == 42 &&
+                AlmostEqual(input.posX, 88.0f) && AlmostEqual(input.posY, 52.0f) && AlmostEqual(input.velX, 16.0f) && AlmostEqual(input.velY, -9.0f)) {
                 shared.inputSeen.store(true);
             }
         }
@@ -88,32 +87,11 @@ void RunHost(SharedState& shared) {
         // the smoke test depend on one UDP datagram.
         const auto now = std::chrono::steady_clock::now();
         if (shared.inputSeen.load() && now - lastSnapshot >= 10ms) {
-            ac::net::NetWorldSnapshot snapshot{};
-            snapshot.playerCount = 2;
-            snapshot.activePlayerMask = 0b0011;
-            snapshot.players[0].posX = 321.25f;
-            snapshot.players[0].posY = 45.5f;
-            snapshot.players[0].velX = -12.0f;
-            snapshot.players[0].velY = 8.0f;
-            snapshot.players[0].hp = 73;
-            snapshot.players[0].alive = true;
-            snapshot.players[0].shieldActive = true;
-            snapshot.players[0].shieldHp = 37; snapshot.players[0].shieldCooldown = 0;
-            snapshot.players[1].shieldHp = 0; snapshot.players[1].shieldCooldown = 21.5f;
-            snapshot.players[0].weaponSlot = 3;
-            snapshot.players[1].posX = 99.0f;
-            snapshot.players[1].hp = 61;
-            snapshot.players[1].alive = true;
-            snapshot.botCount = 1;
-            snapshot.bots[0].posX = 222.0f;
-            snapshot.bots[0].hp = 45;
-            snapshot.bots[0].alive = true;
-            snapshot.projectileCount = 1;
-            snapshot.projectiles[0].posX = 77.0f;
-            snapshot.projectiles[0].velY = -30.0f;
-            snapshot.projectiles[0].life = 1.25f;
-            snapshot.projectiles[0].fromPlayer = true;
-            host.BroadcastWorldSnapshot(snapshot);
+            // The network layer carries the state as opaque bytes after the type.
+            std::vector<uint8_t> state(700);
+            for (size_t i = 1; i < state.size(); ++i) state[i] = static_cast<uint8_t>(i * 7);
+            state[0] = static_cast<uint8_t>(ac::net::PacketType::Snapshot); host.SendTo(1, state, false);
+            if (!eventsSent) { eventsSent = true; for (uint8_t k = 0; k < 5; ++k) host.SendTo(1, {static_cast<uint8_t>(ac::net::PacketType::Events), k}, true); }
             lastSnapshot = now;
         }
         std::this_thread::sleep_for(1ms);
@@ -212,11 +190,11 @@ int main() {
         }
         std::cout << "[3/5] JoinInfo y LobbyUpdate verificados\n";
 
+        ac::net::NetGameStart start{}; bool started = false;
         if (!WaitUntil(3s, [&] {
-                return client.HasGameStarted() &&
-                       client.GetState() == ac::net::ClientState::Playing &&
-                       client.GetGameStartInfo().mapIndex == 2 &&
-                       client.GetGameStartInfo().difficulty == 1;
+                started = started || client.TakeGameStart(start);
+                return started && client.GetState() == ac::net::ClientState::Playing &&
+                       start.arena == 2 && start.skill == 1 && start.fighters == 9 && start.seed == 123456789;
             }, [&] { client.Poll(); })) {
             failure = "GameStart no llego al cliente";
             exitCode = 1;
@@ -225,51 +203,34 @@ int main() {
         std::cout << "[4/5] GameStart verificado\n";
 
         ac::net::NetPlayerInput input{};
-        input.wishX = 0.625f;
-        input.jump = true;
-        input.shoot = true;
-        input.shield = false;
-        input.dash = true;
+        input.move = -63;
+        input.flags = ac::net::IN_JUMP | ac::net::IN_FIRE | ac::net::IN_DASH;
         input.aimX = 123.5f;
         input.aimY = -44.25f;
-        input.weaponSlot = 2;
+        input.swap = 2;
         input.sequence = 42;
         input.posX = 88.0f;
         input.posY = 52.0f;
         input.velX = 16.0f;
         input.velY = -9.0f;
 
+        std::vector<uint8_t> state, event; uint8_t nextEvent = 0;
         const bool snapshotOk = WaitUntil(3s, [&] {
-            if (!shared.inputSeen.load() || !client.HasSnapshot()) return false;
-            const auto& snapshot = client.GetLastSnapshot();
-            return snapshot.playerCount == 2 &&
-                   snapshot.activePlayerMask == 0b0011 &&
-                   AlmostEqual(snapshot.players[0].posX, 321.25f) &&
-                   AlmostEqual(snapshot.players[0].posY, 45.5f) &&
-                   snapshot.players[0].hp == 73 && snapshot.players[0].alive &&
-                   snapshot.players[0].shieldActive &&
-                   AlmostEqual(snapshot.players[0].shieldHp,37) && AlmostEqual(snapshot.players[1].shieldCooldown,21.5f) &&
-                   snapshot.players[0].weaponSlot == 3 &&
-                   AlmostEqual(snapshot.players[1].posX, 99.0f) &&
-                   snapshot.players[1].hp == 61 &&
-                   snapshot.botCount == 1 &&
-                   AlmostEqual(snapshot.bots[0].posX, 222.0f) &&
-                   snapshot.bots[0].hp == 45 && snapshot.bots[0].alive &&
-                   snapshot.projectileCount == 1 &&
-                   AlmostEqual(snapshot.projectiles[0].posX, 77.0f) &&
-                   AlmostEqual(snapshot.projectiles[0].velY, -30.0f) &&
-                   AlmostEqual(snapshot.projectiles[0].life, 1.25f) &&
-                   snapshot.projectiles[0].fromPlayer;
+            while (client.TakeEvents(event)) if (event.size() == 2 && event[1] == nextEvent) ++nextEvent;
+            client.TakeSnapshot(state);
+            bool intact = state.size() == 700;
+            for (size_t i = 1; intact && i < state.size(); ++i) intact = state[i] == static_cast<uint8_t>(i * 7);
+            return shared.inputSeen.load() && intact && nextEvent == 5;
         }, [&] {
             client.SendInput(input);
             client.Poll();
         });
         if (!snapshotOk) {
-            failure = "PlayerInput/WorldSnapshot no completaron";
+            failure = "PlayerInput, estado y eventos no completaron";
             exitCode = 1;
             break;
         }
-        std::cout << "[5/5] PlayerInput y WorldSnapshot verificados\n";
+        std::cout << "[5/5] PlayerInput, estado y eventos en orden verificados\n";
     } while (false);
 
     client.Disconnect();
