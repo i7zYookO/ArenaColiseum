@@ -231,7 +231,7 @@ void Coliseum::ChatBox(Rectangle r, bool always) {
     const auto& log = session_.chat;
     if (!always && !chatting_ && chatT_ <= 0) return;
     const int rows = static_cast<int>((r.height - 26) / 13), first = std::max(0, static_cast<int>(log.size()) - rows);
-    if (always) Panel(r, Alpha(ink::Panel, .92f)); else DrawRectangleRec({r.x, r.y, r.width, r.height - 22}, Alpha(ink::Night, .55f));
+    if (always) Panel(r, Alpha(ink::Panel, .92f)); else if (!log.empty()) DrawRectangleRec({r.x, r.y, r.width, 8 + 13.0f * (log.size() - first)}, Alpha(ink::Night, .55f));
     BeginScissorMode(static_cast<int>(r.x) + 3, static_cast<int>(r.y) + 3, static_cast<int>(r.width) - 6, static_cast<int>(r.height) - 6);
     for (int i = first; i < static_cast<int>(log.size()); ++i) {
         const std::string who = log[i].sender + ":"; const float y = r.y + 6 + (i - first) * 13.0f;
