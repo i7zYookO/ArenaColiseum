@@ -80,6 +80,10 @@ add_executable(ArenaColiseum
   src/royale/Arenas.cpp
   src/royale/Match.cpp
   src/royale/Bots.cpp
+  src/royale/Art.cpp
+  src/royale/Sfx.cpp
+  src/royale/Ui.cpp
+  src/royale/View.cpp
   src/net/NetRuntime.cpp
   src/net/NetHost.cpp
   src/net/NetClient.cpp
@@ -196,6 +200,16 @@ if (BUILD_TESTING)
     target_link_libraries(ArenaRoyaleTest PRIVATE winmm)
   endif()
   add_test(NAME royale COMMAND ArenaRoyaleTest)
+  # Manual: renders bot matches to reports/screenshots for a visual check.
+  add_executable(ArenaRoyalePreview tests/RoyalePreview.cpp src/royale/Content.cpp src/royale/Arenas.cpp
+    src/royale/Match.cpp src/royale/Bots.cpp src/royale/Art.cpp src/royale/Sfx.cpp src/royale/Ui.cpp src/royale/View.cpp
+    src/world/Map.cpp src/world/Collision.cpp src/render/Assets.cpp)
+  target_include_directories(ArenaRoyalePreview PRIVATE "${CMAKE_BINARY_DIR}/generated" src)
+  target_link_libraries(ArenaRoyalePreview PRIVATE raylib)
+  if(WIN32)
+    target_compile_definitions(ArenaRoyalePreview PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN NOGDI NOUSER)
+    target_link_libraries(ArenaRoyalePreview PRIVATE winmm)
+  endif()
 endif()
 
 if (BUILD_TESTING AND NOT ARENA_ADMIN)
