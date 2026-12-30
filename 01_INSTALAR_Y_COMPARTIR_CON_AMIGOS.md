@@ -1,6 +1,6 @@
 # Instalar y compartir Arena Coliseum
 
-La guia vigente esta en [Distribucion y diagnostico](reports/06_distribucion_y_diagnostico.md).
+Para jugar con amigos: [JUGAR_CON_AMIGOS.md](JUGAR_CON_AMIGOS.md). La guia tecnica vigente esta en [Distribucion y diagnostico](reports/06_distribucion_y_diagnostico.md).
 
 ## Jugadores
 

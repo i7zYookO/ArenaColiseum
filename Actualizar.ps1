@@ -45,6 +45,6 @@ try {
 }
 if ($Launch -and !$CheckOnly) {
     $exe=Join-Path $Root 'ArenaColiseum.exe'
-    if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -WorkingDirectory $Root -WindowStyle Hidden }
+    if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -WorkingDirectory $Root }
 }
 exit $exitCode

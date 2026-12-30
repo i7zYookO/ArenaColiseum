@@ -1,6 +1,6 @@
 ﻿# Arena Coliseum
 
-Battle royale 2D en C++17, raylib y ENet: 50 armas, 48 mejoras, 18 combos, 6 arenas, bots y hasta 4 personas en línea. Incluye los modos clásicos y el editor. Diseño: [docs/coliseo-diseno.md](docs/coliseo-diseno.md). La versión del código está en `version.txt`; la versión distribuida está en GitHub Releases.
+Battle royale 2D en C++17, raylib y ENet: 50 armas, 48 mejoras, 18 combos, 10 arenas, 16 personajes, editor de arenas, bots y hasta 4 personas en línea con un código de sala. Para jugar con amigos: [JUGAR_CON_AMIGOS.md](JUGAR_CON_AMIGOS.md). Diseño: [docs/coliseo-diseno.md](docs/coliseo-diseno.md). La versión del código está en `version.txt`; la versión distribuida está en GitHub Releases.
 
 - [Estado inicial](reports/01_estado_inicial.md)
 - [Cambios y pruebas de 1.2.0](reports/02_estado_nueva_version.md)
