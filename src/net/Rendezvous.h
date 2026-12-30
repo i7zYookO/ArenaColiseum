@@ -51,6 +51,8 @@ public:
     // The router gives a different port to every destination: harder to cross.
     bool StrictRouter() const { return mapped_[0].port && mapped_[1].port && mapped_[0].port != mapped_[1].port; }
     bool HeardFromPeer() const { return heard_; }
+    // The mailbox gave us the addresses of the other PC.
+    bool PeerKnown() const { return known_; }
 
 private:
     using Clock = std::chrono::steady_clock;
@@ -64,7 +66,7 @@ private:
     void Publish();
 
     ENetHost* host_{nullptr};
-    bool hosting_{false}, heard_{false}, found_{false}, quiet_{false};
+    bool hosting_{false}, heard_{false}, known_{false}, found_{false}, quiet_{false};
     ENetAddress foundAddress_{};
     std::vector<ENetAddress> local_;
     std::array<ENetAddress, 2> mapped_{}, stun_{};

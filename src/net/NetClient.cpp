@@ -138,8 +138,9 @@ bool NetClient::BeginRoom(const std::string& code, const RendezvousServices& ser
 std::string NetClient::RoomProblem() const {
     if (room_.MailboxFailed()) return "No se pudo buscar la sala: revisa tu internet";
     if (room_.HeardFromPeer()) return "La sala existe, pero la conexión se cortó. Intenta de nuevo";
+    if (room_.PeerKnown()) return "La sala existe, pero las dos redes no dejan pasar la conexión. Prueben que otro sea el anfitrión";
     if (!room_.PublicKnown()) return "Tu red bloquea el juego (UDP). Prueba otra red o Tailscale";
-    return "No se encontró la sala: revisa el código o usen Tailscale (mira la guia)";
+    return "Ese código no existe o la sala ya se cerró. Pide uno nuevo";
 }
 
 bool NetClient::StartHandshake(uint32_t host) {

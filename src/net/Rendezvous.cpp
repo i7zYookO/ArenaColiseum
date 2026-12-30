@@ -130,7 +130,8 @@ struct Rendezvous::Shared {
         std::string line; char buffer[2048]; DWORD count = 0;
         if (WinHttpSendRequest(request, WINHTTP_NO_ADDITIONAL_HEADERS, 0, nullptr, 0, 0, 0) && WinHttpReceiveResponse(request, nullptr) && Status(request) == 200) {
             failed = false;
-            while (!stop && WinHttpReadData(request, buffer, sizeof(buffer), &count) && count)
+            // Ask how much has arrived first: a plain read waits for a full buffer.
+            while (!stop && WinHttpQueryDataAvailable(request, &count) && count && WinHttpReadData(request, buffer, std::min<DWORD>(count, sizeof(buffer)), &count) && count)
                 for (DWORD i = 0; i < count; ++i) { if (buffer[i] == '\n') { Take(line); line.clear(); } else if (buffer[i] != '\r' && line.size() < 2048) line += buffer[i]; }
         } else if (!stop) failed = true;
         std::lock_guard<std::mutex> hold(lock);
@@ -186,7 +187,7 @@ bool Rendezvous::ParseCode(const std::string& text, std::string& code) {
 
 void Rendezvous::Begin(ENetHost* host, const std::string& code, bool hosting, const std::vector<ENetAddress>& local, const RendezvousServices& services) {
     End();
-    host_ = host; hosting_ = hosting; local_ = local; heard_ = found_ = quiet_ = dirty_ = false; foundAddress_ = {}; published_ = 0;
+    host_ = host; hosting_ = hosting; local_ = local; heard_ = known_ = found_ = quiet_ = dirty_ = false; foundAddress_ = {}; published_ = 0;
     mapped_ = {}; stun_ = {}; targets_.clear();
     begun_ = nextStun_ = nextPunch_ = Clock::now(); nextPublish_ = begun_ + 1500ms;  // give STUN a moment first
     shared_ = std::make_shared<Shared>();
@@ -357,6 +358,7 @@ void Rendezvous::Poll() {
     if (!hosting_ && inbox.size() > 1) inbox.erase(inbox.begin(), inbox.end() - 1);
     for (const auto& text : inbox) {
         if (text.size() < 2 || text[0] != (hosting_ ? 'G' : 'H') || text.size() != 2 + text[1] * size_t{6} || text[1] > 6) continue;
+        known_ = true;
         for (size_t i = 0; i < text[1]; ++i) { ENetAddress a{}; std::memcpy(&a.host, &text[2 + i * 6], 4); a.port = static_cast<uint16_t>(text[6 + i * 6] << 8 | text[7 + i * 6]); Aim(a); }
     }
     if (now >= nextPunch_) {

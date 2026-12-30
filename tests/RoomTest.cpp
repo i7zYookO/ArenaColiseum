@@ -62,6 +62,10 @@ void Meet(const RendezvousServices& services, const std::string& label) {
     host.OpenRoom(services); const auto t = Clock::now();
     Check(Until(15s, &host, nullptr, [&] { return host.Room().Announced(); }), label + ": sala publicada con codigo " + host.RoomCode());
     std::cout << "       en " << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t).count() << " ms, direccion publica " << (host.Room().PublicKnown() ? "conocida" : "NO") << ", router " << (host.Room().StrictRouter() ? "estricto" : "normal") << std::endl;
+    // The host must react to the notice itself, not to packets of the guest: at
+    // home its firewall drops them until it has sent something first.
+    { ENetAddress any{}; any.host = ENET_HOST_ANY; ENetHost* mute = enet_host_create(&any, 1, 1, 0, 0); Rendezvous note; note.Begin(mute, host.RoomCode(), false, {}, services);
+      Check(Until(6s, &host, nullptr, [&] { note.Poll(); return host.Room().PeerKnown(); }), label + ": el anfitrion lee el aviso del invitado"); note.End(); enet_host_destroy(mute); }
     std::string code; std::string typed = host.RoomCode(); for (char& c : typed) c = static_cast<char>(std::tolower(c)); Rendezvous::ParseCode(typed, code);
     const auto j = Clock::now(); NetClient client; Check(client.BeginRoom(code, services), "empezar a entrar"); Check(Clock::now() - j < 100ms, "no congela la ventana");
     Check(Until(25s, &host, &client, [&] { return client.HasLobbyInfo(); }), label + ": entra con el codigo " + client.GetLastError());

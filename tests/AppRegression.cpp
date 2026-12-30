@@ -31,7 +31,7 @@ struct AppRegression {
 
         std::string host; uint16_t port = 0;
         struct Case { const char* text; bool ok; const char* host; int port; };
-        for (const Case& t : {Case{"192.168.1.25", true, "192.168.1.25", 7777}, Case{"100.102.73.29:7777", true, "100.102.73.29", 7777}, Case{"147.185.221.20:42001", true, "147.185.221.20", 42001}, Case{"sala.ejemplo-1.net:12345", true, "sala.ejemplo-1.net", 12345},
+        for (const Case& t : {Case{"192.168.1.25", true, "192.168.1.25", 7777}, Case{"100.101.102.103:7777", true, "100.101.102.103", 7777}, Case{"147.185.221.20:42001", true, "147.185.221.20", 42001}, Case{"sala.ejemplo-1.net:12345", true, "sala.ejemplo-1.net", 12345},
                  Case{"255.255.255.255:65535", true, "255.255.255.255", 65535}, Case{"192.168.1.25:0", false, "", 0}, Case{"192.168.1.25:65536", false, "", 0}, Case{"192.168.1.25:abc", false, "", 0}, Case{"192.168.1.25:", false, "", 0},
                  Case{":7777", false, "", 0}, Case{"192.168.1", false, "", 0}, Case{"192.168.1.256", false, "", 0}, Case{"192.168..5", false, "", 0}, Case{"", false, "", 0}, Case{"dos palabras", false, "", 0}, Case{"1.2.3.4:5:6", false, "", 0}}) {
             Require(ParseEndpoint(t.text, host, port) == t.ok, std::string("direccion: ") + t.text);
