@@ -10,6 +10,9 @@ option(ARENA_ADMIN "Include local cosmetic authoring tools" OFF)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(MSVC)
+  add_compile_options(/utf-8)
+endif()
 
 # Link the MSVC runtime statically so the .exe runs on any PC without
 # needing to install the Visual C++ Redistributable separately.
@@ -73,6 +76,10 @@ add_executable(ArenaColiseum
   src/entities/Entities.cpp
   src/render/Assets.cpp
   src/ui/Widgets.cpp
+  src/royale/Content.cpp
+  src/royale/Arenas.cpp
+  src/royale/Match.cpp
+  src/royale/Bots.cpp
   src/net/NetRuntime.cpp
   src/net/NetHost.cpp
   src/net/NetClient.cpp
@@ -140,6 +147,15 @@ if (BUILD_TESTING)
   endif()
   add_test(NAME net_tunnel COMMAND ArenaNetTunnelTest)
   set_tests_properties(net_tunnel PROPERTIES TIMEOUT 15)
+  # Manual two-PC check over a real network; see the usage at the top of the file.
+  add_executable(ArenaNetRemoteCheck tests/NetRemoteCheck.cpp
+    src/net/NetRuntime.cpp src/net/NetHost.cpp src/net/NetClient.cpp)
+  target_include_directories(ArenaNetRemoteCheck PRIVATE src ${enet_SOURCE_DIR}/include)
+  target_link_libraries(ArenaNetRemoteCheck PRIVATE enet Threads::Threads)
+  if(WIN32)
+    target_compile_definitions(ArenaNetRemoteCheck PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(ArenaNetRemoteCheck PRIVATE ws2_32 winmm)
+  endif()
 
   # Small hidden-window renderer used to visually inspect weapon silhouettes
   # without navigating through a full match.
@@ -171,6 +187,15 @@ if (BUILD_TESTING)
     add_test(NAME updater_regression COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_SOURCE_DIR}/tests/UpdaterRegression.ps1")
   endif()
   add_test(NAME gameplay_regression COMMAND ArenaGameplayRegression)
+  add_executable(ArenaRoyaleTest tests/RoyaleTest.cpp src/royale/Content.cpp src/royale/Arenas.cpp
+    src/royale/Match.cpp src/royale/Bots.cpp src/world/Map.cpp src/world/Collision.cpp src/render/Assets.cpp)
+  target_include_directories(ArenaRoyaleTest PRIVATE "${CMAKE_BINARY_DIR}/generated" src)
+  target_link_libraries(ArenaRoyaleTest PRIVATE raylib)
+  if(WIN32)
+    target_compile_definitions(ArenaRoyaleTest PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN NOGDI NOUSER)
+    target_link_libraries(ArenaRoyaleTest PRIVATE winmm)
+  endif()
+  add_test(NAME royale COMMAND ArenaRoyaleTest)
 endif()
 
 if (BUILD_TESTING AND NOT ARENA_ADMIN)

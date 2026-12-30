@@ -136,6 +136,30 @@ std::string FindBestLocalIPv4() {
     return best.empty() ? "127.0.0.1" : best;
 }
 
+// Tailscale gives every device an address in 100.64.0.0/10. Friends outside
+// this LAN need that address, not the one on the default route.
+std::string FindTailscaleIPv4() {
+    char hostname[256]{};
+    if (gethostname(hostname, sizeof(hostname)) != 0) return {};
+
+    addrinfo hints{};
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_DGRAM;
+    addrinfo* info = nullptr;
+    if (getaddrinfo(hostname, nullptr, &hints, &info) != 0) return {};
+
+    std::string result;
+    for (addrinfo* current = info; current && result.empty(); current = current->ai_next) {
+        if (current->ai_family != AF_INET || !current->ai_addr) continue;
+        const auto* address = reinterpret_cast<const sockaddr_in*>(current->ai_addr);
+        if ((ntohl(address->sin_addr.s_addr) & 0xFFC00000u) != 0x64400000u) continue;
+        char ip[INET_ADDRSTRLEN]{};
+        if (inet_ntop(AF_INET, &address->sin_addr, ip, sizeof(ip))) result = ip;
+    }
+    freeaddrinfo(info);
+    return result;
+}
+
 }  // namespace
 
 NetHost::~NetHost() {
@@ -171,6 +195,7 @@ bool NetHost::Start(uint16_t port) {
     port_ = host_->address.port;
     if (port_ == 0) port_ = port;
     localIP_ = FindBestLocalIPv4();
+    tailscaleIP_ = FindTailscaleIPv4();
     players_.clear();
     pendingChats_.clear();
     return true;
@@ -224,6 +249,11 @@ void NetHost::Poll() {
             player.name = "Jugador " + std::to_string(player.slot + 1);
             event.peer->data = reinterpret_cast<void*>(static_cast<intptr_t>(player.slot));
             players_.push_back(player);
+            // ENet drops unreliable packets on purpose when latency varies. That
+            // discards snapshots and inputs on Wi-Fi or Internet links whose
+            // bandwidth is ample, so keep the throttle fully open on both ends.
+            enet_peer_throttle_configure(event.peer, ENET_PEER_PACKET_THROTTLE_INTERVAL,
+                                         ENET_PEER_PACKET_THROTTLE_SCALE, 0);
             BroadcastLobbyUpdate();
             break;
         }

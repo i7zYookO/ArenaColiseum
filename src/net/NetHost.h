@@ -38,6 +38,8 @@ public:
     const std::string& GetLastError() const { return lastError_; }
     std::string GetLocalIP() const;
     std::string GetLanIP() const;
+    // IPv4 of the Tailscale adapter (100.64.0.0/10); empty when not connected.
+    std::string GetTailscaleIP() const { return tailscaleIP_; }
 
     // Chat messages received from clients and ready for the host UI.
     std::vector<ChatEntry>& GetPendingChats() { return pendingChats_; }
@@ -56,6 +58,7 @@ private:
     uint8_t hostColorIdx_{0};
     uint16_t port_{0};
     std::string localIP_{"127.0.0.1"};
+    std::string tailscaleIP_;
     std::string lastError_;
     bool initialized_{false};
 };

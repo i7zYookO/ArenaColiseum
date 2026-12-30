@@ -66,7 +66,7 @@ if errorlevel 1 (
 if defined ARENA_REMOVE goto :remove_rule
 
 "%ARENA_NETSH%" advfirewall firewall delete rule name="%RULE_NAME%" dir=in program="%ARENA_EXE%" protocol=udp localport=7777 >nul 2>&1
-"%ARENA_NETSH%" advfirewall firewall add rule name="%RULE_NAME%" dir=in action=allow enable=yes profile=any program="%ARENA_EXE%" protocol=udp localport=7777 remoteip=localsubnet edge=no >nul
+"%ARENA_NETSH%" advfirewall firewall add rule name="%RULE_NAME%" dir=in action=allow enable=yes profile=any program="%ARENA_EXE%" protocol=udp localport=7777 remoteip=localsubnet,100.64.0.0/10 edge=no >nul
 if errorlevel 1 (
     echo.
     echo ERROR: Windows no pudo crear la regla de firewall.
@@ -81,7 +81,7 @@ echo ============================================================
 echo.
 echo Programa: "%ARENA_EXE%"
 echo Puerto:   UDP 7777 ^(entrada^)
-echo Origen:   solamente equipos de la subred local
+echo Origen:   tu subred local y tu red privada de Tailscale
 echo.
 echo IPv4 recomendadas de este equipo:
 "%ARENA_POWERSHELL%" -NoProfile -Command "Get-NetIPConfiguration | Where-Object { $_.IPv4Address -and $_.IPv4DefaultGateway } | ForEach-Object { '  '+$_.InterfaceAlias+': '+$_.IPv4Address.IPAddress }"

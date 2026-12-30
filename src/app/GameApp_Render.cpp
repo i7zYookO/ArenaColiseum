@@ -152,7 +152,14 @@ void GameApp::RenderMenu() {
             std::string ip = netHost_->GetLocalIP();
             bool isVirtualLan = (ip.size() > 3 && ip[0]=='2' && ip[1]=='5' && ip[2]=='.');
             std::string ipLabel = isVirtualLan ? "IP virtual: " : "IP local: ";
-            render::DrawTextShadow((ipLabel + ip).c_str(), 68, 124, 10, {135,210,255,255});
+            const std::string tailscaleIp = netHost_->GetTailscaleIP();
+            if (tailscaleIp.empty()) {
+                render::DrawTextShadow((ipLabel + ip).c_str(), 68, 124, 10, {135,210,255,255});
+            } else {
+                const std::string both = "Casa: " + ip + "  Tailscale: " + tailscaleIp;
+                const int width = static_cast<int>(MeasureTextEx(GetFontDefault(), both.c_str(), 10, 1).x);
+                render::DrawTextShadow(both.c_str(), (cfg::VIRTUAL_W - width) / 2, 124, 10, {135,210,255,255});
+            }
             // Start button and back
             btnLobbyStart_.rect = {84,138,152,20};
             ui::DrawButton(btnLobbyStart_, false);
