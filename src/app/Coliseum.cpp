@@ -4,6 +4,7 @@
 #include <charconv>
 #include <cmath>
 #include <cstring>
+#include <fstream>
 
 #ifndef ARENA_VERSION_STRING
 #define ARENA_VERSION_STRING "desarrollo"
@@ -142,6 +143,32 @@ void Coliseum::UpdateCloud() {
 #endif
     }
     Text("Versión " ARENA_VERSION_STRING, kUiW - 12, kUiH - 18, 10, ink::Dim, Align::Right);
+}
+
+// A new version installs itself: a short countdown that can be cancelled, once
+// per version, so a failed update never leaves the player in a loop.
+void Coliseum::AutoUpdate(float dt) {
+    if (updater_.state != UpdateService::State::Outdated) return;
+    const auto mark = UserDataDir() / "actualizacion.txt";
+    if (!updateAsked_) {
+        updateAsked_ = true;
+        std::string tried; { std::ifstream in(mark); std::getline(in, tried); }
+        if (tried != updater_.detail) updateT_ = 6;
+    }
+    if (updateT_ < 0) return;
+    ui_.enabled = true;
+    updateT_ -= dt;
+    DrawRectangle(0, 0, kUiW, kUiH, Alpha({10, 6, 22, 255}, .7f)); Panel({170, 112, 300, 132}, ink::Panel, ink::Gold);
+    Title("¡VERSIÓN NUEVA!", 320, 122, 20);
+    Text(TextFormat("Tienes la %s y ya salió la %s", ARENA_VERSION_STRING, updater_.detail.c_str()), 320, 152, 10, WHITE, Align::Center);
+    Text(TextFormat("El juego se actualiza y se abre solo en %d", static_cast<int>(std::ceil(std::max(0.0f, updateT_)))), 320, 168, 10, ink::Dim, Align::Center);
+    Bar({190, 186, 260, 5}, 1 - updateT_ / 6, ink::Gold);
+    const bool now = ui_.Button(5, {190, 206, 146, 24}, "Actualizar ahora", Look::Primary);
+    if (ui_.Button(6, {346, 206, 104, 24}, "Después") || IsKeyPressed(KEY_ESCAPE)) { updateT_ = -1; return; }
+    if (!now && updateT_ > 0) return;
+    updateT_ = -1;
+    { std::ofstream out(mark); out << updater_.detail; }
+    if (updater_.LaunchUpdater()) action_ = Action::Quit;
 }
 
 void Coliseum::HomePage() {
@@ -606,7 +633,7 @@ Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake) {
     EndLayer(false);
     BeginLayer(canvas_, true);
     switch (page_) {
-        case Page::Home: HomePage(); break;
+        case Page::Home: { const bool modal = updateT_ >= 0; if (modal) ui_.enabled = false; HomePage(); AutoUpdate(dt); break; }
         case Page::Setup: SetupPage(); break;
         case Page::Online: OnlinePage(); break;
         case Page::Lobby: LobbyPage(); break;

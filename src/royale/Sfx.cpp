@@ -71,6 +71,8 @@ Wave BuildAmbient(int theme) {
     return {static_cast<unsigned int>(n), kRate, 16, 1, data};
 }
 }  // namespace
+Wave Sfx::Render(Snd s) { return Build(kTones[static_cast<size_t>(s)], static_cast<uint32_t>(s) + 5); }
+Wave Sfx::RenderAmbient(int theme) { return BuildAmbient(theme); }
 void Sfx::Load() {
     if (!IsAudioDeviceReady()) return;
     for (size_t s = 0; s < voices_.size(); ++s) {
@@ -101,6 +103,7 @@ void Sfx::Ambient(int theme, float volume) {
 }
 void Sfx::Play(Snd sound, float volume, float pitch, float pan) {
     const size_t s = static_cast<size_t>(sound);
+    if (listener) listener(sound, volume, pitch, pan);
     if (!ready_ || volume * master < .01f) return;
     const double now = GetTime();
     if (now - last_[s] < .025) return;  // a shotgun or a crowd must not stack the same sound

@@ -22,35 +22,42 @@ OutputDir={#SourceBase}\installer_output
 OutputBaseFilename=ArenaColiseum_Setup
 Compression=lzma2
 SolidCompression=yes
-; Keep the game per-user like version 1.0. The network helper requests UAC
-; only for its narrowly-scoped firewall rule.
+; Per user: installing never asks for an administrator.
 PrivilegesRequired=lowest
 MinVersion=10.0
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
-DisableWelcomePage=no
+DisableWelcomePage=yes
+DisableDirPage=yes
+DisableReadyPage=yes
+WizardStyle=modern
+SetupIconFile={#SourceBase}\assets_icon\arena.ico
+UninstallDisplayIcon={app}\{#MyAppExeName}
+CloseApplications=yes
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Crear acceso directo en el escritorio"; GroupDescription: "Opciones adicionales:"
+Name: "lanrule"; Description: "Permitir entradas directas en la red de casa (pide administrador; con codigo de sala no hace falta)"; GroupDescription: "Opciones adicionales:"; Flags: unchecked
 
 [Files]
 Source: "{#PackageRoot}\*"; DestDir: "{app}"; Excludes: "update-config.json"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#PackageRoot}\update-config.json"; DestDir: "{app}"; Flags: onlyifdoesntexist
 
 [Icons]
-Name: "{group}\{#MyAppName}";          Filename: "{app}\Jugar.bat"; WorkingDir: "{app}"
-Name: "{group}\Configurar red multijugador"; Filename: "{app}\Configurar_Red.bat"; WorkingDir: "{app}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\Jugar.bat"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\{#MyAppName}";          Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"
+Name: "{group}\Permitir red de casa"; Filename: "{app}\Configurar_Red.bat"; WorkingDir: "{app}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Jugar.bat"; Description: "Abrir {#MyAppName} ahora"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "Jugar ahora"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
+
 
 [UninstallRun]
-Filename: "{app}\Configurar_Red.bat"; Parameters: "--remove --no-pause"; WorkingDir: "{app}"; Flags: runhidden waituntilterminated; RunOnceId: "ArenaFirewallRemove"
+Filename: "{app}\Configurar_Red.bat"; Parameters: "--remove --no-pause"; WorkingDir: "{app}"; Flags: runhidden waituntilterminated; RunOnceId: "ArenaFirewallRemove"; Tasks: lanrule
 
 [Code]
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -59,7 +66,7 @@ var
   ResultCode: Integer;
   ErrorText: String;
 begin
-  if CurStep <> ssPostInstall then
+  if (CurStep <> ssPostInstall) or (not WizardIsTaskSelected('lanrule')) then
     Exit;
 
   NetworkScript := ExpandConstant('{app}\Configurar_Red.bat');
@@ -75,7 +82,7 @@ begin
   if ErrorText <> '' then
     SuppressibleMsgBox(
       ErrorText + #13#10 + #13#10 +
-      'El juego fue instalado. Ejecuta "Configurar red multijugador" ' +
-      'desde el menu Inicio antes de actuar como Host.',
+      'El juego fue instalado. Con codigo de sala puedes jugar igual. Para entrar por ' +
+      'direccion en casa, usa "Permitir red de casa" del menu Inicio.',
       mbError, MB_OK, IDOK);
 end;

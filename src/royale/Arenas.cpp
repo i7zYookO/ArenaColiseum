@@ -351,7 +351,7 @@ Arena CandyKingdom() {
     b.Mirror();
     b.Fill(119, floor - 24, 10, 2); b.Fill(121, floor - 60, 6, 2);
     for (int y = floor - 7, i = 0; y > floor - 92; y -= 4, ++i) if (b.rows[y][118] == '.' && b.rows[y][127] == '.') b.Plat(i % 2 ? 116 : 125, y, 7);
-    return Finish(b, "Reino de Dulce", "Pasteles, paletas y ríos de chocolate", Theme::Candy, 48);
+    return Finish(b, "Reino de Dulce", "Pasteles y ríos de chocolate", Theme::Candy, 48);
 }
 
 }  // namespace

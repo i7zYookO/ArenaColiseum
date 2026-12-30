@@ -1,7 +1,7 @@
 param([switch]$CheckOnly,[switch]$Launch,[int]$WaitForPid=0,[string]$StatusFile='', [string]$Root=$PSScriptRoot,[switch]$Diagnostico,[string]$PlayitEndpoint='')
 $ErrorActionPreference='Stop'
 $Root=[IO.Path]::GetFullPath($Root)
-$lock=$null; $work=$null; $exitCode=0
+$lock=$null; $work=$null; $window=$null; $exitCode=0
 try {
     . (Join-Path $PSScriptRoot 'tools/UpdateCore.ps1')
     if ($Diagnostico) { Write-GameDiagnostics $Root $PlayitEndpoint; exit 0 }
@@ -23,6 +23,7 @@ try {
         $work=Join-Path $Root ('.update-'+[Guid]::NewGuid().ToString('N'))
         [IO.Directory]::CreateDirectory($work) | Out-Null
         if ($latest.Size -le 0 -or $latest.Size -gt 512MB) { throw 'Tamano de descarga fuera de limites.' }
+        if ($Launch) { $window=Show-UpdateWindow $latest.Version }
         $zip=Join-Path $work 'game.zip'
         Save-GameDownload $latest.Url $zip
         if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $latest.Hash) { throw 'SHA256 incorrecto; descarga rechazada.' }
@@ -39,6 +40,7 @@ try {
     Add-Content -LiteralPath (Join-Path $log 'updater.log') -Value "$(Get-Date -Format o) $($_.Exception.Message)"
 } finally {
     if ($lock) { $lock.Dispose() }
+    if ($window) { Close-UpdateWindow $window }
     # Keep staging/backup for recovery and diagnostics; do not recursively delete user paths.
 }
 if ($Launch -and !$CheckOnly) {

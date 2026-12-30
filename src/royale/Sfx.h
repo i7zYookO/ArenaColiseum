@@ -4,6 +4,7 @@
 #include "raylib.h"
 #include <array>
 #include <cstdint>
+#include <functional>
 namespace ac::royale {
 enum class Snd : uint8_t { Pistol, Smg, Rifle, Shotgun, Sniper, Heavy, Launcher, Magic, Blast, Hit, Hurt, Block, Break, Jump, AirJump, Dash, Land, Pad,
     Chest, Pickup, Perk, Combo, Kill, Death, Heal, Reload, Zap, Zone, Click, Hover, Win,
@@ -16,6 +17,10 @@ public:
     // Background of an arena, looped; -1 for silence.
     void Ambient(int theme, float volume);
     float master{.8f};
+    // The same sounds as raw waves; whoever asks must unload them.
+    static Wave Render(Snd sound);
+    static Wave RenderAmbient(int theme);
+    std::function<void(Snd, float, float, float)> listener;  // hears every sound that is asked for
 private:
     static constexpr int kVoices = 5;
     std::array<std::array<Sound, kVoices>, static_cast<size_t>(Snd::Count)> voices_{};

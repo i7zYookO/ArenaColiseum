@@ -39,6 +39,8 @@ struct AppRegression {
         }
 
         shot("menu_inicio");
+        app.updater_.state = UpdateService::State::Outdated; app.updater_.detail = "99.0.0"; frames(30); Require(c.updateT_ > 4, "la version nueva avisa sola"); shot("menu_version_nueva");
+        click(398, 218); Require(c.updateT_ < 0 && c.page_ == Page::Home, "actualizar despues"); frames(30); Require(c.updateT_ < 0, "el aviso no insiste"); app.updater_.state = UpdateService::State::Current;
         click(140, 155); Require(c.page_ == Page::Setup, "Jugar abre la eleccion de arena"); frames(10);
         click(320, 100); Require(c.profile_.arena == 1, "elegir la segunda arena"); click(70, 312); Require(c.profile_.skill == 0, "dificultad"); click(150, 312); shot("menu_jugar");
         click(50, 25); Require(c.page_ == Page::Home, "volver al inicio");

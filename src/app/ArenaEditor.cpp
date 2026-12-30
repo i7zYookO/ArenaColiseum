@@ -108,7 +108,7 @@ void ArenaEditor::DrawMap() {
         auto frame = [&](int x, int y, int w, int h, Color c) { DrawRectangleLinesEx({ox + x * z - 1, oy + y * z - 1, w * z + 2.0f, h * z + 2.0f}, 1, c); if (mirror_) DrawRectangleLinesEx({ox + (W() - x - w) * z - 1, oy + y * z - 1, w * z + 2.0f, h * z + 2.0f}, 1, ColorAlpha(c, .45f)); };
         if (tool_ == Tool::Piece) {
             const PieceInfo& p = kPieces[piece_]; const int w = PieceW(p), h = static_cast<int>(p.rows.size());
-            for (int j = 0; j < h; ++j) for (int i = 0; i < w; ++i) if (p.rows[j][i] != ' ' && p.rows[j][i] != '.') tile(p.rows[j][i], mx - w / 2 + i, my - h + 1 + j, {255, 255, 255, 170});
+            for (int j = 0; j < h; ++j) for (int i = 0; i < w; ++i) if (p.rows[j][i] != ' ' && p.rows[j][i] != '.') { if (p.rows[j][i] == '#' && j && p.rows[j - 1][i] == '#') cell(TcFill, mx - w / 2 + i, my - h + 1 + j, {255, 255, 255, 170}); else tile(p.rows[j][i], mx - w / 2 + i, my - h + 1 + j, {255, 255, 255, 170}); }
             frame(mx - w / 2, my - h + 1, w, h, ink::Gold);
         } else if (stroke_ && tool_ == Tool::Box) frame(std::min(startX_, mx), std::min(startY_, my), std::abs(mx - startX_) + 1, std::abs(my - startY_) + 1, ink::Gold);
         else if (stroke_ && tool_ == Tool::Line) { DrawLineEx({ox + (startX_ + .5f) * z, oy + (startY_ + .5f) * z}, {ox + (mx + .5f) * z, oy + (my + .5f) * z}, 2, ink::Gold); }

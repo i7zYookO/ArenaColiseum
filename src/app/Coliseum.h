@@ -47,6 +47,7 @@ private:
     void Hero(int character, int color, Vector2 feet, float scale, int pose, bool weapon = false);
     void ChatBox(Rectangle r, bool always);
     void UpdateCloud();
+    void AutoUpdate(float dt);
     void AudioOptions(float x, float y, float w);
     bool Escape() const { return IsKeyPressed(KEY_ESCAPE) && ui_.focus < 0; }
     royale::FighterInput ReadControls();
@@ -69,6 +70,8 @@ private:
     std::vector<RenderTexture2D> previews_;
     RenderTexture2D guestPreview_{}; int guestVersion_{0}, setupPage_{0};
     bool testing_{false};  // playing the arena of the editor
+    float updateT_{-1};    // countdown before updating by itself
+    bool updateAsked_{false};
     float time_{0}, fade_{0}, status_{0}, overTime_{0}, chatT_{0};
     std::string notice_, address_, chatText_;
     int tab_{0}, theme_{0};

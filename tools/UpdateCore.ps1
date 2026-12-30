@@ -10,6 +10,35 @@ function Get-UpdateNetworkError($Failure) {
     return $message
 }
 
+# Small window while files are downloaded: the game is closed at that moment.
+function Show-UpdateWindow([string]$Version) {
+    try {
+        $state=[hashtable]::Synchronized(@{Close=$false;Version=$Version})
+        $space=[runspacefactory]::CreateRunspace(); $space.ApartmentState='STA'; $space.Open()
+        $space.SessionStateProxy.SetVariable('state',$state)
+        $shell=[powershell]::Create(); $shell.Runspace=$space
+        [void]$shell.AddScript({
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $form=[Windows.Forms.Form]::new(); $form.Text='Arena Coliseum'; $form.ClientSize=[Drawing.Size]::new(400,110)
+            $form.FormBorderStyle='FixedDialog'; $form.ControlBox=$false; $form.StartPosition='CenterScreen'; $form.TopMost=$true
+            $form.BackColor=[Drawing.Color]::FromArgb(34,29,62); $form.ForeColor=[Drawing.Color]::White
+            $label=[Windows.Forms.Label]::new(); $label.Text="Actualizando a la version $($state.Version)...`nEl juego se abre solo al terminar."
+            $label.Font=[Drawing.Font]::new('Segoe UI',11); $label.SetBounds(20,16,360,48)
+            $bar=[Windows.Forms.ProgressBar]::new(); $bar.Style='Marquee'; $bar.SetBounds(20,74,360,16)
+            $form.Controls.AddRange(@($label,$bar))
+            $timer=[Windows.Forms.Timer]::new(); $timer.Interval=150
+            $timer.Add_Tick({ if ($state.Close) { $timer.Stop(); $form.Close() } }); $timer.Start()
+            [void]$form.ShowDialog()
+        })
+        return @{State=$state;Shell=$shell;Task=$shell.BeginInvoke();Space=$space}
+    } catch { return $null }  # purely informative: never stops an update
+}
+function Close-UpdateWindow($Window) {
+    if (!$Window) { return }
+    $Window.State.Close=$true
+    try { if ($Window.Task.AsyncWaitHandle.WaitOne(3000)) { $Window.Shell.Dispose(); $Window.Space.Dispose() } } catch { }
+}
+
 function Get-LatestGameRelease([string]$Root) {
     $config = Get-Content -LiteralPath (Join-Path $Root 'update-config.json') -Raw | ConvertFrom-Json
     if ($config.repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw 'Configura repository (usuario/repositorio) en update-config.json.' }
