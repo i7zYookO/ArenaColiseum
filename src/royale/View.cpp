@@ -230,13 +230,13 @@ void View::Update(const Match& m, int me, Vector2 mouse, float dt) {
         if (watching >= 0) focus = watching;
     } else watching = -1;
     if (focus >= 0) {
-        Vector2 want = m.fighters[focus].Center();
+        Vector2 want = m.fighters[focus].Center(); want.x -= lean;
         if (focus == me && m.fighters[me].alive) want = Vector2Add(want, {(mouse.x - kViewW * .5f) * .24f, (mouse.y - kViewH * .5f) * .24f});
         const float far = Vector2Distance(want, camera_);
         camera_ = far > 900 ? want : Vector2Lerp(camera_, want, 1 - std::exp(-(far > 200 ? 5.0f : 10.0f) * dt));
     }
     const float w = world::MapWidth(m.map) * 16.0f, h = world::MapHeight(m.map) * 16.0f;
-    camera_.x = std::clamp(camera_.x, kViewW * .5f, std::max(kViewW * .5f, w - kViewW * .5f));
+    camera_.x = std::clamp(camera_.x, kViewW * .5f - lean, std::max(kViewW * .5f, w - kViewW * .5f));
     camera_.y = std::clamp(camera_.y, kViewH * .5f, std::max(kViewH * .5f, h - kViewH * .5f));
     shake_ = std::max(0.0f, shake_ - dt * (6 + shake_ * 5)); hurtFlash_ = std::max(0.0f, hurtFlash_ - dt * 2.2f);
 
@@ -537,7 +537,7 @@ void View::DrawArenaEvent(const Match& m, int me, Vector2 corner) {
         for (int k = 0; k < 33; ++k) {
             const float t = k / 32.0f, x = front - s.waveDir * t * 130, crest = s.waveTop - std::sin((1 - t) * PI * .5f) * 40 + std::sin(time_ * 6 + k * .7f) * 4;
             const float left = std::min(x, x - s.waveDir * 4.2f);
-            DrawRectangleRec({std::floor(left), std::floor(crest), 5, bottom - crest}, Dim(Mix({64, 168, 236, 255}, {24, 74, 170, 255}, t), .78f));
+            DrawRectangleRec({std::floor(left), std::floor(crest), 5, bottom - crest}, Dim(Mix({64, 168, 236, 255}, {24, 74, 170, 255}, t), .8f * std::min(1.0f, (1 - t) * 2.4f)));
             DrawRectangleRec({std::floor(left), std::floor(crest), 5, 5 - 3 * t}, {232, 250, 255, 255});
             if (k % 4 == 0) DrawRectangleRec({std::floor(left), std::floor(crest + 24 + std::fmod(time_ * 90 + k * 37, 160.0f)), 3, 8}, Dim({200, 238, 255, 255}, .5f));
         }
@@ -618,7 +618,7 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
         const int s = std::max(0, static_cast<int>(std::ceil(m.TimeLimit() - m.time))), lead = m.Leader(), goal = ladder ? kLadder : kDeathmatchKills;
         left = TextFormat("%s   %d:%02d", ModeName(m.config.mode), s / 60, s % 60);
         zone = TextFormat("Tú %d / %d", me >= 0 ? m.fighters[me].kills : 0, goal);
-        if (lead >= 0 && lead != me) zone += TextFormat("    %s %d", m.fighters[lead].name.c_str(), m.fighters[lead].kills); else if (lead == me) zone += "    ¡Vas ganando!";
+        if (lead >= 0 && lead != me) zone += TextFormat("    %s %d", m.fighters[lead].name.c_str(), m.fighters[lead].kills); else if (lead == me && m.fighters[lead].kills) zone += "    ¡Vas ganando!";
     }
     const float tw = std::max(TextWidth(zone.c_str()), 96.0f) + 20;
     Panel({(kUiW - tw) * .5f, 5, tw, 31}, Dim(ink::Night, .8f), Dim(ink::Line, .8f));
@@ -627,13 +627,15 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
     float ty = 39;
     if (chaos && m.ReturnsAllowed()) { Text("Aún puedes regresar si caes", kUiW * .5f, ty, 10, Dim(ink::Good, .85f), Align::Center); ty += 12; }
     else if (chaos && me >= 0 && m.fighters[me].alive) { const int lives = m.zone.phase < 5 ? m.fighters[me].lives : 0; Text(lives ? TextFormat("Vidas extra: %d", lives) : "Última vida", kUiW * .5f, ty, 10, lives ? ink::Gold : ink::Bad, Align::Center); ty += 12; }
-    if (m.hazard.kind != HazardKind::None && m.hazard.left > 0) Text(m.hazard.warn > 0 ? TextFormat("%s  %d", HazardName(m.hazard.kind), static_cast<int>(std::ceil(m.hazard.warn))) : HazardName(m.hazard.kind), kUiW * .5f, ty, 10, std::fmod(time_, .5f) < .3f ? Color{255, 140, 100, 255} : WHITE, Align::Center);
+    if (m.hazard.kind != HazardKind::None && m.hazard.left > 0 && banners_.empty()) DrawRectangleRec({kUiW * .5f - 80, ty - 2, 160, 14}, Dim(ink::Night, .75f));
+    if (m.hazard.kind != HazardKind::None && m.hazard.left > 0 && banners_.empty()) Text(m.hazard.warn > 0 ? TextFormat("%s  %d", HazardName(m.hazard.kind), static_cast<int>(std::ceil(m.hazard.warn))) : HazardName(m.hazard.kind), kUiW * .5f, ty, 10, std::fmod(time_, .5f) < .3f ? Color{255, 140, 100, 255} : WHITE, Align::Center);
     // The boss in front of us.
     int boss = -1; float near = 330;
     for (int i = kContestants; i < kMaxFighters; ++i) if (m.fighters[i].active && m.fighters[i].alive && m.fighters[i].kind >= K_Brute) { const float d = Vector2Distance(m.fighters[i].Center(), camera_); if (d < near) { near = d; boss = i; } }
     if (boss >= 0 && banners_.empty()) {
         const Fighter& b = m.fighters[boss]; const Color c = RarityColor(Creature(b.kind).reward);
-        OutlinedText(b.name.c_str(), kUiW * .5f, 65, 10, c, Align::Center); Bar({kUiW * .5f - 90, 78, 180, 7}, b.hp / b.stats.maxHp, c);
+        const float mid = kUiW * .5f + lean * 4 / 3;
+        OutlinedText(b.name.c_str(), mid, 65, 10, c, Align::Center); Bar({mid - 90, 78, 180, 7}, b.hp / b.stats.maxHp, c);
     }
 
     DrawMinimap(m, me, {kUiW - 136, 7, 130, 62});
@@ -652,8 +654,8 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
         const Banner& b = banners_.front();
         const float a = std::min({1.0f, b.life * 3, (b.max - b.life) * 8}), y = 62 - (1 - a) * 8;
         const int size = TextWidth(b.title.c_str(), 20) < 400 ? 20 : 10;
-        OutlinedText(b.title.c_str(), kUiW * .5f, y, size, Dim(b.color, a), Align::Center);
-        OutlinedText(b.detail.c_str(), kUiW * .5f, y + 24, 10, Dim(WHITE, a), Align::Center);
+        OutlinedText(b.title.c_str(), kUiW * .5f + lean * 4 / 3, y, size, Dim(b.color, a), Align::Center);
+        OutlinedText(b.detail.c_str(), kUiW * .5f + lean * 4 / 3, y + 24, 10, Dim(WHITE, a), Align::Center);
     }
     if (me < 0) return;
     const Fighter& f = m.fighters[me];

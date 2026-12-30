@@ -23,6 +23,7 @@ public:
     void DrawBackdrop(Theme theme, Vector2 scroll, float time, float w = kViewW, float h = kViewH);
     void DrawMinimap(const Match& m, int me, Rectangle box);
     Vector2 ToWorld(Vector2 screen) const { return {screen.x + camera_.x - kViewW * .5f, screen.y + camera_.y - kViewH * .5f}; }
+    float lean{0};     // moves the picture to the right when a panel covers the left
     int watching{-1};  // who the camera follows after being eliminated
     float shakeAmount{1};
     void Say(const std::string& title, const std::string& detail, Color color, float seconds = 2.6f);

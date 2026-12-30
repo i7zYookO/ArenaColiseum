@@ -273,9 +273,15 @@ void Match::StepHazard(float dt) {
     };
     if (hazardTick_ <= 0) switch (hazard.kind) {
         case HazardKind::Meteors: {
-            hazardTick_ = .34f;
-            const float x = !people.empty() && rng.Chance(.6f) ? fighters[people[rng.Range(0, static_cast<int>(people.size()) - 1)]].Center().x + rng.Signed() * 170 : rng.Unit() * w;
-            const Vector2 at = ground(std::clamp(x, 40.0f, w - 40));
+            // Most of them fall near somebody, on the floor or platform of that height.
+            hazardTick_ = .22f;
+            Vector2 at = ground(std::clamp(rng.Unit() * w, 40.0f, w - 40));
+            if (!people.empty() && rng.Chance(.75f)) {
+                const Vector2 c = fighters[people[rng.Range(0, static_cast<int>(people.size()) - 1)]].Center();
+                const int tx = std::clamp(static_cast<int>((c.x + rng.Signed() * 170) / kTile), 2, world::MapWidth(map) - 3), rows = world::MapHeight(map);
+                for (int y = std::max(1, static_cast<int>(c.y / kTile) - 3), k = 0; y < rows && k < 16; ++y, ++k)
+                    if (!world::IsSolid(map, tx, y - 1) && (world::IsSolid(map, tx, y) || world::IsPlatform(map, tx, y))) { at = {tx * kTile + 8.0f, y * static_cast<float>(kTile)}; break; }
+            }
             meteors_.push_back({at, 1.15f}); Emit(EventType::Meteor, 0, 0, at, {}, 1.15f);
             break;
         }

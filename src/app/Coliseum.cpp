@@ -514,7 +514,7 @@ void Coliseum::PlayingPage(float dt) {
         const int step = IsKeyPressed(KEY_D) - IsKeyPressed(KEY_A);
         for (int k = 1; step && k <= kContestants; ++k) { const int i = ((view_.watching < 0 ? me : view_.watching) + step * k + kContestants * 2) % kContestants; if (m.fighters[i].active && m.fighters[i].alive) { view_.watching = i; break; } }
     }
-    resend_ -= dt;
+    resend_ -= dt; view_.lean = panel_ && mode == GameMode::Test && !paused_ ? 126.0f : 0.0f;
     const bool frozen = paused_ && !session_.Online();
     if (!frozen) {
         const FighterInput in = ReadControls();

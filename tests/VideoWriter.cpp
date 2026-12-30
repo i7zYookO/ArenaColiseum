@@ -33,7 +33,7 @@ VideoWriter::VideoWriter(const std::string& path, int width, int height, int fps
     auto type = [&](const GUID& major, const GUID& sub) { IMFMediaType* t = nullptr; MFCreateMediaType(&t); t->SetGUID(MF_MT_MAJOR_TYPE, major); t->SetGUID(MF_MT_SUBTYPE, sub); return t; };
     auto picture = [&](IMFMediaType* t) { MFSetAttributeSize(t, MF_MT_FRAME_SIZE, width, height); MFSetAttributeRatio(t, MF_MT_FRAME_RATE, fps, 1); MFSetAttributeRatio(t, MF_MT_PIXEL_ASPECT_RATIO, 1, 1); t->SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive); };
     auto sound = [&](IMFMediaType* t) { t->SetUINT32(MF_MT_AUDIO_NUM_CHANNELS, 2); t->SetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND, rate); t->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE, 16); };
-    IMFMediaType* vo = type(MFMediaType_Video, MFVideoFormat_H264); picture(vo); vo->SetUINT32(MF_MT_AVG_BITRATE, 2700000);
+    IMFMediaType* vo = type(MFMediaType_Video, MFVideoFormat_H264); picture(vo); vo->SetUINT32(MF_MT_AVG_BITRATE, 1550000);
     IMFMediaType* vi = type(MFMediaType_Video, MFVideoFormat_RGB32); picture(vi); vi->SetUINT32(MF_MT_DEFAULT_STRIDE, static_cast<UINT32>(width * 4));
     IMFMediaType* ao = type(MFMediaType_Audio, MFAudioFormat_AAC); sound(ao); ao->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, 20000);
     IMFMediaType* ai = type(MFMediaType_Audio, MFAudioFormat_PCM); sound(ai); ai->SetUINT32(MF_MT_AUDIO_BLOCK_ALIGNMENT, 4); ai->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, rate * 4);

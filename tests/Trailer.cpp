@@ -35,7 +35,7 @@ struct AppRegression {  // same friend as the menu test
         for (int s : sizes) {
             RenderTexture2D rt = LoadRenderTexture(s, s); BeginTextureMode(rt); ClearBackground(BLANK);
             const float k = s / 32.0f; DrawRectangleRounded({0, 0, 32 * k, 32 * k}, .3f, 8, {255, 170, 60, 255}); DrawRectangleRounded({1.5f * k, 1.5f * k, 29 * k, 29 * k}, .26f, 8, {52, 32, 92, 255});
-            DrawTexturePro(art.Character(0, 1), {0, 0, kFrameSize, kFrameSize}, {2 * k, 1.5f * k, 28 * k, 28 * k}, {}, 0, WHITE);
+            DrawTexturePro(art.Character(Outfit::Set(0), 1), {0, 0, kFrameSize, kFrameSize}, {2 * k, 1.5f * k, 28 * k, 28 * k}, {}, 0, WHITE);
             EndTextureMode(); Image img = LoadImageFromTexture(rt.texture); ImageFlipVertical(&img);
             int size = 0; unsigned char* data = ExportImageToMemory(img, ".png", &size); pngs.emplace_back(data, data + size); MemFree(data); UnloadImage(img); UnloadRenderTexture(rt);
         }
@@ -77,14 +77,19 @@ struct AppRegression {  // same friend as the menu test
         auto wait = [&](float s) { for (int i = 0; i < static_cast<int>(s * kFps); ++i) { fade = std::max(0.0f, fade - .1f); step(false); } };
         auto click = [&](float x, float y, float after) { const Vector2 from = mouse; for (int i = 1; i <= 12; ++i) { const float t = i / 12.0f, e = t * t * (3 - 2 * t); mouse = {from.x + (x - from.x) * e, from.y + (y - from.y) * e}; step(false); } step(true); wait(after); };
         const std::vector<float> song = Mixer::Mono(LoadWave("media/sfx/MenuSong.mp3")); bed = song; bedVolume = .28f; fade = 1; wait(1.6f);
-        click(90, 236, .4f); caption = "16 personajes"; for (int x : {5, 1, 3}) click(268.f + 47 * x, 175, .5f); click(400, 256, .3f); caption.clear(); click(570, 309, .3f);
-        click(140, 155, .4f); caption = "10 arenas, y las que tú hagas"; wait(.8f); click(573, 28, 1.2f); caption.clear(); click(50, 25, .3f);
+        c.profile_.coins = 2500; caption = "Un mismo cuerpo, la ropa que quieras"; click(90, 236, .5f); click(387, 116, .4f); click(127, 287, .5f); click(346, 62, .2f); click(428, 188, .4f); click(127, 287, .4f); click(414, 62, .2f); click(551, 116, .4f); click(127, 287, .4f); click(484, 62, .3f); click(300, 200, .4f); click(127, 287, .7f);
+        caption = "O dibújalo tú"; click(570, 62, .5f); click(500, 137, .1f); for (int k = 0; k < 4; ++k) click(166.f + 20 * k, 72, .05f); click(514, 299, .6f); click(570, 309, .2f);
+        caption = "Tres modos, contra bots o en línea"; click(140, 155, .5f); click(160, 57, .5f); click(254, 57, .5f); click(66, 57, .5f); caption.clear(); click(50, 25, .2f);
         // Matches: replay the liveliest seconds of a few arenas.
         std::array<FighterInput, kMaxFighters> none{};
-        const auto arenas = BuildArenas(); const int order[] = {6, 9, 7, 8, 3};
-        for (int a : order) {
-            const float length = 8; float bestScore = -1; uint32_t bestSeed = 1; size_t bestMark = 0;
-            auto start = [&](Match& m, uint32_t seed) { MatchConfig k; k.seed = seed * 31 + a; k.skill = BotSkill::Hard; m.Start(arenas[a], k, {}); m.fighters[0].outfit = Outfit::Set((a * 5 + 3) % kCharacterCount); };
+        struct Scene { int arena; royale::GameMode mode; HazardKind event; int boss; const char* text; float length; };
+        using GM = royale::GameMode;
+        const auto arenas = BuildArenas();
+        const Scene scenes[] = {{6, GM::Chaos, HazardKind::None, 0, "Chaos: cofres, poderes y caos", 7}, {0, GM::Chaos, HazardKind::None, K_Titan, "Jefes que dan el mejor botín", 8}, {3, GM::Chaos, HazardKind::Meteors, 0, "Lluvia de meteoritos", 7},
+            {7, GM::Chaos, HazardKind::Lava, 0, "¡Sube la lava!", 9}, {9, GM::Chaos, HazardKind::Tsunami, 0, "¡Tsunami!", 7}, {8, GM::GunGame, HazardKind::None, 0, "Gun Game: un arma por cada kill", 6}, {2, GM::Deathmatch, HazardKind::None, 0, "Deathmatch: cualquier arma", 6}};
+        for (const Scene& scene : scenes) {
+            const int a = scene.arena; const float length = scene.length; float bestScore = -1; uint32_t bestSeed = 1; size_t bestMark = 0;
+            auto start = [&](Match& m, uint32_t seed) { MatchConfig k; k.seed = seed * 31 + a; k.skill = BotSkill::Hard; k.mode = scene.mode; m.Start(arenas[a], k, {}); m.fighters[0].outfit = Outfit::Set((a * 5 + 3) % kCharacterCount); };
             for (uint32_t seed = 1; seed <= 4; ++seed) {
                 Match m; start(m, seed); std::vector<float> score;
                 for (int i = 0; i < 60 * 110 && !m.over && m.fighters[0].alive; ++i) {
@@ -101,19 +106,28 @@ struct AppRegression {  // same friend as the menu test
             auto listener = c.sfx_.listener; c.sfx_.listener = nullptr;
             auto sim = [&] { m.Step(none, 1.0f / 60); view.Consume(m, m.events, 0); m.ClearEvents(); view.Update(m, 0, aim(), 1.0f / 60); };
             for (int i = 0; i < 118; ++i) sim();
+            if (scene.event != HazardKind::None) { m.god = true; m.StartHazard(scene.event, 1); }
+            if (scene.boss) { m.god = true; const Vector2 p = m.fighters[0].Center(); m.Spawn(scene.boss, p); }
+            // The wave starts at the border: skip until it is about to arrive.
+            for (int i = 0; scene.event == HazardKind::Tsunami && i < 60 * 14; ++i) { const Stats s = m.MovingStats(0); if (s.waveDir && (m.fighters[0].Center().x - s.waveX) * s.waveDir < 520) break; sim(); }
             c.sfx_.listener = listener;
             const int frames = static_cast<int>(length * kFps);
             for (int i = 0; i < frames; ++i) {
                 sim(); sim(); fade = std::max({0.0f, 1 - i / 6.0f, 1 - (frames - i) / 6.0f});
                 const Vector2 at = aim();
                 BeginLayer(world, false); view.DrawWorld(m, 0); EndLayer(false); BeginLayer(ui, true); view.DrawHud(m, 0, {at.x * kUiW / kViewW, at.y * kUiH / kViewH}, false); EndLayer(true);
-                put(world, ui, i < 70 ? arenas[a].map.name : "");
+                put(world, ui, i < 80 ? scene.text : "");
             }
             std::cout << arenas[a].map.name << " puntaje " << bestScore << '\n';
         }
+        // Test mode.
+        c.admin_ = c.profile_.all = true; fade = 1; bed = song; bedVolume = .2f; c.Go(Coliseum::Page::Home); mouse = {300, 250}; wait(.4f); caption = "Versión admin: modo de prueba"; click(140, 329, .3f); click(520, 312, .6f);
+        click(238, 188, .2f); click(120, 63, .2f); click(94, 152, .1f); click(270, 207, .1f); click(270, 207, .1f); click(302, 236, .2f); click(190, 63, .2f); click(250, 254, .1f); click(238, 163, .1f); click(238, 190, .3f); caption.clear();
+        for (int i = 0; i < 4 * kFps; ++i) { mouse = {520 + 60 * std::sin(i * .07f), 170 + 30 * std::cos(i * .05f)}; Coliseum::Pointer p{mouse, i == 0, true}; c.Frame(1.0f / 60, &p); p.pressed = false; c.Frame(1.0f / 60, &p); put(c.world_, c.canvas_, caption); }
+        c.session_.Leave(); c.admin_ = false;
         // Editor.
         fade = 1; bed = song; bedVolume = .28f; c.Go(Coliseum::Page::Modes); mouse = {300, 200}; wait(.4f); click(515, 278, .3f); caption = "Editor de arenas"; wait(.4f);
-        click(451, 16, .8f); click(43, 147, .1f); click(43, 223, .1f); click(43, 223, .1f); click(260, 170, .3f); click(300, 100, .3f); click(451, 16, .8f); click(331, 16, .4f); click(597, 16, 2.5f); caption.clear();
+        click(451, 16, .8f); click(43, 223, .1f); click(260, 170, .4f); click(451, 16, .8f); caption.clear();
         for (int i = 0; i < 12; ++i) { fade = i / 11.0f; step(false); }
         const bool ok = video.Finish(); std::cout << (ok ? "video " : "FALLO video ") << now << " s\n";
         if (ok) {  // contact sheet from the encoded file
