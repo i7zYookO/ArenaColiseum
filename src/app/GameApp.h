@@ -47,7 +47,7 @@ private:
     void InitAmmo();
     void PlayMenuBlip();
     void OpenClassic(Coliseum::Action action);
-    void DrawActor(const ac::ent::Actor& actor, int character, int color, bool left, Color tint);
+    void DrawActor(const ac::ent::Actor& actor, const ac::royale::Outfit& outfit, int color, bool left, Color tint);
 
     void UpdateOptions(float dt, const ac::ui::UIContext& ui);
     void RenderOptions();

@@ -13,7 +13,8 @@
 
 namespace ac::royale {
 
-inline constexpr int kMaxFighters = 12;
+inline constexpr int kContestants = 12;  // people and bots who can win
+inline constexpr int kMaxFighters = 20;  // plus the creatures of the arena
 inline constexpr Vector2 kBodySize{10, 16};
 
 struct FighterInput {
@@ -47,16 +48,34 @@ uint32_t MoveBody(const world::Map& map, Body& body, const FighterInput& in, con
 
 struct Offer { std::array<uint8_t, 3> perks{}; };
 
+enum class GameMode : uint8_t { Chaos, Deathmatch, GunGame, Test };
+inline constexpr int kModeCount = 3;  // the ones everybody can play
+inline constexpr int kLadder = 15;   // kills that win a Gun Game
+inline constexpr int kDeathmatchKills = 20;
+const char* ModeName(GameMode mode);
+
+// Enemies that belong to the arena. They never win and never fight each other.
+enum Kind : uint8_t { K_Contestant, K_Guard, K_Brute, K_Queen, K_Titan, K_COUNT };
+struct CreatureDef { const char* name; float hp, scale, damage, speed; int look; Rarity reward; };
+const CreatureDef& Creature(int kind);
+
 struct Fighter {
     bool active{false}, alive{false}, human{false};
     std::string name;
-    uint8_t character{0}, color{0};
+    Outfit outfit;
+    uint8_t color{0}, kind{0};
+    float scale{1};
+    Vector2 home{};
+    float special{4}, windup{0};  // boss attacks: time to the next one, and warning before it lands
+    int specialKind{0};
     Body body;
     Vector2 aim{};
     float hp{100}, shield{50}, shieldQuiet{0}, shieldBroken{0};
     bool shieldUp{false};
     std::array<int8_t, 2> weapons{0, -1};
-    std::array<int16_t, 2> ammo{0, 0};
+    std::array<int16_t, 2> ammo{0, 0}, reserve{0, 0};
+    int beamCount{0};
+    uint8_t lives{2};  // returns left once the arena is small
     uint8_t hand{0};
     float fireCooldown{0}, reloadTime{0}, reloadTotal{1}, burstDelay{0};
     int burstLeft{0};
@@ -80,6 +99,9 @@ struct Fighter {
     FighterInput last{};
     int WeaponId() const { return weapons[hand]; }
     Vector2 Center() const { return body.Center(); }
+    // Middle of the drawing: bosses are taller than the box they walk with.
+    Vector2 Heart() const { const Vector2 c = body.Center(); return {c.x, c.y - kBodySize.y * .5f * (scale - 1)}; }
+    Rectangle Box() const { const float w = kBodySize.x * scale, h = kBodySize.y * scale; return {body.pos.x + (kBodySize.x - w) * .5f, body.pos.y + kBodySize.y - h, w, h}; }
 };
 
 struct Shot {
@@ -91,16 +113,16 @@ struct Shot {
     int bounces{0}, pierce{0};
     uint32_t flags{0};
     Element element{Element::None};
-    uint16_t hitMask{0};
+    uint32_t hitMask{0};
     bool crit{false}, returning{false}, stuck{false}, fragment{false}, drone{false};
 };
 
-struct Chest { Vector2 pos{}; Rarity rarity{Rarity::Common}; bool open{false}; float openTime{0}; };
+struct Chest { Vector2 pos{}; Rarity rarity{Rarity::Common}; bool open{false}; float openTime{0}; bool late{false}; };
 
 struct Drop {
     uint16_t id{0};
-    int8_t weapon{-1};  // -1 = healing orb
-    int16_t ammo{0};
+    int8_t weapon{-1};  // -1 = healing orb, -2 = ammunition
+    int16_t ammo{0}, reserve{-1};  // -1: as many as a new one
     Vector2 pos{}, vel{};
     float age{0};
 };
@@ -114,9 +136,19 @@ struct Zone {
     float Damage() const { return 3.0f + 2.5f * static_cast<float>(phase); }
 };
 
+// What the arena does to everybody in Chaos.
+enum class HazardKind : uint8_t { None, Meteors, Lava, Tsunami, LowGravity, Loot, Quake, Count };
+struct Hazard {
+    HazardKind kind{HazardKind::None};
+    float warn{0}, left{0}, total{1};  // seconds until it starts, and until it ends
+    int dir{1};
+    bool Active() const { return kind != HazardKind::None && warn <= 0; }
+};
+const char* HazardName(HazardKind kind);
+
 enum class EventType : uint8_t {
     ShotSpawn, ShotEnd, Blast, Hit, Block, Kill, ChestOpen, Pickup, PerkTaken, ComboUnlocked,
-    Impulse, Chain, Body, ShieldBreak, Heal, Revive, Reload, ZonePhase, Spikes, Respawn
+    Impulse, Chain, Body, ShieldBreak, Heal, Revive, Reload, ZonePhase, Spikes, Respawn, Hazard, Meteor, Dig, Beam, Warn, Step
 };
 
 struct Event {
@@ -134,10 +166,12 @@ struct MatchConfig {
     int arena{0};
     uint32_t seed{1};
     BotSkill skill{BotSkill::Medium};
-    int totalFighters{kMaxFighters};
+    int totalFighters{kContestants};
+    GameMode mode{GameMode::Chaos};
+    float pace{.68f};  // damage between contestants in Chaos: longer fights than in the quick modes
 };
 
-struct PlayerEntry { std::string name; uint8_t character{0}, color{0}; bool active{false}; };
+struct PlayerEntry { std::string name; Outfit outfit; uint8_t color{0}; bool active{false}; };
 
 class Match {
 public:
@@ -159,8 +193,29 @@ public:
     void Shoot(int slot);
     int AliveCount() const;
     int InPlay() const;  // alive or about to return
-    bool ReturnsAllowed() const { return zone.phase < 3 && !over; }
-    int NearestEnemy(Vector2 from, int self, float range, bool needSight, uint16_t ignore = 0) const;
+    // Chaos: free returns at first, then the lives that are left, then none.
+    bool ReturnsAllowed() const { return !over && (config.mode != GameMode::Chaos || zone.phase < 3); }
+    bool CanReturn(int slot) const { return ReturnsAllowed() || (!over && config.mode == GameMode::Chaos && zone.phase < 5 && fighters[slot].lives > 0); }
+    bool Contestant(int slot) const { return fighters[slot].active && !fighters[slot].kind; }
+    int Leader() const;            // most kills, for the modes that count them
+    float TimeLimit() const { return config.mode == GameMode::Deathmatch ? 300.0f : config.mode == GameMode::GunGame ? 480.0f : 0.0f; }
+    bool EndlessAmmo(int slot, int weapon) const { return config.mode != GameMode::Chaos || weapon == 0 || fighters[slot].kind || endlessAmmo; }
+    Stats MovingStats(int slot) const;  // with adrenaline and the event of the arena
+
+    void MakeCreature(Fighter& f, int kind);
+    static Outfit RandomOutfit(Rng& rng);
+    // Used by the rules and by the test mode of the admin edition.
+    int Spawn(int kind, Vector2 at);  // -1 when there is no room
+    void Remove(int slot);
+    void SetPerk(int slot, Perk perk, int stacks);
+    void SetWeapon(int slot, int hand, int weapon);
+    void StartHazard(HazardKind kind, float warn = 3);
+    int Dig(Vector2 at, float radius);   // blocks broken
+    void BreakTiles(Vector2 at, uint32_t mask);  // what Dig decided; guests repeat it
+    Vector2 Middle() const;              // best place at the centre of the arena
+    bool god{false}, endlessAmmo{false}, sleepers{false};  // test mode
+    int NearestEnemy(Vector2 from, int self, float range, bool needSight, uint32_t ignore = 0) const;
+    bool Foes(int a, int b) const { return a != b && !(a >= 0 && fighters[a].kind && fighters[b].kind); }
     bool Sees(Vector2 a, Vector2 b) const;
     void SetStats(int slot);
 
@@ -173,6 +228,9 @@ public:
     std::vector<Chest> chests;
     std::vector<Drop> drops;
     Zone zone;
+    Hazard hazard;
+    std::array<uint8_t, kLadder> ladder{};
+
     std::vector<Event> events;  // since the last ClearEvents()
     float time{0};
     bool over{false};
@@ -200,12 +258,21 @@ private:
     void SpawnShot(int owner, int weapon, Vector2 at, Vector2 dir, float damageScale, bool fragment, bool drone);
     void OpenChest(int slot, int chest);
     void TakeDrop(int slot, int drop);
-    void DropWeapon(Vector2 at, int weapon, int ammo);
+    void DropWeapon(Vector2 at, int weapon, int ammo, int reserve = -1);
     void MakeOffer(int slot, int quality);
     void Choose(int slot, int index);
     void Respawn(int slot);
     void Die(int slot, int killer, int weapon);
     void StepZone(float dt);
+    void StepHazard(float dt);
+    void StepCreature(int slot, float dt);
+    void StepRules(float dt);
+
+    void Beam(int slot, Vector2 dir, float length, float damage, float width);
+    void Loot(int slot, int killer);
+    void Finish(int winnerSlot);
+    void DropAmmo(Vector2 at);
+    void AddReserve(int slot, float mags);
     void StepDrops(float dt);
     int RollWeapon(Rarity chest, int luck);
     void Push(int slot, Vector2 impulse);
@@ -216,6 +283,10 @@ private:
 
     bool replica_{false}, retiring_{false};
     uint16_t nextId_{1};
+    struct Rock { Vector2 at; float time; };
+    std::vector<Rock> meteors_;
+    float nextHazard_{40}, hazardTick_{0}, navOld_{0}, creatureT_{20};
+    int lastHazard_{0};
     std::unique_ptr<class BotBrain> brain_;
 };
 
@@ -223,6 +294,7 @@ private:
 class BotBrain {
 public:
     void Reset();
+    void Replan();  // the arena changed: forget every route
     FighterInput Think(Match& m, int slot, float dt);
 private:
     struct State {

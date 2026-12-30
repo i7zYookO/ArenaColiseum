@@ -95,26 +95,28 @@ void BadConnection(const std::vector<Arena>& arenas) {
     MatchConfig config;
     std::cout << "Conexion mala simulada: 45 ms por lado, 20 ms de variacion, 5% de paquetes perdidos\n";
     Player host(arenas), guest(arenas);
-    if (!host.session.Open({"Anfitrion", 1, 2}, 0)) { Check(false, "abrir sala: " + host.session.error()); return; }
+    if (!host.session.Open({"Anfitrion", Outfit::Set(1), 2}, 0)) { Check(false, "abrir sala: " + host.session.error()); return; }
     BadNetwork net(host.session.host()->GetPort(), .045f, .020f, .05f);
-    Check(guest.session.Join("127.0.0.1", net.port, {"Invitada", 6, 5}), "empezar a conectar");
+    Outfit mixed = Outfit::Set(6); mixed.head = kOwnPart; mixed.skin = 3; mixed.sprite = std::string(kSpriteLetters, 'R');
+    Check(guest.session.Join("127.0.0.1", net.port, {"Invitada", mixed, 5}), "empezar a conectar");
     Check(Run({&host, &guest}, &net, 10, 1, [&] { return guest.session.InLobby() && std::string(host.session.Lobby().names[1]) == "Invitada" && std::string(guest.session.Lobby().names[1]) == "Invitada"; }), "entrar a la sala");
     const auto lobby = guest.session.Lobby();
-    Check(lobby.yourSlot == 1 && lobby.characters[1] == 6 && lobby.colors[1] == 5 && lobby.characters[0] == 1, "nombres, personajes y colores");
+    Check(lobby.yourSlot == 1 && FromWire(lobby.outfits[1]) == mixed && lobby.colors[1] == 5 && FromWire(lobby.outfits[0]) == Outfit::Set(1), "nombres, ropa, dibujo propio y colores");
     guest.session.Chat("hola");
     Check(Run({&host, &guest}, &net, 5, 1, [&] { return !host.session.chat.empty() && host.session.chat.back().text == "hola"; }), "chat");
 
     config.arena = 1; config.seed = 77; config.totalFighters = 12;
     host.session.HostStart(config);
     Check(Run({&host, &guest}, &net, 5, 1, [&] { return guest.session.playing() && guest.session.snapshotsSeen > 2; }), "la partida empieza en las dos PCs");
-    std::vector<float> gap, others; int resets = 0, falls = 0; uint8_t epoch = host.session.match.fighters[1].epoch; const long upBefore = net.up, downBefore = net.down; const int seenBefore = guest.session.snapshotsSeen;
+    std::vector<float> gap, others; int resets = 0, falls = 0, creatures = 0; uint8_t epoch = host.session.match.fighters[1].epoch; const long upBefore = net.up, downBefore = net.down; const int seenBefore = guest.session.snapshotsSeen;
     const auto measure = Clock::now();
     Run({&host, &guest}, &net, 25, 1, {}, [&] {
         const Match &h = host.session.match, &g = guest.session.match;
         if (h.fighters[1].epoch != epoch) { ++resets; epoch = h.fighters[1].epoch; }
         falls = std::max(falls, static_cast<int>(h.fighters[1].deaths));
         if (h.fighters[1].alive && g.fighters[1].alive) gap.push_back(Vector2Distance(h.fighters[1].body.pos, g.fighters[1].body.pos));
-        for (int i = 2; i < 12; ++i) if (h.fighters[i].alive && g.fighters[i].alive) others.push_back(Vector2Distance(h.fighters[i].body.pos, g.fighters[i].body.pos));
+        creatures = std::max(creatures, static_cast<int>(std::count_if(g.fighters.begin() + kContestants, g.fighters.end(), [](const Fighter& f) { return f.active && f.kind && f.scale >= 1 && !f.name.empty(); })));
+        for (int i = 2; i < kMaxFighters; ++i) if (h.fighters[i].alive && g.fighters[i].alive) others.push_back(Vector2Distance(h.fighters[i].body.pos, g.fighters[i].body.pos));
     });
     const float took = Seconds(Clock::now() - measure);
     auto at = [](std::vector<float>& v, float q) { if (v.empty()) return 9999.0f; std::sort(v.begin(), v.end()); return v[static_cast<size_t>((v.size() - 1) * q)]; };
@@ -123,12 +125,20 @@ void BadConnection(const std::vector<Arena>& arenas) {
               << " KB/s, paquete mayor " << net.largest << " bytes, perdidos " << net.lost << ", ping " << guest.session.Ping() << " ms\n  reubicaciones " << resets << ", caidas " << falls << std::endl;
     Check(at(gap, .5f) < 30 && at(gap, .95f) < 80, "la invitada se ve donde cree que esta");
     Check(at(others, .5f) < 30 && at(others, .95f) < 90, "los rivales se ven cerca de su lugar real");
+    Check(creatures >= 5, "la invitada ve jefes y guardias (" + std::to_string(creatures) + ")");
     Check(guest.session.snapshotsSeen - seenBefore > took * 20, "llegan suficientes estados");
     Check(guest.mine > 5, "la invitada dispara y lo ve (" + std::to_string(guest.mine) + ")");
     Check(net.largest <= 1300, "los paquetes caben en una red normal");
     Check(resets <= falls + 1, "el anfitrion no corrige movimientos validos");
     Run({&host, &guest}, &net, 1, 1, {});
     Check(host.session.match.fighters[1].perks == guest.session.match.fighters[1].perks || !host.session.match.fighters[1].offers.empty(), "mismas mejoras en las dos PCs");
+    host.session.match.StartHazard(HazardKind::Quake, .2f); host.session.match.Dig(Vector2Add(host.session.match.fighters[0].Center(), {0, 14}), 30);
+    Run({&host, &guest}, &net, 4, 1, {});
+    host.session.match.StartHazard(HazardKind::Lava, 5);
+    Check(Run({&host, &guest}, &net, 3, 1, [&] { return guest.session.match.hazard.kind == HazardKind::Lava; }), "la invitada ve el evento de la arena");
+    Run({&host, &guest}, &net, 1.5f, 1, {});
+    { int broken = 0, different = 0; const auto &a = host.session.match.map.rows, &b = guest.session.match.map.rows, &c = arenas[1].map.rows; for (size_t y = 0; y < a.size(); ++y) for (size_t x = 0; x < a[y].size(); ++x) { broken += a[y][x] != c[y][x]; different += a[y][x] != b[y][x]; }
+      Check(broken > 0 && different <= 6, "los mismos bloques rotos en las dos PCs (" + std::to_string(broken) + " rotos, " + std::to_string(different) + " en camino)"); }
     guest.session.Leave();
     Check(Run({&host}, &net, 25, 1, [&] { return host.session.Lobby().playerCount == 1; }), "si la invitada se va, la partida sigue");
     Check(host.session.playing(), "el anfitrion sigue jugando");
@@ -139,15 +149,17 @@ void FullMatch(const std::vector<Arena>& arenas, int round) {
     MatchConfig config;
     std::cout << "Partida completa con cuatro personas\n";
     Player h(arenas); std::deque<Player> guests; for (int i = 0; i < 3; ++i) guests.emplace_back(arenas);
-    if (!h.session.Open({"Uno", 0, 0}, 0)) { Check(false, "abrir otra sala"); return; }
-    std::vector<Player*> all{&h}; for (int i = 0; i < 3; ++i) { guests[i].session.Join("127.0.0.1", h.session.host()->GetPort(), {"Invitado " + std::to_string(i + 1), static_cast<uint8_t>(i + 2), static_cast<uint8_t>(i + 2)}); all.push_back(&guests[i]); }
+    if (!h.session.Open({"Uno", Outfit::Set(0), 0}, 0)) { Check(false, "abrir otra sala"); return; }
+    std::vector<Player*> all{&h}; for (int i = 0; i < 3; ++i) { guests[i].session.Join("127.0.0.1", h.session.host()->GetPort(), {"Invitado " + std::to_string(i + 1), Outfit::Set(i + 2), static_cast<uint8_t>(i + 2)}); all.push_back(&guests[i]); }
     Check(Run(all, nullptr, 5, 1, [&] { return h.session.Lobby().playerCount == 4 && std::string(guests[2].session.Lobby().names[3]).size() > 0; }), "cuatro en la sala");
     {
-        config.arena = round ? 4 : 2; config.seed = 300 + round; config.totalFighters = round ? 4 : 12;
+        config.arena = round ? 4 : 2; config.seed = 300 + round; config.totalFighters = round ? 6 : 12; config.mode = static_cast<GameMode>(round);
+        std::cout << "  modo " << ModeName(config.mode) << "\n";
         h.session.HostStart(config);
         Check(Run(all, nullptr, 5, 1, [&] { return std::all_of(guests.begin(), guests.end(), [](Player& p) { return p.session.playing(); }); }), "ronda " + std::to_string(round + 1) + " iniciada");
         const bool ended = Run(all, nullptr, 60, 4, [&] { return h.session.match.over && std::all_of(guests.begin(), guests.end(), [](Player& p) { return p.session.match.over; }); });
         bool same = ended; for (Player& p : guests) { same &= p.session.match.winner == h.session.match.winner; for (int i = 0; i < kMaxFighters; ++i) same &= p.session.match.fighters[i].kills == h.session.match.fighters[i].kills; }
+        for (Player& p : guests) same &= p.session.match.config.mode == config.mode;
         Check(ended, "la partida termina en todas las PCs (" + std::to_string(static_cast<int>(h.session.match.time)) + " s)");
         Check(same, "mismo ganador y mismos kills en todas");
         h.session.BackToLobby();
@@ -178,7 +190,7 @@ void Errors(const std::vector<Arena>& arenas) {
 
 int Serve(const std::vector<Arena>& arenas, uint16_t port, int seconds, int arena) {
     Player host(arenas);
-    if (!host.session.Open({"PruebaHost", 0, 0}, port)) { std::cerr << "ERROR: " << host.session.error() << '\n'; return 1; }
+    if (!host.session.Open({"PruebaHost", Outfit::Set(0), 0}, port)) { std::cerr << "ERROR: " << host.session.error() << '\n'; return 1; }
     std::cout << "ESCUCHANDO UDP " << port << " casa=" << host.session.host()->GetLanIP() << " tailscale=" << host.session.host()->GetTailscaleIP() << std::endl;
     bool served = false; float worst = 0; auto lastMove = Clock::now(); Vector2 last{}; size_t chats = 0; int resets = 0; uint8_t epoch = 0;
     Run({&host}, nullptr, static_cast<float>(seconds), 1, {}, [&] {
@@ -198,7 +210,7 @@ int Serve(const std::vector<Arena>& arenas, uint16_t port, int seconds, int aren
 int Play(const std::vector<Arena>& arenas, const std::string& address, uint16_t port, int seconds) {
     Player p(arenas);
     const auto start = Clock::now();
-    if (!p.session.Join(address, port, {"PruebaRemota", 7, 3}) || !Run({&p}, nullptr, 20, 1, [&] { return p.session.InLobby() || !p.session.Online(); }) || !p.session.InLobby()) { std::cerr << "ERROR: " << p.session.error() << '\n'; return 1; }
+    if (!p.session.Join(address, port, {"PruebaRemota", Outfit::Set(7), 3}) || !Run({&p}, nullptr, 20, 1, [&] { return p.session.InLobby() || !p.session.Online(); }) || !p.session.InLobby()) { std::cerr << "ERROR: " << p.session.error() << '\n'; return 1; }
     std::cout << "SALA en " << static_cast<int>(Seconds(Clock::now() - start) * 1000) << " ms" << std::endl;
     p.session.Chat("hola");
     std::vector<int> pings; int seen = 0; float worst = 0; auto lastSeen = Clock::now(); bool began = false; float played = 0; auto last = Clock::now(); std::vector<float> jumps;
@@ -235,6 +247,7 @@ int main(int argc, char** argv) {
         if (part.empty() || part == "red") BadConnection(arenas);
         if (part.empty() || part == "partida1") FullMatch(arenas, 0);
         if (part.empty() || part == "partida2") FullMatch(arenas, 1);
+        if (part.empty() || part == "partida3") FullMatch(arenas, 2);
         if (part.empty() || part == "errores") Errors(arenas);
         std::cout << (failures ? "FALLO" : "OK") << std::endl; return failures ? 1 : 0; }
     if (argc >= 4 && !std::strcmp(argv[1], "--serve") && Number(argv[2], 1, 65535, port) && Number(argv[3], 1, 3600, seconds) && (argc == 4 || Number(argv[4], 0, static_cast<long>(arenas.size()) - 1, arena))) return Serve(arenas, static_cast<uint16_t>(port), static_cast<int>(seconds), static_cast<int>(arena));

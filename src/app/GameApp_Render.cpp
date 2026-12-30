@@ -30,12 +30,12 @@ float SmoothStep(float t) {
 
 }  // namespace
 
-void GameApp::DrawActor(const ent::Actor& a, int character, int color, bool left, Color tint) {
+void GameApp::DrawActor(const ent::Actor& a, const royale::Outfit& outfit, int color, bool left, Color tint) {
     using namespace royale;
     int pose = PoseIdle + (std::fmod(menuTime_, 0.9f) > 0.45f);
     if (!a.onGround && std::fabs(a.vel.y) > 30) pose = a.vel.y < 0 ? PoseJump : PoseFall;
     else if (std::fabs(a.vel.x) > 12) pose = PoseRun + static_cast<int>(menuTime_ * 11) % 6;
-    coliseum_->art().DrawCharacter(character, color, pose, {std::round(a.pos.x + a.size.x * 0.5f), std::round(a.pos.y + a.size.y)}, left, tint);
+    coliseum_->art().DrawCharacter(outfit, color, pose, {std::round(a.pos.x + a.size.x * 0.5f), std::round(a.pos.y + a.size.y)}, left, tint);
 }
 
 void GameApp::RenderMenu() {
@@ -278,7 +278,7 @@ void GameApp::RenderPlaying() {
         const royale::Identity& me=coliseum_->profile().me;
         const Texture2D skin=cosmetics_.Get(0,false);
         if(skin.id) DrawTexture(skin,(int)(player_.pos.x-2),(int)(player_.pos.y-2),tint);
-        else DrawActor(player_,me.character,me.color,playerAimPoint_.x<player_.pos.x+player_.size.x*0.5f,tint);
+        else DrawActor(player_,me.outfit,me.color,playerAimPoint_.x<player_.pos.x+player_.size.x*0.5f,tint);
         Vector2 pc{player_.pos.x+player_.size.x*0.5f,player_.pos.y+player_.size.y*0.5f};
         
         if (shieldActive_ && shieldHp_ > 0.0f) {
@@ -304,7 +304,7 @@ void GameApp::RenderPlaying() {
     for(const auto&b:bots_){if(!b.alive)continue;
         float t=b.hitT>0?math::EaseOutCubic(math::Saturate(b.hitT/0.12f)):0;
         Color tint=math::LerpColor(WHITE,{255,200,200,255},t);
-        DrawActor(b,(int)(&b-bots_.data())%8,(int)(&b-bots_.data()+3)%8,b.vel.x<0||(b.vel.x==0&&player_.pos.x<b.pos.x),tint);}
+        DrawActor(b,royale::Outfit::Set((int)(&b-bots_.data())%8),(int)(&b-bots_.data()+3)%8,b.vel.x<0||(b.vel.x==0&&player_.pos.x<b.pos.x),tint);}
     // Projectiles
     for(const auto&p:projectiles_){const Texture2D&t=p.fromPlayer?assets_.bulletPlayer:assets_.bulletBot;
         DrawTexture(t,(int)(p.pos.x-2),(int)(p.pos.y-2),WHITE);}

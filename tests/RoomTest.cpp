@@ -70,7 +70,7 @@ void Meet(const RendezvousServices& services, const std::string& label) {
     const auto j = Clock::now(); NetClient client; Check(client.BeginRoom(code, services), "empezar a entrar"); Check(Clock::now() - j < 100ms, "no congela la ventana");
     Check(Until(25s, &host, &client, [&] { return client.HasLobbyInfo(); }), label + ": entra con el codigo " + client.GetLastError());
     std::cout << "       en " << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - j).count() << " ms" << std::endl;
-    client.SendJoinInfo("Invitada", 3, 2);
+    client.SendJoinInfo("Invitada", 3);
     Check(Until(5s, &host, &client, [&] { return !host.GetPlayers().empty() && host.GetPlayers()[0].name == "Invitada"; }), "nombre recibido");
     Until(2s, &host, &client, [] { return false; }); Check(client.IsConnected() && host.GetPlayers().size() == 1, "la conexion se mantiene");
 }

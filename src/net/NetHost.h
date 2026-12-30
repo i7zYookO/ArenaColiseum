@@ -14,7 +14,8 @@ struct ConnectedPlayer {
     bool ready{false};
     bool hasInput{false};
     NetPlayerInput lastInput{};
-    uint8_t colorIdx{0}, character{0};
+    uint8_t colorIdx{0};
+    NetOutfit outfit;
 };
 
 class NetHost {
@@ -56,9 +57,9 @@ public:
     // Host identity shown in lobby
     void SetHostName(const std::string& n) { hostName_ = n; }
     void SetHostColor(uint8_t c) { hostColorIdx_ = c; }
-    void SetHostCharacter(uint8_t c) { hostCharacter_ = c; }
+    void SetHostOutfit(const NetOutfit& o) { hostOutfit_ = o; }
     // Rules shown to everybody while they wait.
-    void SetLobbyOptions(uint8_t arena, uint8_t skill, uint8_t fighters, bool inMatch) { arena_ = arena; skill_ = skill; fighters_ = fighters; inMatch_ = inMatch; }
+    void SetLobbyOptions(uint8_t arena, uint8_t skill, uint8_t fighters, uint8_t mode, bool inMatch) { arena_ = arena; skill_ = skill; fighters_ = fighters; mode_ = mode; inMatch_ = inMatch; }
 
 private:
     ENetHost* host_{nullptr};
@@ -67,7 +68,8 @@ private:
     std::vector<ConnectedPlayer> players_;
     std::vector<ChatEntry> pendingChats_;
     std::string hostName_{"Host"};
-    uint8_t hostColorIdx_{0}, hostCharacter_{0}, arena_{0}, skill_{1}, fighters_{12};
+    uint8_t hostColorIdx_{0}, arena_{0}, skill_{1}, fighters_{12}, mode_{0};
+    NetOutfit hostOutfit_;
     bool inMatch_{false};
     uint16_t port_{0};
     std::string localIP_{"127.0.0.1"};

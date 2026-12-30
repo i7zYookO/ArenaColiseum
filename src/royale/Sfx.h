@@ -8,7 +8,8 @@
 namespace ac::royale {
 enum class Snd : uint8_t { Pistol, Smg, Rifle, Shotgun, Sniper, Heavy, Launcher, Magic, Blast, Hit, Hurt, Block, Break, Jump, AirJump, Dash, Land, Pad,
     Chest, Pickup, Perk, Combo, Kill, Death, Heal, Reload, Zap, Zone, Click, Hover, Win,
-    Step, StepSoft, Splash, Swap, Heart, Tick, Crit, Streak, Start, Cheer, Whoosh, Last, Count };
+    Step, StepSoft, Splash, Swap, Heart, Tick, Crit, Streak, Start, Cheer, Whoosh, Last,
+    Laser, Roar, Alarm, Wave, Crumble, Ammo, Coin, Count };
 class Sfx {
 public:
     void Load();

@@ -65,7 +65,7 @@ add_executable(ArenaColiseum
   src/app/GameApp_Options.cpp
   src/core/UpdateService.cpp
   src/app/GameApp.cpp
-  src/app/Coliseum.cpp src/app/ArenaEditor.cpp
+  src/app/Coliseum.cpp src/app/Wardrobe.cpp src/app/TestPanel.cpp src/app/ArenaEditor.cpp
   src/app/GameApp_Playing.cpp
   src/app/GameApp_Render.cpp
   src/core/Viewport.cpp
@@ -79,7 +79,7 @@ add_executable(ArenaColiseum
   src/ui/Widgets.cpp
   src/royale/Content.cpp
   src/royale/Arenas.cpp src/royale/ArenaFile.cpp
-  src/royale/Match.cpp
+  src/royale/Match.cpp src/royale/Chaos.cpp
   src/royale/Bots.cpp
   src/royale/Session.cpp
   src/royale/Art.cpp
@@ -173,7 +173,7 @@ if (BUILD_TESTING)
   endif()
   # Full matches over the real network code. With arguments it also checks two PCs.
   add_executable(ArenaSessionTest tests/SessionTest.cpp src/royale/Session.cpp src/royale/Content.cpp
-    src/royale/Arenas.cpp src/royale/ArenaFile.cpp src/royale/Match.cpp src/royale/Bots.cpp src/world/Map.cpp src/world/Collision.cpp
+    src/royale/Arenas.cpp src/royale/ArenaFile.cpp src/royale/Match.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/world/Map.cpp src/world/Collision.cpp
     src/render/Assets.cpp src/net/NetRuntime.cpp src/net/NetHost.cpp src/net/NetClient.cpp src/net/Rendezvous.cpp)
   target_include_directories(ArenaSessionTest PRIVATE "${CMAKE_BINARY_DIR}/generated" src "${enet_SOURCE_DIR}/include")
   target_link_libraries(ArenaSessionTest PRIVATE raylib enet Threads::Threads)
@@ -182,7 +182,7 @@ if (BUILD_TESTING)
     target_link_libraries(ArenaSessionTest PRIVATE ws2_32 winmm winhttp bcrypt)
   endif()
   # Independent parts, so ctest -j can run them side by side.
-  foreach(part red partida1 partida2 errores)
+  foreach(part red partida1 partida2 partida3 errores)
     add_test(NAME session_${part} COMMAND ArenaSessionTest ${part})
     set_tests_properties(session_${part} PROPERTIES TIMEOUT 120)
   endforeach()
@@ -218,17 +218,19 @@ if (BUILD_TESTING)
   endif()
   add_test(NAME gameplay_regression COMMAND ArenaGameplayRegression)
   add_executable(ArenaRoyaleTest tests/RoyaleTest.cpp src/royale/Content.cpp src/royale/Arenas.cpp src/royale/ArenaFile.cpp
-    src/royale/Match.cpp src/royale/Bots.cpp src/world/Map.cpp src/world/Collision.cpp src/render/Assets.cpp)
+    src/royale/Match.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/world/Map.cpp src/world/Collision.cpp src/render/Assets.cpp)
   target_include_directories(ArenaRoyaleTest PRIVATE "${CMAKE_BINARY_DIR}/generated" src)
   target_link_libraries(ArenaRoyaleTest PRIVATE raylib)
   if(WIN32)
     target_compile_definitions(ArenaRoyaleTest PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN NOGDI NOUSER)
     target_link_libraries(ArenaRoyaleTest PRIVATE winmm)
   endif()
-  add_test(NAME royale COMMAND ArenaRoyaleTest)
+  foreach(part reglas quieto chaos deathmatch gungame)
+    add_test(NAME royale_${part} COMMAND ArenaRoyaleTest ${part})
+  endforeach()
   # Manual: renders bot matches to reports/screenshots for a visual check.
   add_executable(ArenaRoyalePreview tests/RoyalePreview.cpp src/royale/Content.cpp src/royale/Arenas.cpp src/royale/ArenaFile.cpp
-    src/royale/Match.cpp src/royale/Bots.cpp src/royale/Art.cpp src/royale/Sfx.cpp src/royale/Ui.cpp src/royale/View.cpp
+    src/royale/Match.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/royale/Art.cpp src/royale/Sfx.cpp src/royale/Ui.cpp src/royale/View.cpp
     src/world/Map.cpp src/world/Collision.cpp src/render/Assets.cpp)
   target_include_directories(ArenaRoyalePreview PRIVATE "${CMAKE_BINARY_DIR}/generated" src)
   target_link_libraries(ArenaRoyalePreview PRIVATE raylib)

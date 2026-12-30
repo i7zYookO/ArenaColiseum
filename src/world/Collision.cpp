@@ -67,12 +67,18 @@ void MoveAndCollide(const Map& m, Vector2& pos, Vector2& vel, Vector2 size, bool
                     bool dropDown) {
     onGround = false;
 
+    // Pushing out goes against the speed; a body that was already inside a wall
+    // would be pushed forever, so there is a limit and then it stays put.
+    constexpr int kMaxPush = 64;
+    int push = 0;
     // X axis — platforms are never solid horizontally
     Vector2 next = pos;
     next.x += vel.x * dt;
     if (RectOverlapsSolid(m, ActorRect(next, size))) {
         const float dir = vel.x > 0 ? 1.0f : -1.0f;
-        while (RectOverlapsSolid(m, ActorRect(next, size))) next.x -= dir;
+        while (RectOverlapsSolid(m, ActorRect(next, size)) && ++push < kMaxPush) next.x -= dir;
+        if (push >= kMaxPush) next.x = pos.x;
+        push = 0;
         vel.x = 0;
     }
 
@@ -84,7 +90,8 @@ void MoveAndCollide(const Map& m, Vector2& pos, Vector2& vel, Vector2 size, bool
         // Falling or stationary — check solids AND platforms
         if (RectOverlapsSolidOrPlatformTop(m, ActorRect(next, size), prevFeetY)) {
             const float dir = vel.y > 0 ? 1.0f : -1.0f;
-            while (RectOverlapsSolidOrPlatformTop(m, ActorRect(next, size), prevFeetY)) next.y -= dir;
+            while (RectOverlapsSolidOrPlatformTop(m, ActorRect(next, size), prevFeetY) && ++push < kMaxPush) next.y -= dir;
+            if (push >= kMaxPush) next.y = pos.y;
             if (vel.y > 0) onGround = true;
             vel.y = 0;
         }
@@ -92,7 +99,8 @@ void MoveAndCollide(const Map& m, Vector2& pos, Vector2& vel, Vector2 size, bool
         // Rising or dropping down — only check true solids
         if (RectOverlapsSolid(m, ActorRect(next, size))) {
             const float dir = vel.y > 0 ? 1.0f : -1.0f;
-            while (RectOverlapsSolid(m, ActorRect(next, size))) next.y -= dir;
+            while (RectOverlapsSolid(m, ActorRect(next, size)) && ++push < kMaxPush) next.y -= dir;
+            if (push >= kMaxPush) next.y = pos.y;
             if (vel.y > 0) onGround = true;
             vel.y = 0;
         }

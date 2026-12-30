@@ -84,7 +84,7 @@ struct AppRegression {  // same friend as the menu test
         const auto arenas = BuildArenas(); const int order[] = {6, 9, 7, 8, 3};
         for (int a : order) {
             const float length = 8; float bestScore = -1; uint32_t bestSeed = 1; size_t bestMark = 0;
-            auto start = [&](Match& m, uint32_t seed) { MatchConfig k; k.seed = seed * 31 + a; k.skill = BotSkill::Hard; m.Start(arenas[a], k, {}); m.fighters[0].character = static_cast<uint8_t>((a * 5 + 3) % kCharacterCount); };
+            auto start = [&](Match& m, uint32_t seed) { MatchConfig k; k.seed = seed * 31 + a; k.skill = BotSkill::Hard; m.Start(arenas[a], k, {}); m.fighters[0].outfit = Outfit::Set((a * 5 + 3) % kCharacterCount); };
             for (uint32_t seed = 1; seed <= 4; ++seed) {
                 Match m; start(m, seed); std::vector<float> score;
                 for (int i = 0; i < 60 * 110 && !m.over && m.fighters[0].alive; ++i) {

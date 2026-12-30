@@ -32,12 +32,12 @@ class Art {
 public:
     void Load();
     void Unload();
-    Texture2D Character(int character, int color);
+    Texture2D Character(const Outfit& outfit, int color);
     // Draws a frame with its feet at `feet`.
-    void DrawCharacter(int character, int color, int frame, Vector2 feet, bool left, Color tint = WHITE, float scale = 1, bool silhouette = false);
+    void DrawCharacter(const Outfit& outfit, int color, int frame, Vector2 feet, bool left, Color tint = WHITE, float scale = 1, bool silhouette = false);
     // The grip of the weapon is placed at `hand` and it points along `angle`.
-    void DrawWeapon(int weapon, Vector2 hand, float angle, float scale = 1, Color tint = WHITE);
-    void DrawWeaponIcon(int weapon, Rectangle box, Color tint = WHITE);
+    void DrawWeapon(int weapon, Vector2 hand, float angle, float scale = 1, Color tint = WHITE, int skin = 0);
+    void DrawWeaponIcon(int weapon, Rectangle box, Color tint = WHITE, int skin = 0);
     float WeaponLength(int weapon) const { return static_cast<float>(weapons_[weapon].width - 6); }
     void DrawPerkIcon(int perk, Vector2 at, float scale, Color main, Color second);
     const ThemeArt& Theme(royale::Theme theme);
@@ -45,16 +45,23 @@ public:
     void DrawGlow(Vector2 at, float radius, Color color);  // call inside additive blending
     // The whole static map in one texture; the caller owns it.
     RenderTexture2D BakeMap(const world::Map& map, royale::Theme theme);
+    // Repaints only the surroundings of a tile that changed.
+    void RepaintMap(RenderTexture2D& baked, const world::Map& map, royale::Theme theme, int tileX, int tileY);
     Texture2D Heart() const { return heart_; }
 
 private:
-    std::map<int, Texture2D> characters_;
+    void PaintMap(const RenderTexture2D& rt, const world::Map& map, royale::Theme theme, int x0, int y0, int x1, int y1);
+    Texture2D WeaponTexture(int weapon, int skin);
+    std::map<std::string, Texture2D> characters_, silhouettes_;
+    std::map<int, Texture2D> skins_;
     std::array<Texture2D, kWeaponCount> weapons_{};
     std::array<ThemeArt, kThemeCount> themes_{};
     std::array<bool, kThemeCount> themeReady_{};
     Texture2D perks_{}, chests_{}, glow_{}, heart_{}, whiteCharacters_{};
-    std::map<int, Texture2D> silhouettes_;
 };
+const char* SkinName(int skin);
+Color InkColor(char letter, int color);     // of a drawing; '.' is transparent
+std::string SpriteOf(const Outfit& outfit);  // any outfit as a drawing that can be edited
 
 Color Mix(Color a, Color b, float t);
 Color Shade(Color c, float amount);  // -1 black .. +1 white

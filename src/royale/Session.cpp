@@ -34,6 +34,18 @@ private:
 constexpr size_t kEventBytes = 1 + 3 + 2 + 2 + 4 + 4 + 4;
 }  // namespace
 
+net::NetOutfit ToWire(const Outfit& o) {
+    net::NetOutfit w; w.head = o.head; w.chest = o.chest; w.legs = o.legs; w.skin = o.skin;
+    static_assert(sizeof(w.sprite) > kSpriteLetters, "a drawing must fit");
+    std::strncpy(w.sprite, o.sprite.c_str(), sizeof(w.sprite) - 1);
+    return w;
+}
+Outfit FromWire(const net::NetOutfit& w) {
+    Outfit o; o.head = w.head; o.chest = w.chest; o.legs = w.legs; o.skin = w.skin;
+    o.sprite.assign(w.sprite, strnlen(w.sprite, sizeof(w.sprite)));
+    return CleanOutfit(o);
+}
+
 std::vector<uint8_t> WriteSnapshot(const Match& m, int viewer, uint32_t tick) {
     Writer w;
     w.U8(static_cast<int>(net::PacketType::Snapshot));
@@ -41,8 +53,18 @@ std::vector<uint8_t> WriteSnapshot(const Match& m, int viewer, uint32_t tick) {
     w.U8((m.over ? 1 : 0) | (m.zone.shrinking ? 2 : 0) | (m.zone.phase << 2)); w.U8(m.winner < 0 ? 255 : m.winner);
     w.Raw(m.zone.radius); w.Raw(m.zone.fromRadius); w.Raw(m.zone.nextRadius); w.Raw(m.zone.timer); w.Raw(m.zone.duration);
     w.Pos(m.zone.center); w.Pos(m.zone.fromCenter); w.Pos(m.zone.nextCenter);
+    w.U8(static_cast<int>(m.hazard.kind) | (m.hazard.dir > 0 ? 128 : 0));
+    if (m.hazard.kind != HazardKind::None) { w.U16(std::max(0.0f, m.hazard.warn) * 100); w.U16(m.hazard.left * 100); w.U16(m.hazard.total * 100); }
     for (int i = 0; i < kMaxFighters; ++i) {
         const Fighter& f = m.fighters[i];
+        if (i >= kContestants) {  // creatures: only the ones that exist, and less about them
+            w.U8(!f.active || !f.alive ? 0 : f.kind | (f.body.onGround ? 8 : 0) | (f.burn > 0 ? 16 : 0) | (f.body.facing > 0 ? 32 : 0) | (f.frozen > 0 ? 64 : 0) | (f.poison > 0 ? 128 : 0));
+            if (!f.active || !f.alive) continue;
+            w.Pos(f.body.pos); w.Pos(f.body.vel);
+            const Vector2 a = Vector2Subtract(f.aim, f.Center()); w.Raw(static_cast<int16_t>(std::atan2(a.y, a.x) * 10000));
+            w.U16(f.hp * 10); w.U8(f.WeaponId());
+            continue;
+        }
         w.U8((f.active ? 1 : 0) | (f.alive ? 2 : 0) | (f.shieldUp ? 4 : 0) | (f.body.onGround ? 8 : 0) | (f.body.climbing ? 16 : 0) | (f.body.facing > 0 ? 32 : 0) | (f.respawn > 0 ? 64 : 0) | (f.body.dashTime > 0 ? 128 : 0));
         w.U8(f.kills); w.U8(f.place); w.U16(f.damageDone);
         if (!f.active || !f.alive) continue;
@@ -58,20 +80,20 @@ std::vector<uint8_t> WriteSnapshot(const Match& m, int viewer, uint32_t tick) {
     for (int p = 0; p < P_COUNT; p += 2) w.U8(v.perks[p] | ((p + 1 < P_COUNT ? v.perks[p + 1] : 0) << 4));
     w.U8(v.epoch); w.U8(static_cast<int>(v.respawn * 20));
     w.Raw(static_cast<int8_t>(v.weapons[0])); w.Raw(static_cast<int8_t>(v.weapons[1])); w.U8(v.hand);
-    w.Raw(v.ammo[0]); w.Raw(v.ammo[1]);
+    w.Raw(v.ammo[0]); w.Raw(v.ammo[1]); w.Raw(v.reserve[0]); w.Raw(v.reserve[1]); w.U8(v.lives);
     w.U16(v.reloadTime * 1000); w.U16(v.reloadTotal * 1000); w.U16(v.shieldBroken * 1000); w.U16(v.frozen * 1000);
     w.U8(static_cast<int>(v.offers.size()));
     if (!v.offers.empty()) for (uint8_t p : v.offers.front().perks) w.U8(p);
     // Chests known from the seed only need a bit; later ones travel whole.
     w.U8(static_cast<int>(m.chests.size()));
     for (size_t i = 0; i < m.chests.size(); i += 8) { int bits = 0; for (size_t k = i; k < std::min(i + 8, m.chests.size()); ++k) if (m.chests[k].open) bits |= 1 << (k - i); w.U8(bits); }
-    size_t late = 0; for (const Chest& c : m.chests) late += c.rarity == Rarity::Legendary;
+    size_t late = 0; for (const Chest& c : m.chests) late += c.late;
     w.U8(static_cast<int>(late));
     for (size_t i = m.chests.size() - late; i < m.chests.size(); ++i) w.Pos(m.chests[i].pos);
     w.U8(static_cast<int>(m.drops.size()));
     for (const Drop& d : m.drops) {
         if (w.bytes.size() + 8 > net::MAX_SNAPSHOT_BYTES) { w.Raw(uint16_t{0}); w.U8(0); w.Pos({}); continue; }
-        w.Raw(d.id); w.U8(d.weapon < 0 ? 255 : d.weapon); w.Pos(d.pos);
+        w.Raw(d.id); w.U8(d.weapon == -1 ? 255 : d.weapon == -2 ? 254 : d.weapon); w.Pos(d.pos);
     }
     return w.bytes;
 }
@@ -83,11 +105,29 @@ bool ReadSnapshot(Match& m, int me, const std::vector<uint8_t>& bytes, uint32_t&
     if (!r.ok || (lastTick && static_cast<int32_t>(tick - lastTick) <= 0)) return false;
     m.time = r.Real();
     const int flags = r.U8(), winner = r.U8();
-    m.over = flags & 1; m.zone.shrinking = (flags & 2) != 0; m.zone.phase = flags >> 2; m.winner = winner < kMaxFighters ? winner : -1;
+    m.over = flags & 1; m.zone.shrinking = (flags & 2) != 0; m.zone.phase = flags >> 2; m.winner = winner < kContestants ? winner : -1;
     m.zone.radius = r.Real(); m.zone.fromRadius = r.Real(); m.zone.nextRadius = r.Real(); m.zone.timer = r.Real(); m.zone.duration = std::max(.01f, r.Real());
     m.zone.center = r.Pos(); m.zone.fromCenter = r.Pos(); m.zone.nextCenter = r.Pos();
+    const int hazard = r.U8(); m.hazard = {}; m.hazard.dir = hazard & 128 ? 1 : -1;
+    if (hazard & 127) {
+        m.hazard.kind = static_cast<HazardKind>(std::min(hazard & 127, static_cast<int>(HazardKind::Count) - 1));
+        m.hazard.warn = r.U16() / 100; m.hazard.left = r.U16() / 100; m.hazard.total = std::max(.1f, r.U16() / 100);
+    }
     for (int i = 0; i < kMaxFighters && r.ok; ++i) {
         Fighter& f = m.fighters[i];
+        if (i >= kContestants) {
+            const int bits = r.U8(), kind = std::min(bits & 7, static_cast<int>(K_COUNT) - 1);
+            if (!kind) { f.active = f.alive = false; continue; }
+            const bool fresh = !f.active || f.kind != kind;
+            if (fresh) { f = Fighter{}; f.active = f.alive = true; m.MakeCreature(f, kind); }
+            const Vector2 pos = r.Pos(), vel = r.Pos(); const float angle = r.Raw<int16_t>() / 10000.0f;
+            f.hp = r.U16() / 10; f.hand = 0; f.weapons[0] = static_cast<int8_t>(std::min(r.U8(), kWeaponCount - 1));
+            f.body.onGround = (bits & 8) != 0; f.burn = bits & 16 ? .2f : 0; f.body.facing = bits & 32 ? 1 : -1; f.frozen = bits & 64 ? .2f : 0; f.poison = bits & 128 ? .2f : 0;
+            f.net = pos; f.body.vel = vel;
+            if (fresh || Vector2Distance(f.body.pos, pos) > 70) f.body.pos = pos;
+            f.aim = {pos.x + kBodySize.x * .5f + std::cos(angle) * 60, pos.y + kBodySize.y * .5f + std::sin(angle) * 60};
+            continue;
+        }
         const int s = r.U8();
         const bool wasAlive = f.alive;
         f.active = s & 1; f.alive = (s & 2) != 0; f.shieldUp = (s & 4) != 0; f.respawn = (s & 64) ? std::max(f.respawn, .1f) : 0;
@@ -111,7 +151,7 @@ bool ReadSnapshot(Match& m, int me, const std::vector<uint8_t>& bytes, uint32_t&
         if (!wasAlive || Vector2Distance(f.body.pos, pos) > 70) f.body.pos = pos;
         f.aim = {pos.x + kBodySize.x * .5f + std::cos(angle) * 60, pos.y + kBodySize.y * .5f + std::sin(angle) * 60};
     }
-    Fighter& v = m.fighters[std::clamp(me, 0, kMaxFighters - 1)];
+    Fighter& v = m.fighters[std::clamp(me, 0, kContestants - 1)];
     PerkStacks perks{};
     for (int p = 0; p < P_COUNT; p += 2) { const int b = r.U8(); perks[p] = b & 15; if (p + 1 < P_COUNT) perks[p + 1] = b >> 4; }
     if (perks != v.perks) { v.perks = perks; v.stats = ComputeStats(perks); }
@@ -119,7 +159,7 @@ bool ReadSnapshot(Match& m, int me, const std::vector<uint8_t>& bytes, uint32_t&
     for (int h = 0; h < 2; ++h) v.weapons[h] = static_cast<int8_t>(std::min<int>(r.Raw<int8_t>(), kWeaponCount - 1));
     v.weapons[0] = std::max<int8_t>(v.weapons[0], 0);
     v.hand = static_cast<uint8_t>(r.U8() & 1); if (v.weapons[v.hand] < 0) v.hand = 0;
-    v.ammo[0] = r.Raw<int16_t>(); v.ammo[1] = r.Raw<int16_t>();
+    v.ammo[0] = r.Raw<int16_t>(); v.ammo[1] = r.Raw<int16_t>(); v.reserve[0] = r.Raw<int16_t>(); v.reserve[1] = r.Raw<int16_t>(); v.lives = static_cast<uint8_t>(r.U8());
     v.reloadTime = r.U16() / 1000; v.reloadTotal = std::max(.01f, r.U16() / 1000); v.shieldBroken = r.U16() / 1000; v.frozen = r.U16() / 1000;
     const int offers = std::min(r.U8(), 8);
     v.offers.assign(static_cast<size_t>(offers), Offer{{P_COUNT, P_COUNT, P_COUNT}});
@@ -128,11 +168,11 @@ bool ReadSnapshot(Match& m, int me, const std::vector<uint8_t>& bytes, uint32_t&
     std::vector<bool> open(chests);
     for (size_t i = 0; i < chests; i += 8) { const int bits = r.U8(); for (size_t k = i; k < std::min(i + 8, chests); ++k) open[k] = (bits >> (k - i)) & 1; }
     const size_t late = std::min(static_cast<size_t>(r.U8()), chests);
-    for (size_t i = 0; i < late && r.ok; ++i) { const Vector2 p = r.Pos(); if (chests - late + i == m.chests.size()) m.chests.push_back({p, Rarity::Legendary, false, 0}); }
+    for (size_t i = 0; i < late && r.ok; ++i) { const Vector2 p = r.Pos(); if (chests - late + i == m.chests.size()) m.chests.push_back({p, Rarity::Legendary, false, 0, true}); }
     for (size_t i = 0; i < std::min(chests, m.chests.size()); ++i) m.chests[i].open = open[i];
     const int drops = r.U8(); std::vector<Drop> next;
     for (int i = 0; i < drops && r.ok; ++i) {
-        Drop d; d.id = r.Raw<uint16_t>(); const int weapon = r.U8(); d.weapon = weapon < kWeaponCount ? static_cast<int8_t>(weapon) : int8_t{-1}; d.pos = r.Pos();
+        Drop d; d.id = r.Raw<uint16_t>(); const int weapon = r.U8(); d.weapon = weapon < kWeaponCount ? static_cast<int8_t>(weapon) : weapon == 254 ? int8_t{-2} : int8_t{-1}; d.pos = r.Pos();
         for (const Drop& old : m.drops) if (old.id == d.id) d.age = old.age;
         if (d.id) next.push_back(d);
     }
@@ -162,9 +202,11 @@ bool ReadEvents(const std::vector<uint8_t>& bytes, std::vector<Event>& out) {
         e.a = static_cast<uint8_t>(r.U8()); e.b = static_cast<uint8_t>(r.U8()); e.c = static_cast<uint8_t>(r.U8());
         e.id = r.Raw<uint16_t>(); e.extra = r.Raw<uint16_t>(); e.pos = r.Pos(); e.vel = r.Pos(); e.value = r.Real();
         // Reject anything that later code would use as an index.
-        if (!r.ok || type > static_cast<int>(EventType::Respawn)) return false;
+        if (!r.ok || type > static_cast<int>(EventType::Step)) return false;
         e.type = static_cast<EventType>(type);
-        if (e.type != EventType::ZonePhase && e.a >= kMaxFighters) return false;
+        if (e.type != EventType::ZonePhase && e.a >= kMaxFighters && !(e.type == EventType::Blast && e.a == 255)) return false;
+        if (e.type == EventType::Hazard && e.a >= static_cast<int>(HazardKind::Count)) return false;
+        if (e.type == EventType::Step && e.b >= kWeaponCount) return false;
         if ((e.type == EventType::ShotSpawn || e.type == EventType::Pickup) && e.b >= kWeaponCount) return false;
         if (e.type == EventType::PerkTaken && e.b >= P_COUNT) return false;
         if (e.type == EventType::ComboUnlocked && e.b >= C_COUNT) return false;
@@ -178,7 +220,7 @@ bool ReadEvents(const std::vector<uint8_t>& bytes, std::vector<Event>& out) {
 
 void Session::StartOffline(const Arena& arena, const MatchConfig& config, const Identity& me) {
     Leave();
-    match.Start(arena, config, {PlayerEntry{me.name, me.character, me.color, true}});
+    match.Start(arena, config, {PlayerEntry{me.name, me.outfit, me.color, true}});
     me_ = 0; playing_ = started = true; accumulator_ = 0;
 }
 
@@ -186,7 +228,7 @@ bool Session::Open(const Identity& me, uint16_t port) {
     Leave();
     identity_ = me;
     auto host = std::make_unique<net::NetHost>();
-    host->SetHostName(me.name); host->SetHostColor(me.color); host->SetHostCharacter(me.character);
+    host->SetHostName(me.name); host->SetHostColor(me.color); host->SetHostOutfit(ToWire(me.outfit));
     bool open = host->Start(port);
     // With a room code the exact port does not matter: use the next free one.
     for (uint16_t next = 1; !open && port && next < 8; ++next) open = host->Start(static_cast<uint16_t>(port + next));
@@ -243,7 +285,7 @@ void Session::SetLobby(const MatchConfig& c) {
     lobby_ = c;
     if (!host_) return;
     SendArena();
-    host_->SetLobbyOptions(static_cast<uint8_t>(c.arena < kArenaCount ? c.arena : net::CUSTOM_ARENA), static_cast<uint8_t>(c.skill), static_cast<uint8_t>(c.totalFighters), playing_);
+    host_->SetLobbyOptions(static_cast<uint8_t>(c.arena < kArenaCount ? c.arena : net::CUSTOM_ARENA), static_cast<uint8_t>(c.skill), static_cast<uint8_t>(c.totalFighters), static_cast<uint8_t>(c.mode), playing_);
     host_->BroadcastLobbyUpdate();
 }
 
@@ -251,12 +293,12 @@ void Session::HostStart(const MatchConfig& config) {
     if (!host_ || config.arena < 0 || config.arena >= static_cast<int>(arenas_.size())) return;
     lobby_ = config;
     std::vector<PlayerEntry> people(net::MAX_PLAYERS);
-    people[0] = {identity_.name, identity_.character, identity_.color, true};
+    people[0] = {identity_.name, identity_.outfit, identity_.color, true};
     inMatch_ = {}; inMatch_[0] = true;
-    for (const auto& p : host_->GetPlayers()) { people[p.slot] = {p.name, p.character, p.colorIdx, true}; inMatch_[p.slot] = true; }
+    for (const auto& p : host_->GetPlayers()) { people[p.slot] = {p.name, FromWire(p.outfit), p.colorIdx, true}; inMatch_[p.slot] = true; }
     match.Start(arenas_[config.arena], config, people);
     net::NetGameStart start;
-    start.arena = static_cast<uint8_t>(config.arena < kArenaCount ? config.arena : net::CUSTOM_ARENA); start.skill = static_cast<uint8_t>(config.skill); start.fighters = static_cast<uint8_t>(config.totalFighters); start.seed = config.seed;
+    start.arena = static_cast<uint8_t>(config.arena < kArenaCount ? config.arena : net::CUSTOM_ARENA); start.skill = static_cast<uint8_t>(config.skill); start.fighters = static_cast<uint8_t>(config.totalFighters); start.mode = static_cast<uint8_t>(config.mode); start.seed = config.seed;
     me_ = 0; playing_ = started = true; accumulator_ = 0; events.clear();
     SetLobby(config);  // names and slots arrive before the start
     host_->BroadcastGameStart(start);
@@ -277,9 +319,9 @@ net::NetLobbyUpdate Session::Lobby() const {
     if (!host_) return u;
     auto copy = [](char (&dest)[24], const std::string& s) { std::memset(dest, 0, sizeof(dest)); std::strncpy(dest, s.c_str(), sizeof(dest) - 1); };
     u.playerCount = static_cast<uint8_t>(host_->GetPlayerCount()); u.activePlayerMask = 1; u.inMatch = playing_;
-    u.arena = static_cast<uint8_t>(lobby_.arena); u.skill = static_cast<uint8_t>(lobby_.skill); u.fighters = static_cast<uint8_t>(lobby_.totalFighters);
-    copy(u.names[0], identity_.name); u.colors[0] = identity_.color; u.characters[0] = identity_.character;
-    for (const auto& p : host_->GetPlayers()) { u.activePlayerMask |= static_cast<uint8_t>(1u << p.slot); copy(u.names[p.slot], p.name); u.colors[p.slot] = p.colorIdx; u.characters[p.slot] = p.character; }
+    u.arena = static_cast<uint8_t>(lobby_.arena); u.skill = static_cast<uint8_t>(lobby_.skill); u.fighters = static_cast<uint8_t>(lobby_.totalFighters); u.mode = static_cast<uint8_t>(lobby_.mode);
+    copy(u.names[0], identity_.name); u.colors[0] = identity_.color; u.outfits[0] = ToWire(identity_.outfit);
+    for (const auto& p : host_->GetPlayers()) { u.activePlayerMask |= static_cast<uint8_t>(1u << p.slot); copy(u.names[p.slot], p.name); u.colors[p.slot] = p.colorIdx; u.outfits[p.slot] = p.outfit; }
     return u;
 }
 
@@ -307,7 +349,7 @@ void Session::Poll() {
     }
     if (!client_) return;
     client_->Poll();
-    if (client_->GetState() == net::ClientState::AwaitingLobby && !joined_) { client_->SendJoinInfo(identity_.name, identity_.color, identity_.character); joined_ = true; }
+    if (client_->GetState() == net::ClientState::AwaitingLobby && !joined_) { client_->SendJoinInfo(identity_.name, identity_.color, ToWire(identity_.outfit)); joined_ = true; }
     chat.insert(chat.end(), client_->GetPendingChats().begin(), client_->GetPendingChats().end()); client_->ClearPendingChats();
     std::string text;
     if (client_->TakeArenaData(text) && DecodeArena(text, custom_)) { hasCustom_ = true; ++hostArenaVersion; }
@@ -317,9 +359,9 @@ void Session::Poll() {
         const bool own = start.arena == net::CUSTOM_ARENA;
         if (own ? !hasCustom_ : start.arena >= kArenaCount) { error_ = "No llegó el mapa del anfitrión. Vuelve a entrar"; Leave(); return; }
         const Arena& arena = own ? custom_ : arenas_[start.arena];
-        MatchConfig config; config.arena = start.arena; config.seed = start.seed; config.skill = static_cast<BotSkill>(std::min<int>(start.skill, 2)); config.totalFighters = std::clamp<int>(start.fighters, 2, kMaxFighters);
+        MatchConfig config; config.arena = start.arena; config.seed = start.seed; config.skill = static_cast<BotSkill>(std::min<int>(start.skill, 2)); config.totalFighters = std::clamp<int>(start.fighters, 2, kContestants); config.mode = static_cast<GameMode>(std::min<int>(start.mode, kModeCount - 1));
         std::vector<PlayerEntry> people(net::MAX_PLAYERS);
-        for (int i = 0; i < net::MAX_PLAYERS; ++i) if ((lobby.activePlayerMask >> i) & 1) people[i] = {lobby.names[i], lobby.characters[i], lobby.colors[i], true};
+        for (int i = 0; i < net::MAX_PLAYERS; ++i) if ((lobby.activePlayerMask >> i) & 1) people[i] = {lobby.names[i], FromWire(lobby.outfits[i]), lobby.colors[i], true};
         match.Start(arena, config, people, true);
         me_ = lobby.yourSlot; playing_ = started = true; accumulator_ = 0; lastSnapshot_ = 0; snapshotsSeen = 0; sequence_ = 0; moves_ = {}; epoch_ = 0; events.clear();
         for (int i = 0; i < kMaxFighters; ++i) match.fighters[i].net = match.fighters[i].body.pos;
@@ -336,6 +378,7 @@ void Session::Poll() {
             const Event& e = events[i]; Body& mine = match.fighters[me_].body;
             if (e.type == EventType::ShotSpawn) { match.SpawnReplicaShot(e); match.fighters[e.a].muzzle = (e.c & 3) ? 0 : .06f; }
             else if (e.type == EventType::ShotEnd) match.EndReplicaShot(e.id);
+            else if (e.type == EventType::Dig) match.BreakTiles(e.pos, e.id | (static_cast<uint32_t>(e.extra) << 16));
             else if (e.type == EventType::Hit) match.fighters[e.a].hurt = .16f;
             else if (e.type == EventType::Impulse) { if (e.b == 1) mine.vel.y = e.vel.y; else mine.vel = Vector2Add(mine.vel, e.vel); }
             else if (e.type == EventType::ChestOpen && e.b < match.chests.size()) match.chests[e.b].openTime = 0;
@@ -389,7 +432,7 @@ void Session::StepClient(const FighterInput& mine) {
     if (f.epoch != epoch_) { epoch_ = f.epoch; f.body = {}; f.body.pos = f.net; }
     f.aim = mine.aim;
     if (f.alive && !match.over) {
-        Stats moving = f.stats; if (f.adrenaline > 0) moving.speed *= 1.3f;
+        const Stats moving = match.MovingStats(me_);
         const float slow = (f.frozen > 0 ? .5f : 1.0f) * (f.shieldUp ? .72f : 1.0f);
         const uint32_t ev = MoveBody(match.map, f.body, mine, moving, slow, kStep);
         constexpr uint32_t bits[6] = {BE_Jump | BE_WallJump, BE_AirJump, BE_Dash, BE_Land, BE_Pad, BE_Lava};

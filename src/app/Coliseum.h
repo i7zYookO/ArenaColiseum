@@ -16,7 +16,7 @@ bool ParseEndpoint(const std::string& text, std::string& host, uint16_t& port);
 
 class Coliseum {
 public:
-    enum class Page { Home, Setup, Online, Lobby, Character, Arsenal, Modes, Options, Editor, Playing };
+    enum class Page { Home, Setup, Online, Lobby, Character, Draw, Arsenal, Modes, Options, Editor, Playing };
     enum class Action { None, Quit, ClassicArena, Endless, ClassicEditor, Cosmetics };
     struct Pointer { Vector2 at{}; bool pressed{false}, down{false}; };
 
@@ -44,7 +44,20 @@ private:
     RenderTexture2D MakePreview(const royale::Arena& arena);
     void ReloadArenas();
     void PickArena(int arena) { profile_.arena = arena; theme_ = static_cast<int>(arenas_[arena].theme); }
-    void Hero(int character, int color, Vector2 feet, float scale, int pose, bool weapon = false);
+    void Hero(const royale::Outfit& outfit, int color, Vector2 feet, float scale, int pose, bool weapon = false);
+    // Wardrobe.cpp: clothes, weapon skins and the drawing of the player.
+    void DrawPage();
+    void Coins(float x, float y, royale::Align align = royale::Align::Left);
+    void Wear(int slot, int id);
+    void EarnCoins(const royale::Match& m, int me);
+    // TestPanel.cpp: the panel of the test mode and the weapons of Deathmatch.
+    void TestPanel();
+    void WeaponPicker();
+    int WeaponGrid(Rectangle r, int selected);
+    void ChooseWeapon(int hand, int weapon);
+    Rectangle PanelRect() const;
+    bool OverPanel() const { return panel_ && CheckCollisionPointRec(ui_.mouse, PanelRect()); }
+    bool ModeTabs(int id, float x, float y, float w, int& mode, bool test);
     void ChatBox(Rectangle r, bool always);
     void UpdateCloud();
     void AutoUpdate(float dt);
@@ -79,5 +92,17 @@ private:
     size_t chatSeen_{0};
     royale::FighterInput counters_{};
     int newRecord_{0};
+#ifdef ARENA_ADMIN
+    bool admin_{true};
+#else
+    bool admin_{false};
+#endif
+    bool panel_{false};             // test panel or weapon picker, over the match
+    int panelTab_{0}, panelHand_{0}, panelTip_{-1}; bool panelRemove_{false};
+    float resend_{0};               // Deathmatch weapons are asked for until the host agrees
+    int bossKills_{0}, coinsWon_{0}, giftSlot_{-1}, giftId_{0};
+    royale::Outfit trial_;          // what is being tried on
+    int slot_{0};
+    std::string sheet_; std::vector<std::string> undo_; char ink_{'A'}; bool mirror_{true}, fill_{false}, stroke_{false};
 };
 }  // namespace ac::app

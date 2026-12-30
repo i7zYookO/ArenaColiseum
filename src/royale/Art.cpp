@@ -61,7 +61,7 @@ void Outline(Image& img, int cx, int cy, int w, int h, Color color = kOutline) {
 struct Look { const char* rows[13]; Color leg, boot; };
 // 14x13 upper bodies facing right. A/a/L team colour, S/s skin, M/m metal, K dark,
 // W white, R red, Y/y gold, B/b leather, C glow, O/o orange fur, G grey, D visor.
-const Look kLooks[kCharacterCount] = {
+const Look kLooks[kFirstCreatureLook + 4] = {
     {{"....RRRRR.....", "..RRRRRRRRR...", ".RRRMMMMMMR...", ".RRMMWMMMMM...", ".RRMMMMMMMM...", ".RRMYYYYYYYY..", "..RMMKKWKKW...",
       "...MMMMKKKM...", "....mMMKKM....", ".AAYYYYYYYSS..", "AAASSYYYYSSS..", "AAaBBBYYBBBS..", "AAaBYBYBYBY..."}, {214, 158, 116, 255}, {126, 78, 46, 255}},
     {{"..............", "....KKKKKK....", "...KKKKKKKKK..", "...KKKKKKKKK..", "A.AAAAAALLLL..", "AAaKSSSSSSSK..", ".A.KSSWKSSWK..",
@@ -93,7 +93,19 @@ const Look kLooks[kCharacterCount] = {
     {{"..VVV....VVV..", ".VWWWV..VWWWV.", ".VWKKVVVVWKKV.", ".VVVVVVVVVVVV.", ".VVVVVVVVVVVV.", ".VVVvVVVVvVVV.", ".VKVVVVVVVVKV.",
       ".VVKKKKKKKKVV.", "..VWWWWWWWWV..", "...AAWWWWAA...", "..VAAAWWAAAV..", "..VAALLLLAAV..", "...AAAAAAAA..."}, {92, 172, 74, 255}, {232, 176, 62, 255}},
     {{".Y..........Y.", ".YY........YY.", "..YYRRRRRRYY..", "...RRRRRRRR...", "..RRRRRRRRRR..", "..RYYRRRRYYR..", "..RYKRRRRYKR..",
-      "..RRRRRRRRRR..", "...RWKWWKWR...", "..rAAAAAAAAr..", ".RRAALLLLAARR.", ".RRAAAYYAAARR.", "...AAAAAAAA..."}, {188, 42, 56, 255}, {70, 28, 44, 255}}};
+      "..RRRRRRRRRR..", "...RWKWWKWR...", "..rAAAAAAAAr..", ".RRAALLLLAARR.", ".RRAAAYYAAARR.", "...AAAAAAAA..."}, {188, 42, 56, 255}, {70, 28, 44, 255}},
+    // The body everybody shares, with plain clothes.
+    {{"..............", "....bbbbbb....", "...bBBBBBBb...", "...bBBBBBBBb..", "...BSSSSSSSS..", "...SSSSSSSSS..", "...SSWKSSWKS..",
+      "...SSSSSSSSS..", "....SSSSSSs...", "...AAAAAAAA...", "..AAAAAALAAA..", "..SAAAAALAAS..", "...aaaaaaaa..."}, {92, 100, 136, 255}, {58, 54, 80, 255}},
+    // Creatures of the arena: guard, brute, queen and titan.
+    {{"......RR......", ".....RRRR.....", "...KKKKKKKK...", "..KKKKKKKKKK..", "..KGGGGGGGGK..", "..KGKKKKKKKK..", "..KGKRRKKRRK..",
+      "..KGKKKKKKKK..", "...KGGGGGGK...", "..GGKKKKKKGG..", ".GGGKKRRKKGGG.", ".KKGKKRRKKGKK.", "...GGGGGGGG..."}, {62, 60, 84, 255}, {38, 36, 54, 255}},
+    {{"..............", "....vvvvvv....", "...vVVVVVVv...", "..vVVVVVVVVv..", "..VvvvVVvvvV..", "..VKKKVVKKKV..", "..VVYKVVYKVV..",
+      "..VVVVvvVVVV..", "..VWKKKKKKWV..", "VVVVWKKKKWVVVV", "VVVBBVVVVBBVVV", "VvVVBBBBBBVVvV", "VV..BBYYBB..VV"}, {92, 162, 74, 255}, {94, 58, 40, 255}},
+    {{"..Y...YY...Y..", "..YY.YCCY.YY..", "..YYYYCCYYYY..", "..AAAAAAAAAA..", ".AAPPPPPPPPAA.", ".AAPPPPPPPPAA.", ".AAPCKPPCKPAA.",
+      "AAAPPPPPPPPAAA", "AA..PPRRPP..AA", "A..AAYYYYAA..A", "..CAALLLLAAC..", ".CCaALLLLAaCC.", "..aaaaaaaaaa.."}, {222, 96, 150, 255}, {250, 202, 84, 255}},
+    {{".K..........K.", ".KK........KK.", "..KKmmmmmmKK..", "..mmmmmmmmmm..", ".mmGGGGGGGGmm.", ".mGGGGGGGGGGm.", ".mGOYGGGGOYGm.",
+      ".mGGGGGGGGGGm.", "mmmGKOKOKOGmmm", "mmmmGGGGGGmmmm", "mGmGGOYYOGGmGm", "mG.GGOYYOGG.Gm", "...mGGOOGGm..."}, {112, 118, 142, 255}, {74, 50, 56, 255}}};
 
 Color Key(char c, Color team) {
     switch (c) {
@@ -131,9 +143,14 @@ void DrawLeg(Image& img, int hipX, int hipY, int floorY, Leg leg, Color skin, Co
     Box(img, hipX + leg.foot, footY, 4, 1, boot);
 }
 
-Texture2D BuildCharacter(int id, Color team, bool white) {
+Texture2D BuildCharacter(const Outfit& o, Color team, bool white) {
     Image img = GenImageColor(kFrameSize * PoseCount, kFrameSize, BLANK);
-    const Look& look = kLooks[id];
+    const bool drawn = o.sprite.size() == static_cast<size_t>(kSpriteLetters);
+    auto known = [](int part) { return part < static_cast<int>(std::size(kLooks)) ? part : kBasePart; };
+    const Look &head = kLooks[known(o.head)], &chest = kLooks[known(o.chest)], &legs = kLooks[known(o.legs)];
+    const int id = o.chest;  // tails and capes come with the chest
+    Color leg = legs.leg, boot = legs.boot;
+    if (drawn && o.legs == kOwnPart) { const Color a = Key(o.sprite[kSpriteW * kSpriteH], team), b = Key(o.sprite[kSpriteW * kSpriteH + 1], team); if (a.a) leg = a; if (b.a) boot = b; }
     for (int f = 0; f < PoseCount; ++f) {
         const FrameSpec& s = kFrames[f];
         const int ox = f * kFrameSize, top = 7 + s.bob, floor = kFrameSize - 2;
@@ -153,16 +170,17 @@ Texture2D BuildCharacter(int id, Color team, bool white) {
             const bool flying = f >= PoseRun && f <= PoseDash;
             for (int i = 0; i < 7; ++i) Box(img, ox + 7 - (flying ? i / 2 + (f % 2) : i / 5), hip - 3 + i - (flying ? i / 3 : 0), 5, 1, Shade(team, i % 3 == 2 ? -.45f : -.32f));
         }
-        DrawLeg(img, ox + 9, hip, floor, s.back, Shade(look.leg, -.3f), Shade(look.boot, -.3f));
-        DrawLeg(img, ox + 14, hip, floor, s.front, look.leg, look.boot);
+        DrawLeg(img, ox + 9, hip, floor, s.back, Shade(leg, -.3f), Shade(boot, -.3f));
+        DrawLeg(img, ox + 14, hip, floor, s.front, leg, boot);
         for (int y = 0; y < 13; ++y) for (int x = 0; x < 14; ++x) {
-            Color c = Key(look.rows[y][x], team);
+            const bool top9 = y < kHeadRows, own = drawn && (top9 ? o.head : o.chest) == kOwnPart;
+            Color c = Key(own ? o.sprite[y * kSpriteW + x] : (top9 ? head : chest).rows[y][x], team);
             if (!c.a) continue;
             const int shift = y < 9 ? s.lean : 0;
             Put(img, ox + 7 + x + shift, top + y, c);
         }
         if (f == PoseHurt)  // closed eyes read as pain at this size
-            for (int x = 10; x < 20; ++x) if (Get(img, ox + x, top + 6).r > 230 && Get(img, ox + x, top + 6).b > 230 && id != 5) Put(img, ox + x, top + 6, Key('K', team));
+            for (int x = 10; x < 20; ++x) if (Get(img, ox + x, top + 6).r > 230 && Get(img, ox + x, top + 6).b > 230 && o.head != 5 && o.head != kOwnPart) Put(img, ox + x, top + 6, Key('K', team));
         Outline(img, ox, 0, kFrameSize, kFrameSize);
     }
     if (white) for (int i = 0; i < img.width * img.height; ++i) { Color& c = static_cast<Color*>(img.data)[i]; if (c.a) c = WHITE; }
@@ -197,7 +215,11 @@ Grip GripOf(const std::vector<const char*>& art) {
     for (int y = 0; y < static_cast<int>(art.size()); ++y) for (int x = 0; art[y][x]; ++x) if (art[y][x] == 'g') return {x, y};
     return {};
 }
-Texture2D BuildWeapon(const WeaponDef& w) {
+struct SkinInks { const char* name; Color main, accent; };
+constexpr SkinInks kSkins[kSkinCount] = {{"Normal", {}, {}}, {"Oro", {250, 202, 84, 255}, {190, 128, 44, 255}}, {"Rubí", {222, 50, 76, 255}, {98, 22, 46, 255}}, {"Hielo", {176, 234, 255, 255}, {78, 136, 216, 255}},
+    {"Neón", {64, 226, 234, 255}, {248, 70, 170, 255}}, {"Selva", {104, 150, 76, 255}, {132, 94, 56, 255}}, {"Galaxia", {92, 66, 188, 255}, {232, 124, 250, 255}}, {"Dulce", {250, 166, 206, 255}, {255, 246, 250, 255}}, {"Obsidiana", {64, 58, 86, 255}, {255, 116, 46, 255}}};
+Texture2D BuildWeapon(WeaponDef w, int skin = 0) {
+    if (skin) { w.main = kSkins[skin].main; w.accent = kSkins[skin].accent; }
     const auto& art = kWeaponArt[w.art];
     const int width = static_cast<int>(std::strlen(art[0])) + 2, height = static_cast<int>(art.size()) + 2;
     Image img = GenImageColor(width, height, BLANK);
@@ -210,6 +232,10 @@ Texture2D BuildWeapon(const WeaponDef& w) {
             case 'G': c = {148, 154, 174, 255}; break; case 'W': c = Shade(w.main, .72f); break;
             case 'C': c = {150, 250, 255, 255}; break; default: break;
         }
+        if (skin == 6 && c.a && (x * 7 + y * 5) % 11 == 0) c = {255, 240, 255, 255};           // stars
+        if (skin == 5 && art[y][x] == 'M' && (x / 2 + y) % 3 == 0) c = Shade(w.main, -.3f);     // camouflage
+        if (skin == 7 && art[y][x] == 'M' && (x + y) % 4 < 2) c = w.accent;                    // stripes
+        if (skin == 8 && art[y][x] == 'M' && (x * 3 + y * 4) % 9 == 0) c = w.accent;           // embers
         if (c.a) Put(img, x + 1, y + 1, y == 0 || art[y - 1][x] == '.' ? Shade(c, .14f) : c);
     }
     Outline(img, 0, 0, width, height);
@@ -266,6 +292,8 @@ const char* const kPerkArt[P_COUNT] = {  // rows separated by '/'
     /*Drone*/ "###.....###/.#.......#/.#########/...#ooo#/..##o#o##/..##ooo##/...#####/....###/.....o/....o.o/...o...o",
     /*Fury*/ "#.........#/##.......##/.###...###/.#########/.#oo###oo#/.##oo#oo##/.#########/.##ooooo##/..#o#o#o#/...#####",
     /*LastBullet*/ ".....#/....###/....###/...#####/...#####/...ooooo/...ooooo/...ooooo/...ooooo/..#######/..#######",
+    /*Beam*/ "/###/#o###/#oo########/#ooooooooo#/#oooooooooo/#ooooooooo#/#oo########/#o###/###",
+    /*Dig*/ ".....##/....####/...##..##/...#....#/..oo/.ooo.#.#.#/ooo...###/oo..#######/...###.###/..###.#.###/.###########",
 };
 
 Image BuildPerkSheet() {
@@ -579,39 +607,73 @@ void Art::Unload() {
     for (auto& [k, t] : characters_) UnloadTexture(t);
     for (auto& [k, t] : silhouettes_) UnloadTexture(t);
     characters_.clear(); silhouettes_.clear();
+    for (auto& [k, t] : skins_) UnloadTexture(t);
+    skins_.clear();
     for (auto& t : weapons_) { if (t.id) UnloadTexture(t); t = {}; }
     for (int i = 0; i < kThemeCount; ++i) if (themeReady_[i]) { UnloadTexture(themes_[i].tiles); for (auto& l : themes_[i].layers) UnloadTexture(l); themeReady_[i] = false; }
     for (Texture2D* t : {&perks_, &chests_, &glow_}) { if (t->id) UnloadTexture(*t); *t = {}; }
 }
 
-Texture2D Art::Character(int character, int color) {
-    character = std::clamp(character, 0, kCharacterCount - 1); color = std::clamp(color, 0, kColorCount - 1);
-    auto [it, added] = characters_.try_emplace(character * 16 + color);
-    if (added) it->second = BuildCharacter(character, kTeamColors[color], false);
+namespace {
+std::string OutfitKey(const Outfit& o, int color) { return std::string{static_cast<char>(o.head), static_cast<char>(o.chest), static_cast<char>(o.legs), static_cast<char>(color)} + o.sprite; }
+}
+const char* SkinName(int skin) { return kSkins[std::clamp(skin, 0, kSkinCount - 1)].name; }
+Color InkColor(char letter, int color) { return Key(letter, kTeamColors[std::clamp(color, 0, kColorCount - 1)]); }
+std::string SpriteOf(const Outfit& o) {
+    const bool drawn = o.sprite.size() == static_cast<size_t>(kSpriteLetters);
+    std::string s;
+    for (int y = 0; y < kSpriteH; ++y) for (int x = 0; x < kSpriteW; ++x) {
+        const int part = y < kHeadRows ? o.head : o.chest;
+        s += part == kOwnPart ? (drawn ? o.sprite[y * kSpriteW + x] : '.') : kLooks[std::min(part, kBasePart)].rows[y][x];
+    }
+    if (o.legs == kOwnPart && drawn) return s + o.sprite.substr(kSpriteW * kSpriteH);
+    // The nearest letters to the colours of the trousers and the boots.
+    for (Color want : {kLooks[std::min<int>(o.legs, kBasePart)].leg, kLooks[std::min<int>(o.legs, kBasePart)].boot}) {
+        char best = 'K'; int distance = 1 << 30;
+        for (const char* k = kSpriteInks + 1; *k; ++k) { if (*k == 'A' || *k == 'a' || *k == 'L') continue; const Color c = Key(*k, WHITE); const int d = (c.r - want.r) * (c.r - want.r) + (c.g - want.g) * (c.g - want.g) + (c.b - want.b) * (c.b - want.b); if (d < distance) { distance = d; best = *k; } }
+        s += best;
+    }
+    return s;
+}
+
+Texture2D Art::Character(const Outfit& outfit, int color) {
+    color = std::clamp(color, 0, kColorCount - 1);
+    if (characters_.size() > 220) { rlDrawRenderBatchActive(); for (auto& [k, t] : characters_) UnloadTexture(t); characters_.clear(); }  // someone drawing leaves many behind
+    auto [it, added] = characters_.try_emplace(OutfitKey(outfit, color));
+    if (added) it->second = BuildCharacter(outfit, kTeamColors[color], false);
     return it->second;
 }
 
-void Art::DrawCharacter(int character, int color, int frame, Vector2 feet, bool left, Color tint, float scale, bool silhouette) {
+void Art::DrawCharacter(const Outfit& outfit, int color, int frame, Vector2 feet, bool left, Color tint, float scale, bool silhouette) {
     Texture2D t;
     if (silhouette) {
-        auto [it, added] = silhouettes_.try_emplace(std::clamp(character, 0, kCharacterCount - 1));
-        if (added) it->second = BuildCharacter(it->first, WHITE, true);
+        if (silhouettes_.size() > 220) { rlDrawRenderBatchActive(); for (auto& [k, old] : silhouettes_) UnloadTexture(old); silhouettes_.clear(); }
+        auto [it, added] = silhouettes_.try_emplace(OutfitKey(outfit, 0));
+        if (added) it->second = BuildCharacter(outfit, WHITE, true);
         t = it->second;
-    } else t = Character(character, color);
+    } else t = Character(outfit, color);
     const float s = static_cast<float>(kFrameSize);
     DrawTexturePro(t, {frame * s, 0, left ? -s : s, s}, {feet.x - s * scale * .5f, feet.y - (s - 1) * scale, s * scale, s * scale}, {}, 0, tint);
 }
 
-void Art::DrawWeapon(int weapon, Vector2 hand, float angle, float scale, Color tint) {
-    const Texture2D t = weapons_[std::clamp(weapon, 0, kWeaponCount - 1)];
+Texture2D Art::WeaponTexture(int weapon, int skin) {
+    weapon = std::clamp(weapon, 0, kWeaponCount - 1);
+    if (skin <= 0 || skin >= kSkinCount) return weapons_[weapon];
+    auto [it, added] = skins_.try_emplace(skin * 256 + weapon);
+    if (added) it->second = BuildWeapon(Weapon(weapon), skin);
+    return it->second;
+}
+
+void Art::DrawWeapon(int weapon, Vector2 hand, float angle, float scale, Color tint, int skin) {
+    const Texture2D t = WeaponTexture(weapon, skin);
     const Grip g = GripOf(kWeaponArt[Weapon(weapon).art]);
     const bool flip = std::cos(angle) < 0;
     const float w = static_cast<float>(t.width), h = static_cast<float>(t.height), gy = flip ? h - g.y - 1.5f : g.y + 1.5f;
     DrawTexturePro(t, {0, 0, w, flip ? -h : h}, {hand.x, hand.y, w * scale, h * scale}, {(g.x + 1.5f) * scale, gy * scale}, angle * RAD2DEG, tint);
 }
 
-void Art::DrawWeaponIcon(int weapon, Rectangle box, Color tint) {
-    const Texture2D t = weapons_[std::clamp(weapon, 0, kWeaponCount - 1)];
+void Art::DrawWeaponIcon(int weapon, Rectangle box, Color tint, int skin) {
+    const Texture2D t = WeaponTexture(weapon, skin);
     const float s = std::max(1.0f, std::floor(std::min(box.width / t.width, box.height / t.height)));
     DrawTexturePro(t, {0, 0, static_cast<float>(t.width), static_cast<float>(t.height)},
         {std::floor(box.x + (box.width - t.width * s) * .5f), std::floor(box.y + (box.height - t.height * s) * .5f), t.width * s, t.height * s}, {}, 0, tint);
@@ -655,14 +717,25 @@ void Art::DrawGlow(Vector2 at, float radius, Color color) {
 }
 
 RenderTexture2D Art::BakeMap(const world::Map& map, royale::Theme theme) {
-    const ThemeArt& art = Theme(theme);
-    const Palette& p = kPalettes[static_cast<int>(theme)];
     const int w = world::MapWidth(map), h = world::MapHeight(map);
     RenderTexture2D rt = LoadRenderTexture(w * 16, h * 16);
     SetTextureFilter(rt.texture, TEXTURE_FILTER_POINT);
+    PaintMap(rt, map, theme, 0, 0, w, h);
+    return rt;
+}
+
+void Art::RepaintMap(RenderTexture2D& baked, const world::Map& map, royale::Theme theme, int x, int y) {
+    PaintMap(baked, map, theme, std::max(0, x - 7), std::max(0, y - 7), std::min(world::MapWidth(map), x + 8), std::min(world::MapHeight(map), y + 20));
+}
+
+void Art::PaintMap(const RenderTexture2D& rt, const world::Map& map, royale::Theme theme, int x0, int y0, int x1, int y1) {
+    const ThemeArt& art = Theme(theme);
+    const Palette& p = kPalettes[static_cast<int>(theme)];
+    const int w = world::MapWidth(map), h = world::MapHeight(map);
     auto solid = [&](int x, int y) { return x < 0 || y < 0 || x >= w || y >= h || world::IsSolid(map, x, y); };
     auto cell = [&](int c, int x, int y, Color tint = WHITE) { DrawTextureRec(art.tiles, {c * 16.0f, 0, 16, 16}, {x * 16.0f, y * 16.0f}, tint); };
     BeginTextureMode(rt);
+    BeginScissorMode(x0 * 16, y0 * 16, (x1 - x0) * 16, (y1 - y0) * 16);
     ClearBackground(BLANK);
     // Translucent shading must darken the colour without punching holes in the texture alpha.
     rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ONE, RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD, RL_FUNC_ADD);
@@ -670,7 +743,7 @@ RenderTexture2D Art::BakeMap(const world::Map& map, royale::Theme theme) {
     // Rooms get a back wall: somewhere with walls at both sides and a roof.
     const int room = theme == Theme::Sky ? 14 : theme == Theme::Candy ? 18 : 22;  // widest indoor space
     auto wall = [&](int x, int y, int dir) { for (int d = 1; d <= room; ++d) for (int k = -4; k <= 4; ++k) { const int a = x + d * dir, b = y + k; if (a < 0 || a >= w) return false; if (b > 0 && b < h - 1 && world::IsSolid(map, a, b)) return true; } return false; };
-    for (int y = 1; y < h; ++y) for (int x = 1; x < w - 1; ++x) {
+    for (int y = std::max(1, y0); y < y1; ++y) for (int x = std::max(1, x0); x < std::min(w - 1, x1); ++x) {
         if (solid(x, y) || !wall(x, y, -1) || !wall(x, y, 1)) continue;
         bool roof = false; for (int k = 1; k < 26 && y - k > 0 && !roof; ++k) roof = world::IsSolid(map, x, y - k);
         if (!roof) continue;
@@ -682,7 +755,7 @@ RenderTexture2D Art::BakeMap(const world::Map& map, royale::Theme theme) {
     // Posts behind the platforms, so they look built instead of floating.
     auto platform = [&](int x, int y) { return y >= 0 && y < h && x >= 0 && x < w && world::IsPlatform(map, x, y); };
     const Color post = Shade(p.c, theme == Theme::Neon || theme == Theme::Orbital ? .06f : -.18f);
-    for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) {
+    for (int y = std::max(0, y0 - 16); y < y1; ++y) for (int x = x0; x < x1; ++x) {
         if (!platform(x, y)) continue;
         int run = 0; while (platform(x - run - 1, y)) ++run;
         const bool last = !platform(x + 1, y);
@@ -694,7 +767,7 @@ RenderTexture2D Art::BakeMap(const world::Map& map, royale::Theme theme) {
         DrawRectangle(x * 16 + 4, end * 16 - 3, 8, 3, post);
         for (int k = 0; k < 5; ++k) { DrawRectangle(x * 16 + 1 + k, y * 16 + 5 + k, 2, 2, post); DrawRectangle(x * 16 + 13 - k, y * 16 + 5 + k, 2, 2, post); }
     }
-    for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) {
+    for (int y = y0; y < y1; ++y) for (int x = x0; x < x1; ++x) {
         const char t = map.rows[y][x];
         const float n = Noise(x, y, 77);
         const float X = x * 16.0f, Y = y * 16.0f;
@@ -719,8 +792,8 @@ RenderTexture2D Art::BakeMap(const world::Map& map, royale::Theme theme) {
         }
     }
     EndBlendMode();
+    EndScissorMode();
     EndTextureMode();
-    return rt;
 }
 
 }  // namespace ac::royale

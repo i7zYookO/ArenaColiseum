@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 namespace ac::royale {
 namespace {
@@ -49,15 +50,15 @@ constexpr WeaponDef kWeapons[kWeaponCount] = {
     {"Riel","Cruza todo lo que encuentra.",WC::Precision,R::Epic,72,1.25f,1500,1,0,4,2.0f,2.8f,1.1f,0,0,9,130,0,1,E::Shock,.5f,0,0,10,{88,226,240,255},{44,62,118,255}},
     {"Ojo de Dios","Un tiro, una historia.",WC::Precision,R::Legendary,105,1.35f,1300,1,0,4,2.0f,3,1.5f,0,0,2,200,0,1,E::None,0,0,WF_Grow,10,{255,214,96,255},{236,238,248,255}},
     // Pesadas
-    {"Yunque","Lenta. Muy lenta. Muy fuerte.",WC::Heavy,R::Uncommon,38,.6f,380,1,.03f,8,2.1f,4.5f,1.4f,60,0,0,230,0,1,E::None,0,0,0,11,{106,110,126,255},{64,56,70,255}},
+    {"Yunque","Lenta. Muy lenta. Muy fuerte.",WC::Heavy,R::Uncommon,38,.6f,380,1,.03f,8,2.1f,4.5f,1.4f,60,0,0,230,0,1,E::None,0,0,WF_Dig,11,{106,110,126,255},{64,56,70,255}},
     {"Ametralladora","Cien motivos para agacharse.",WC::Heavy,R::Uncommon,10.5f,.095f,480,1,.11f,100,3.2f,2,1.1f,0,0,0,35,0,1,E::None,0,0,0,12,{98,112,88,255},{170,142,78,255}},
     {"Minigun","El ruido también asusta.",WC::Heavy,R::Epic,10,.05f,520,1,.13f,150,3.6f,2,1.1f,0,0,0,30,0,1,E::None,0,0,WF_Kick,12,{182,188,204,255},{212,80,66,255}},
-    {"Rompemuros","Bolas de hierro que rebotan.",WC::Heavy,R::Rare,40,.7f,430,1,.02f,6,2.1f,5,2.4f,320,4,1,240,0,1,E::None,0,0,0,11,{88,82,104,255},{222,142,70,255}},
+    {"Rompemuros","Bolas de hierro que rebotan.",WC::Heavy,R::Rare,40,.7f,430,1,.02f,6,2.1f,5,2.4f,320,4,1,240,0,1,E::None,0,0,WF_Dig,11,{88,82,104,255},{222,142,70,255}},
     {"Sierra","Discos que van y regresan.",WC::Heavy,R::Rare,27,.62f,430,1,.02f,7,1.8f,5,1.7f,0,0,9,40,0,1,E::None,0,0,WF_Boomerang,13,{214,218,226,255},{214,72,64,255}},
-    {"Cañón de plasma","Esferas que crecen al volar.",WC::Heavy,R::Legendary,44,.52f,300,1,.02f,12,2.2f,4,1.9f,0,0,3,110,0,1,E::Shock,.3f,0,WF_Grow,6,{92,255,190,255},{40,96,112,255}},
+    {"Cañón de plasma","Esferas que crecen al volar.",WC::Heavy,R::Legendary,44,.52f,300,1,.02f,12,2.2f,4,1.9f,0,0,3,110,0,1,E::Shock,.3f,0,WF_Grow|WF_Dig,6,{92,255,190,255},{40,96,112,255}},
     // Explosivas
     {"Tubo casero","Hecho en el patio.",WC::Explosive,R::Common,30,.95f,360,1,.05f,3,1.9f,3,1.8f,420,0,0,170,38,1,E::None,0,0,0,14,{124,150,88,255},{88,74,60,255}},
-    {"Lanzacohetes","Directo y sin sutilezas.",WC::Explosive,R::Rare,54,1.05f,330,1,.01f,3,2.3f,3.6f,2.0f,0,0,0,260,52,1,E::None,0,0,WF_Accel,14,{94,134,96,255},{222,92,66,255}},
+    {"Lanzacohetes","Directo y sin sutilezas.",WC::Explosive,R::Rare,54,1.05f,330,1,.01f,3,2.3f,3.6f,2.0f,0,0,0,260,52,1,E::None,0,0,WF_Accel|WF_Dig,14,{94,134,96,255},{222,92,66,255}},
     {"Sembradora","Minas pegajosas con paciencia.",WC::Explosive,R::Rare,50,.85f,300,1,.03f,4,2.0f,3.4f,14,460,0,0,200,46,1,E::None,0,0,WF_Mine,14,{198,82,82,255},{66,70,84,255}},
     {"Pelota bomba","Rebota, rebota y revienta.",WC::Explosive,R::Uncommon,38,.8f,380,1,.04f,4,1.9f,3.6f,2.2f,420,4,0,190,42,1,E::None,0,0,0,14,{240,150,64,255},{74,76,92,255}},
     {"Racimo","Una se convierte en siete.",WC::Explosive,R::Epic,32,1.0f,370,1,.02f,3,2.2f,3.8f,1.4f,380,0,0,180,40,1,E::None,0,0,WF_Split,14,{226,196,76,255},{140,60,120,255}},
@@ -67,7 +68,7 @@ constexpr WeaponDef kWeapons[kWeaponCount] = {
     {"Búmeran","Siempre vuelve. Tú, no sé.",WC::Exotic,R::Uncommon,24,.55f,420,1,0,2,.8f,4,1.5f,0,0,9,60,0,1,E::None,0,0,WF_Boomerang,13,{92,196,232,255},{226,172,82,255}},
     {"Bastón de serpiente","Hechizos que ondulan.",WC::Exotic,R::Rare,19,.24f,340,1,.02f,16,1.5f,3,1.6f,0,0,1,40,0,1,E::Poison,.4f,1.0f,WF_Wave,17,{122,214,98,255},{128,82,52,255}},
     {"Cetro del invierno","Esquirlas en abanico.",WC::Exotic,R::Epic,13,.4f,420,5,.2f,10,1.6f,2.6f,1.0f,0,0,1,40,0,1,E::Ice,.5f,0,0,17,{158,224,255,255},{86,98,182,255}},
-    {"Agujero negro","Atrae a todos a la fiesta.",WC::Exotic,R::Legendary,46,1.2f,190,1,0,3,2.4f,5,2.0f,0,0,5,300,58,1,E::None,0,0,WF_Pull|WF_Grow,18,{128,70,206,255},{26,18,46,255}},
+    {"Agujero negro","Atrae a todos a la fiesta.",WC::Exotic,R::Legendary,46,1.2f,190,1,0,3,2.4f,5,2.0f,0,0,5,300,58,1,E::None,0,0,WF_Pull|WF_Grow|WF_Dig,18,{128,70,206,255},{26,18,46,255}},
     {"Colmillo","Lo que quita, te lo da.",WC::Exotic,R::Epic,14,.15f,430,1,.05f,24,1.5f,2.4f,.9f,0,0,0,25,0,1,E::None,0,.8f,WF_Leech,2,{196,40,66,255},{48,26,40,255}},
     {"Arcoíris","Fuegos artificiales de verdad.",WC::Exotic,R::Legendary,12,.16f,460,2,.09f,30,1.6f,3,1.6f,0,2,1,45,0,1,E::Fire,.2f,1.5f,WF_Split,18,{255,120,186,255},{110,210,255,255}},
 };
@@ -123,6 +124,8 @@ constexpr PerkDef kPerks[P_COUNT] = {
     {"Dron","Un dron dispara por ti",G::Utility,R::Epic,2},
     {"Furia","Hasta +45% de daño con poca vida",G::Utility,R::Uncommon,3},
     {"Bala final","La última del cargador hace el triple",G::Utility,R::Uncommon,1},
+    {"Azufre","Cada pocos tiros lanzas un láser que atraviesa muros",G::Attack,R::Legendary,3},
+    {"Demoledor","Tus balas y explosiones rompen los bloques",G::Attack,R::Epic,1},
 };
 static_assert(kPerks[P_COUNT - 1].name != nullptr, "every perk must be described");
 
@@ -209,6 +212,8 @@ Stats ComputeStats(const PerkStacks& s) {
     r.drones = s[P_Drone] + (r.Has(C_Swarm) ? 1 : 0);
     r.fury = .45f * s[P_Fury];
     r.lastBullet = s[P_LastBullet] > 0;
+    r.beam = s[P_Beam] ? 9 - 2 * s[P_Beam] : 0;
+    r.dig = s[P_Dig] > 0;
     return r;
 }
 
@@ -231,6 +236,19 @@ const char* PerkGroupName(PerkGroup g) {
 Color PerkGroupColor(PerkGroup g) {
     constexpr Color colors[] = {{255,112,92,255},{255,170,70,255},{92,190,255,255},{120,230,150,255},{255,110,160,255},{220,190,255,255}};
     return colors[static_cast<int>(g)];
+}
+
+const char* const kSpriteInks = ".ALaWMmGKSsBbYyOoRrPpVvCD";
+
+Outfit CleanOutfit(Outfit o) {
+    bool own = o.sprite.size() == static_cast<size_t>(kSpriteLetters);
+    if (own) for (char& c : o.sprite) if (!c || !std::strchr(kSpriteInks, c)) c = '.';
+    if (!own) o.sprite.clear();
+    auto part = [&](uint8_t& p) { if (p > kBasePart && !(own && p == kOwnPart)) p = kBasePart; };
+    part(o.head); part(o.chest); part(o.legs);
+    if (o.head != kOwnPart && o.chest != kOwnPart && o.legs != kOwnPart) o.sprite.clear();
+    if (o.skin >= kSkinCount) o.skin = 0;
+    return o;
 }
 
 }  // namespace ac::royale

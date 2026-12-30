@@ -6,8 +6,8 @@
 
 namespace ac::net {
 
-static constexpr uint32_t PROTOCOL_VERSION = 4;
-static constexpr int CHARACTER_COUNT = 16, CUSTOM_ARENA = 255;
+static constexpr uint32_t PROTOCOL_VERSION = 5;
+static constexpr int CUSTOM_ARENA = 255;
 static constexpr uint16_t DEFAULT_PORT = 7777;
 static constexpr int MAX_PLAYERS = 4;
 static constexpr uint8_t CHANNEL_RELIABLE = 0;
@@ -46,17 +46,21 @@ struct NetPlayerInput {
     uint8_t moves[6]{};  // jump, air jump, dash, land, pad, lava
 };
 
+// What a fighter wears. The drawing is only used by the parts set to 255.
+struct NetOutfit { uint8_t head{16}, chest{16}, legs{16}, skin{0}; char sprite[186]{}; };
+
 struct NetLobbyUpdate {
     PacketHeader header{PacketType::LobbyUpdate};
     uint8_t playerCount{0}, activePlayerMask{0}, yourSlot{0}, inMatch{0};
-    uint8_t arena{0}, skill{1}, fighters{12};
+    uint8_t arena{0}, skill{1}, fighters{12}, mode{0};
     char names[MAX_PLAYERS][24]{};
-    uint8_t colors[MAX_PLAYERS]{}, characters[MAX_PLAYERS]{};
+    uint8_t colors[MAX_PLAYERS]{};
+    NetOutfit outfits[MAX_PLAYERS]{};
 };
 
 struct NetGameStart {
     PacketHeader header{PacketType::GameStart};
-    uint8_t arena{0}, skill{1}, fighters{12};
+    uint8_t arena{0}, skill{1}, fighters{12}, mode{0};
     uint32_t seed{1};
 };
 
@@ -69,13 +73,14 @@ struct NetChatMessage {
 struct NetJoinInfo {
     PacketHeader header{PacketType::JoinInfo};
     char name[24]{};
-    uint8_t colorIdx{0}, character{0};
+    uint8_t colorIdx{0};
+    NetOutfit outfit;
 };
 #pragma pack(pop)
 
 static_assert(sizeof(PacketHeader) == 1, "Unexpected packet header layout");
 static_assert(sizeof(NetPlayerInput) == 43, "Unexpected player input wire layout");
-static_assert(sizeof(NetGameStart) == 8, "Unexpected game start wire layout");
+static_assert(sizeof(NetGameStart) == 9, "Unexpected game start wire layout");
 
 struct ChatEntry { std::string sender; std::string text; };
 

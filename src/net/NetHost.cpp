@@ -301,7 +301,7 @@ void NetHost::Poll() {
                         for (float* v : {&input.aimX, &input.aimY, &input.posX, &input.posY, &input.velX, &input.velY})
                             *v = std::isfinite(*v) ? std::clamp(*v, -20000.0f, 20000.0f) : 0.0f;
                         input.move = std::clamp<int8_t>(input.move, -100, 100);
-                        input.choice = std::min<uint8_t>(input.choice, 2);
+
                         playerIt->lastInput = input;
                         playerIt->hasInput = true;
                     }
@@ -311,7 +311,7 @@ void NetHost::Poll() {
                         std::string name = SanitizeText(joinInfo.name, sizeof(joinInfo.name));
                         if (!name.empty()) playerIt->name = std::move(name);
                         playerIt->colorIdx = static_cast<uint8_t>(joinInfo.colorIdx % 8);
-                        playerIt->character = static_cast<uint8_t>(joinInfo.character % CHARACTER_COUNT);
+                        playerIt->outfit = joinInfo.outfit; playerIt->outfit.sprite[sizeof(joinInfo.outfit.sprite) - 1] = 0;
                         BroadcastLobbyUpdate();
                     }
                 } else if (header.type == PacketType::ChatMessage) {
@@ -356,14 +356,14 @@ void NetHost::BroadcastLobbyUpdate() {
     update.activePlayerMask = 1;
     CopyWireString(update.names[0], hostName_);
     update.colors[0] = static_cast<uint8_t>(hostColorIdx_ % 8);
-    update.characters[0] = static_cast<uint8_t>(hostCharacter_ % CHARACTER_COUNT);
-    update.arena = arena_; update.skill = skill_; update.fighters = fighters_; update.inMatch = inMatch_;
+    update.outfits[0] = hostOutfit_;
+    update.arena = arena_; update.skill = skill_; update.fighters = fighters_; update.mode = mode_; update.inMatch = inMatch_;
     for (const auto& connected : players_) {
         if (connected.slot <= 0 || connected.slot >= MAX_PLAYERS) continue;
         update.activePlayerMask |= static_cast<uint8_t>(1u << connected.slot);
         CopyWireString(update.names[connected.slot], connected.name);
         update.colors[connected.slot] = static_cast<uint8_t>(connected.colorIdx % 8);
-        update.characters[connected.slot] = static_cast<uint8_t>(connected.character % CHARACTER_COUNT);
+        update.outfits[connected.slot] = connected.outfit;
     }
     for (auto& player : players_) {
         update.yourSlot = static_cast<uint8_t>(player.slot);

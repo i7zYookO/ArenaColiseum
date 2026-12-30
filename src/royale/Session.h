@@ -9,7 +9,9 @@
 #include <vector>
 namespace ac::royale {
 
-struct Identity { std::string name{"Jugador"}; uint8_t character{0}, color{0}; };
+struct Identity { std::string name{"Jugador"}; Outfit outfit; uint8_t color{0}; };
+net::NetOutfit ToWire(const Outfit& o);
+Outfit FromWire(const net::NetOutfit& o);
 
 // Compact, bounds-checked encoding shared by both ends.
 std::vector<uint8_t> WriteSnapshot(const Match& m, int viewer, uint32_t tick);

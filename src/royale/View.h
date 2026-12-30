@@ -49,6 +49,12 @@ private:
     std::deque<Feed> feed_; std::deque<Banner> banners_;
     std::array<Anim, kMaxFighters> anim_{};
     size_t offersSeen_{0};
+    struct Beam { Vector2 a, b; float width, life; Color color; };
+    struct Warning { int slot, kind; Vector2 aim; float time, max; };
+    struct Rock { Vector2 at; float time, max; };
+    std::vector<Beam> beams_; std::vector<Warning> warnings_; std::vector<Rock> rocks_;
+    void DrawArenaEvent(const Match& m, int me, Vector2 corner);
+    void Repaint(const Match& m, Vector2 at);
     float streakT_{0}, heartT_{0}; int streak_{0}, held_{-1}, tick_{0}; bool duel_{false};
 };
 // Layers are drawn to low resolution canvases and enlarged. Interface pixels are

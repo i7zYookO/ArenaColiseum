@@ -36,7 +36,7 @@ public:
     void Disconnect(bool waitForAcknowledgement = true);
     void Poll();
     void SendInput(const NetPlayerInput& input);
-    void SendJoinInfo(const std::string& name, uint8_t colorIdx, uint8_t character = 0);
+    void SendJoinInfo(const std::string& name, uint8_t colorIdx, const NetOutfit& outfit = {});
     void SendChatMessage(const std::string& text);
 
     ClientState GetState() const { return state_; }

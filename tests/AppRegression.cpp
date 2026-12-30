@@ -44,7 +44,14 @@ struct AppRegression {
         click(140, 155); Require(c.page_ == Page::Setup, "Jugar abre la eleccion de arena"); frames(10);
         click(320, 100); Require(c.profile_.arena == 1, "elegir la segunda arena"); click(70, 312); Require(c.profile_.skill == 0, "dificultad"); click(150, 312); shot("menu_jugar");
         click(50, 25); Require(c.page_ == Page::Home, "volver al inicio");
-        click(90, 236); Require(c.page_ == Page::Character, "personaje"); click(549, 90); Require(c.profile_.me.character == 6, "elegir personaje"); click(400, 256); Require(c.profile_.me.color == 3, "elegir color"); shot("menu_personaje");
+        click(90, 236); Require(c.page_ == Page::Character, "personaje");         Require(c.profile_.me.outfit == royale::Outfit{} && c.profile_.coins == 250, "todos empiezan con el cuerpo basico"); shot("menu_ropero");
+        click(551, 116); Require(c.trial_.head == 6 && c.profile_.me.outfit.head == royale::kBasePart, "probarse algo que no es tuyo"); click(127, 287); Require(c.profile_.me.outfit.head == 6 && c.profile_.coins == 90, "comprar con monedas");
+        click(346, 62); click(551, 116); shot("menu_ropero_compra"); click(127, 287); Require(c.profile_.me.outfit.chest == royale::kBasePart && c.profile_.coins == 90, "sin monedas no se compra");
+        click(484, 62); shot("menu_ropero_armas"); click(278, 62); Require(c.trial_ == c.profile_.me.outfit, "lo que no compraste se quita");
+        click(570, 62); Require(c.page_ == Page::Draw && static_cast<int>(c.sheet_.size()) == royale::kSpriteLetters, "creador de sprites"); const std::string blank = c.sheet_;
+        click(480, 97); const char ink = c.ink_; Require(ink != 'A', "elegir tinta"); click(126, 72); Require(c.sheet_[0] == ink && c.sheet_[13] == ink, "el lapiz pinta en espejo"); shot("menu_dibujo"); click(58, 152); Require(c.sheet_ == blank, "deshacer el dibujo");
+        click(126, 72); click(514, 299); Require(c.page_ == Page::Character && c.profile_.me.outfit.head == royale::kOwnPart && c.profile_.me.outfit.sprite == c.sheet_, "usar el dibujo");
+        click(403, 259); Require(c.profile_.me.color == 3, "elegir color"); shot("menu_personaje");
         click(570, 309); Require(c.page_ == Page::Home, "listo");
         click(190, 236); Require(c.page_ == Page::Arsenal, "arsenal"); mouse = {300, 230}; shot("menu_armas"); click(320, 58); mouse = {150, 230}; shot("menu_mejoras"); click(420, 58); shot("menu_combos"); click(50, 25);
         click(90, 268); Require(c.page_ == Page::Modes, "mas modos"); shot("menu_modos");
@@ -63,17 +70,36 @@ struct AppRegression {
         c.paused_ = true; click(320, 298); Require(c.page_ == Page::Editor && !c.session_.playing() && c.profile_.matches == 0, "volver al editor"); click(37, 16); Require(c.page_ == Page::Modes, "salir del editor"); click(50, 25);
         click(140, 155); click(573, 28); frames(10); Require(c.setupPage_ == 1, "segunda hoja de arenas"); shot("menu_jugar_2"); click(320, 210); Require(c.profile_.arena == royale::kArenaCount, "elegir mi arena"); click(483, 28); click(120, 100); Require(c.profile_.arena == 0, "volver a la primera"); click(320, 100); click(50, 25);
         click(190, 268); Require(c.page_ == Page::Options, "opciones"); click(80, 112); Require(app.settings_.music < .25f, "deslizador de musica"); shot("menu_opciones"); click(50, 25);
-        Profile saved; saved.Load(); Require(saved.me.character == 6 && saved.me.color == 3, "el perfil se guarda");
+        Profile saved; saved.Load(); Require(saved.me.outfit == c.profile_.me.outfit && saved.me.color == 3 && saved.coins == 90 && saved.Owns(SlotHead, 6) && !saved.Owns(SlotChest, 6), "el perfil se guarda");
 
         // A whole offline match started from the menu.
-        click(140, 155); click(520, 312); Require(c.page_ == Page::Playing && c.session_.playing(), "A pelear inicia la partida");
+        click(140, 155); c.profile_.mode = 0; click(520, 312); Require(c.page_ == Page::Playing && c.session_.playing(), "A pelear inicia la partida");
         mouse = {420, 170}; frames(60 * 6); shot("juego");
         c.paused_ = true; const float t = c.session_.match.time; shot("juego_pausa"); Require(c.session_.match.time == t, "la pausa detiene la partida"); click(320, 122); Require(!c.paused_, "seguir");
         for (int i = 0; i < 60 * 260 && !c.session_.match.over; i += 60) frames(60);
         Require(c.session_.match.over, "la partida termina"); frames(200); shot("juego_resultados");
-        Require(c.profile_.matches == 1, "la partida cuenta en el perfil");
+        Require(c.profile_.matches == 1 && c.coinsWon_ >= 20 && c.profile_.coins == 90 + c.coinsWon_, "la partida cuenta en el perfil y da monedas");
         click(300, 328); Require(c.page_ == Page::Playing && !c.session_.match.over && c.session_.match.time < 2, "otra partida"); frames(30);
         c.paused_ = true; click(320, 298); Require(c.page_ == Page::Home && !c.session_.playing(), "salir de la partida");
+
+        // The quick modes, and the weapons of Deathmatch.
+        click(140, 155); click(160, 57); Require(c.profile_.mode == 1, "elegir Deathmatch"); click(520, 312); Require(c.session_.match.config.mode == royale::GameMode::Deathmatch, "Deathmatch inicia"); frames(60);
+        Require(c.session_.match.fighters[0].weapons[0] == c.profile_.loadout[0] && c.session_.match.fighters[0].weapons[1] == c.profile_.loadout[1], "empiezas con tus armas");
+        c.panel_ = true; shot("juego_elegir_arma"); click(175, 222); Require(c.profile_.loadout[0] == 40, "elegir arma"); frames(60); Require(c.session_.match.fighters[0].weapons[0] == 40 || !c.session_.match.fighters[0].alive, "el arma elegida llega"); c.panel_ = false;
+        frames(60 * 20); shot("juego_deathmatch"); c.paused_ = true; click(320, 298);
+        click(140, 155); click(254, 57); click(520, 312); Require(c.session_.match.config.mode == royale::GameMode::GunGame, "Gun Game inicia"); frames(60 * 20); shot("juego_gungame"); c.paused_ = true; click(320, 298);
+
+        // The admin edition: the test mode gives and removes anything.
+        click(140, 329); Require(c.page_ == Page::Home, "el modo de prueba no existe en la version normal");
+        c.admin_ = true; frames(5); shot("admin_inicio"); click(140, 329); Require(c.page_ == Page::Setup && c.profile_.mode == 3, "modo de prueba"); shot("admin_preparar"); click(520, 312);
+        royale::Match& lab = c.session_.match; Require(lab.config.mode == royale::GameMode::Test && c.panel_, "la prueba inicia con su panel"); frames(90); shot("prueba_armas");
+        click(30, 211); Require(lab.fighters[0].weapons[0] == 40, "dar un arma"); click(300, 89); Require(lab.endlessAmmo, "balas sin gastar");
+        click(120, 63); click(30, 120); click(30, 120); Require(lab.fighters[0].perks[0] >= 1, "dar un poder"); shot("prueba_poderes"); click(120, 89); click(30, 120); click(210, 89); Require(lab.fighters[0].perks == royale::PerkStacks{}, "quitar poderes");
+        click(190, 63); click(90, 254); Require(lab.sleepers, "enemigos dormidos"); click(250, 254); Require(lab.god, "invencible");
+        click(238, 109); click(238, 136); click(238, 217); int living = 0; for (const auto& f : lab.fighters) living += f.active; Require(living == 4, "poner un rival, un guardia y un jefe"); frames(40); shot("prueba_enemigos");
+        click(295, 217); living = 0; for (const auto& f : lab.fighters) living += f.active; Require(living == 3, "quitar un jefe");
+        click(262, 63); shot("prueba_eventos"); click(92, 138); Require(lab.hazard.kind == royale::HazardKind::Tsunami, "empezar un evento"); c.panel_ = false; frames(60 * 6); shot("prueba_tsunami");
+        const int coins = c.profile_.coins; c.paused_ = true; click(320, 298); Require(c.page_ == Page::Home && c.profile_.coins == coins, "la prueba no da monedas"); c.admin_ = false; c.profile_.mode = 0;
 
         // No public services in this test: the room code has its own.
         c.session_.useRooms = false;
@@ -83,10 +109,11 @@ struct AppRegression {
         c.session_.services.mailbox = "http://127.0.0.1:9"; c.session_.services.stun.clear(); c.address_ = "k7qm 3xta"; click(465, 188); Require(c.session_.Connecting() && c.address_ == "K7QM-3XTA", "un codigo busca la sala"); click(50, 25); Require(!c.session_.Online(), "cancelar la busqueda");
         c.address_ = "192.168.1.25:0"; click(465, 188); Require(!c.session_.Online() && !c.notice_.empty(), "direccion mala explicada");
         Require(c.session_.Open(c.profile_.me, 0), "abrir sala: " + c.session_.error()); frames(5); Require(c.page_ == Page::Lobby, "la sala se abre");
-        royale::Session guest(c.arenas_); guest.Join("127.0.0.1", c.session_.host()->GetPort(), {"Laptop", 4, 1});
+        royale::Session guest(c.arenas_); guest.Join("127.0.0.1", c.session_.host()->GetPort(), {"Laptop", royale::Outfit::Set(4), 1});
         auto together = [&](int n) { for (int i = 0; i < n; ++i) { guest.Poll(); guest.Update({}, 1.0f / 60); guest.events.clear(); frames(1); std::this_thread::sleep_for(std::chrono::milliseconds(1)); } };
         for (int i = 0; i < 300 && std::string(c.session_.Lobby().names[1]) != "Laptop"; ++i) together(1);
         Require(std::string(c.session_.Lobby().names[1]) == "Laptop", "la segunda persona entra"); guest.Chat("¡Ya entré!"); together(80); shot("sala");
+        Require(guest.Lobby().outfits[0].sprite[0] == c.profile_.me.outfit.sprite[0], "el dibujo llega a la otra PC"); click(594, 197); together(20); Require(guest.Lobby().mode == 1, "el modo llega a la otra PC"); shot("sala_modo"); click(484, 197); together(10);
         click(604, 96); together(20); Require(guest.Lobby().arena == c.profile_.arena, "la arena elegida llega a la otra PC");
         for (int k = 0; k < 20 && c.profile_.arena != royale::kArenaCount; ++k) click(604, 96);
         together(30); Require(guest.Lobby().arena == net::CUSTOM_ARENA && guest.HostArena() && guest.HostArena()->map.rows == c.arenas_.back().map.rows, "la arena del editor viaja a la otra PC");

@@ -358,12 +358,12 @@ void NetClient::SendInput(const NetPlayerInput& input) {
     enet_host_flush(client_);
 }
 
-void NetClient::SendJoinInfo(const std::string& name, uint8_t colorIdx, uint8_t character) {
+void NetClient::SendJoinInfo(const std::string& name, uint8_t colorIdx, const NetOutfit& outfit) {
     if (!server_ || !client_ || !IsConnected()) return;
     NetJoinInfo joinInfo{};
     CopyWireString(joinInfo.name, name.empty() ? std::string("Jugador") : name);
     joinInfo.colorIdx = static_cast<uint8_t>(colorIdx % 8);
-    joinInfo.character = static_cast<uint8_t>(character % CHARACTER_COUNT);
+    joinInfo.outfit = outfit;
     ENetPacket* packet = enet_packet_create(
         &joinInfo, sizeof(joinInfo), ENET_PACKET_FLAG_RELIABLE);
     if (!packet) return;
