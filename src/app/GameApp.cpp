@@ -2,6 +2,7 @@
 #include "app/GameApp.h"
 #include "raymath.h"
 #include "core/MathUtil.h"
+#include "core/Mobile.h"
 #include "core/Viewport.h"
 #include "world/MapIO.h"
 #include "world/Collision.h"
