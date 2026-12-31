@@ -1,18 +1,25 @@
 # Jugar con amigos, cada quien desde su casa
 
-Hasta 8 personas por sala, y en Chaos los demás luchadores son bots hasta juntar 100. Solo hace falta el juego, en Windows 10 u 11.
+Hasta 8 personas por sala, y en Chaos los demás luchadores son bots hasta juntar 75. Se juega en Windows 10 u 11 y en celulares Android, todos en la misma sala.
 
 ## 1. Instalar (una vez cada quien)
+
+**En PC:**
 
 1. Descarga **[ArenaColiseum_Setup.exe](https://github.com/i7zYookO/ArenaColiseum/releases/latest/download/ArenaColiseum_Setup.exe)** y ábrelo.
 2. Si Windows dice "Windows protegió su PC", es porque el instalador no está firmado. Revisa que lo bajaste de ese enlace y toca **Más información** y **Ejecutar de todas formas**.
 3. Toca **Siguiente** hasta terminar. No pide administrador.
 
-Después el juego se actualiza solo: si hay versión nueva, avisa al abrirlo, la instala y se vuelve a abrir.
+**En celular Android (7 o más nuevo):**
+
+1. Desde el celular, descarga **[ArenaColiseum-Android.apk](https://github.com/i7zYookO/ArenaColiseum/releases/latest/download/ArenaColiseum-Android.apk)** y ábrelo.
+2. Android pide permiso para instalar apps de tu navegador, porque no viene de Google Play. Revisa que lo bajaste de ese enlace, dale permiso y toca **Instalar**.
+
+Después el juego se actualiza solo: si hay versión nueva, avisa al abrirlo, la instala y se vuelve a abrir. En el celular, Android puede pedirte confirmar la instalación.
 
 ## 2. Jugar
 
-**Quien hace la sala (su PC es el host):** En línea, **Crear sala**, **Copiar** el código (por ejemplo `K7QM-3XTA`) y mándalo por WhatsApp o Discord. Cuando estén todos, **Empezar**.
+**Quien hace la sala (su equipo es el host; mejor si es una PC):** En línea, **Crear sala**, **Copiar** el código (por ejemplo `K7QM-3XTA`) y mándalo por WhatsApp o Discord. Cuando estén todos, **Empezar**.
 
 **Los demás:** En línea, pegar el código con Ctrl+V (o escribirlo; el guion se pone solo) y **Unirme**.
 
