@@ -32,7 +32,7 @@ int main(int argc, char** argv) {
             for (int i = 0; i < 900 && !near; ++i) { m.Step(none, 1.0f / 60); for (const Event& e : m.events) near |= e.type == EventType::Meteor && std::abs(e.pos.x - m.fighters[0].Center().x) < 170 && std::abs(e.pos.y - m.fighters[0].Center().y) < 90; view.Consume(m, m.events, 0); m.ClearEvents(); view.Update(m, 0, {240, 135}, 1.0f / 60); }
             run(.75f);
         } else run(k == 2 ? 7 : 3.4f);
-        (void)x; (void)w; save(m, std::string("evento_") + events[k]);
+        (void)x; (void)w; save(m, "evento_" + (k < static_cast<int>(std::size(events)) ? std::string(events[k]) : std::to_string(k)));
     }
     for (int kind = 1; kind < K_COUNT; ++kind) {
         Match m; MatchConfig c; c.mode = GameMode::Test; c.totalFighters = 2; c.seed = 9; m.Start(arenas[(kind + 1) % arenas.size()], c, {}); view.Begin(m, 0); m.god = true;
