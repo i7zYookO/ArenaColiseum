@@ -7,6 +7,8 @@
 #include "core/UpdateService.h"
 #include "royale/Session.h"
 #include "royale/View.h"
+#include <array>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -51,11 +53,26 @@ private:
     void Coins(float x, float y, royale::Align align = royale::Align::Left);
     void Wear(int slot, int id);
     void EarnCoins(const royale::Match& m, int me);
+    std::string GiftText() const;
     // TestPanel.cpp: the panel of the test mode and the weapons of Deathmatch.
     void TestPanel();
     void WeaponPicker();
-    int WeaponGrid(Rectangle r, int selected);
+    void Summon(int kind);
     void ChooseWeapon(int hand, int weapon);
+    // Catalog.cpp: everything the game has, by sections.
+    enum class Ware { Weapons, Perks, Items, Bosses, Events, Combos };
+    struct Shelf { int section{0}, page{0}; };
+    std::array<Shelf, 6> shelves_{}, panelShelves_{};
+    std::vector<int> Stock(Ware ware, int section) const;
+    static const char* SectionName(Ware ware, int section);
+    static int SectionCount(Ware ware);
+    void Sections(Rectangle r, Ware ware, Shelf& shelf);
+    int Drawers(Rectangle r, const std::vector<int>& ids, Shelf& shelf, Vector2 cell, const std::function<void(int, Rectangle, bool)>& paint, int* over = nullptr);
+    void Drawer(Ware ware, int id, Rectangle c, bool over, bool chosen);
+    void Portrait(int kind, Rectangle box);
+    void WeaponNumbers(int id, float x, float y, float w, int columns);
+    void Show();  // the music and the announcers of a match
+    float fight_{0};
     Rectangle PanelRect() const;
     bool OverPanel() const { return panel_ && CheckCollisionPointRec(ui_.mouse, PanelRect()); }
     bool ModeTabs(int id, float x, float y, float w, int& mode, bool test);
@@ -113,7 +130,7 @@ private:
     float resend_{0};               // Deathmatch weapons are asked for until the host agrees
     int bossKills_{0}, coinsWon_{0}, giftSlot_{-1}, giftId_{0};
     royale::Outfit trial_;          // what is being tried on
-    int slot_{0};
+    int slot_{0}, wardrobePage_{0}; bool mineOnly_{false};
     std::string sheet_; std::vector<std::string> undo_; char ink_{'A'}; bool mirror_{true}, fill_{false}, stroke_{false};
 };
 }  // namespace ac::app

@@ -3,13 +3,24 @@
 #include "app/Coliseum.h"
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 namespace ac::app {
 using namespace royale;
 namespace {
-constexpr const char* kSlots[kSlotCount] = {"Cabeza", "Pecho", "Piernas", "Armas"};
+constexpr const char* kSlots[kSlotCount] = {"Cabeza", "Pecho", "Piernas", "Espalda", "Estela"};
+constexpr const char* kPieces[] = {"Caballero", "Vampiro", "Zombi", "Momia", "Esqueleto", "Payaso", "Chef", "Bombero", "Policía", "Doctora", "Científico", "Detective", "Buzo", "Piloto", "Motociclista", "Punk", "Rockero",
+    "Rey", "Faraón", "Elfo", "Enano", "Orco", "Hada", "Ángel", "Dragón", "Dinosaurio", "Tiburón", "Pulpo", "Gato", "Perro", "Oso", "Conejo", "León", "Pingüino", "Pollo", "Unicornio", "Vaca", "Abeja", "Calabaza", "Cactus",
+    "Hongo", "Piña", "Taco", "Dona", "Muñeco de nieve", "Fantasma", "Alien", "Cíborg", "Slime", "Tele"};
+static_assert(static_cast<int>(std::size(kPieces)) == kPartCount - kBasePart - 1);
+constexpr const char* kBacks[kBackCount] = {"Nada", "Capa roja", "Capa real", "Alas de ángel", "Alas de murciélago", "Mochila", "Jetpack", "Caparazón", "Cola de zorro", "Espada", "Globo", "Alas de mariposa", "Banderín", "Cola de dino", "Cohete", "Carcaj", "Osito"};
+constexpr const char* kTrails[kTrailCount] = {"Nada", "Chispas", "Fuego", "Hielo", "Arcoíris", "Burbujas", "Corazones", "Estrellas", "Hojas", "Notas musicales", "Humo", "Rayos", "Confeti", "Pétalos", "Monedas", "Píxeles", "Sombra"};
 Color Alpha(Color c, float a) { c.a = static_cast<unsigned char>(c.a * a); return c; }
 void Coin(float x, float y) { DrawRectangleRec({x + 1, y, 6, 8}, {120, 66, 20, 255}); DrawRectangleRec({x, y + 1, 8, 6}, {120, 66, 20, 255}); DrawRectangleRec({x + 1, y + 1, 6, 6}, ink::Gold); DrawRectangleRec({x + 3, y + 2, 2, 4}, {196, 112, 38, 255}); }
-const char* PartName(int id) { return id == kOwnPart ? "Tu dibujo" : id >= kBasePart ? "Básico" : kCharacterNames[id]; }
+const char* PartName(int slot, int id) {
+    if (slot == SlotBack) return kBacks[std::clamp(id, 0, kBackCount - 1)];
+    if (slot == SlotTrail) return kTrails[std::clamp(id, 0, kTrailCount - 1)];
+    return id == kOwnPart ? "Tu dibujo" : id == kBasePart || id >= kPartCount ? "Básico" : id > kBasePart ? kPieces[id - kBasePart - 1] : kCharacterNames[id];
+}
 }
 
 void Coliseum::Coins(float x, float y, Align align) {
@@ -25,11 +36,12 @@ void Coliseum::EarnCoins(const royale::Match& m, int me) {
     profile_.coins = std::min(9999999, profile_.coins + coinsWon_); profile_.bosses += bossKills_;
     if (m.winner != me) return;
     std::vector<std::pair<int, int>> missing;
-    for (int s = 0; s < SlotSkin; ++s) for (int i = 0; i < kCharacterCount; ++i) if (!profile_.Owns(s, i)) missing.push_back({s, i});
+    for (int s = 0; s < kSlotCount; ++s) for (int i = 0; i < Profile::Count(s); ++i) if (!profile_.Owns(s, i)) missing.push_back({s, i});
     if (missing.empty()) return;
     const auto pick = missing[static_cast<size_t>(GetRandomValue(0, static_cast<int>(missing.size()) - 1))];
-    giftSlot_ = pick.first; giftId_ = pick.second; profile_.owned[giftSlot_] |= 1 << giftId_;
+    giftSlot_ = pick.first; giftId_ = pick.second; profile_.owned[giftSlot_].set(static_cast<size_t>(giftId_));
 }
+std::string Coliseum::GiftText() const { return std::string("¡Desbloqueaste ") + kSlots[giftSlot_] + ": " + PartName(giftSlot_, giftId_) + "!"; }
 
 void Coliseum::Wear(int slot, int id) {
     Profile::Part(trial_, slot) = static_cast<uint8_t>(id); trial_.sprite = profile_.drawing;
@@ -41,15 +53,17 @@ void Coliseum::CharacterPage() {
     Identity& me = profile_.me;
     Coins(618, 20, Align::Right);
     Panel({22, 54, 210, 284}, Alpha(ink::Panel, .92f));
-    BeginBlendMode(BLEND_ADDITIVE); art_.DrawGlow({127, 160}, 90, Alpha(kTeamColors[me.color], .4f)); EndBlendMode();
-    // Loops through every animation.
-    const float t = std::fmod(time_, 6.0f); int pose = PoseIdle + (std::fmod(time_, .9f) > .45f); float lift = 0;
+    BeginBlendMode(BLEND_ADDITIVE); art_.DrawGlow({127, 160}, 90, Alpha({150, 130, 230, 255}, .4f)); EndBlendMode();
+    // Loops through every animation. A trail only shows while running.
+    const float t = slot_ == SlotTrail ? 3 : std::fmod(time_, 6.0f); int pose = PoseIdle + (std::fmod(time_, 3.4f) < .13f); float lift = 0;
     if (t > 2 && t < 4.4f) pose = PoseRun + static_cast<int>(time_ * 13) % kRunFrames;
     else if (t >= 4.4f && t < 5.4f) { const float j = t - 4.4f; pose = j < .5f ? PoseJump : PoseFall; lift = std::sin(j * PI) * 26; }
-    Hero(trial_, me.color, {127, 232 - lift}, 6, pose, t < 2 || slot_ == SlotSkin);
+    if (t > 2 && t < 5.4f) View::SampleTrail(trial_.trail, {118, 222 - lift}, time_, 5, kTeamColors[me.color]);
+    Hero(trial_, me.color, {127, 232 - lift}, 6, pose, t < 2);
+    OutlinedText(me.name.c_str(), 127, 62, 10, Mix(kTeamColors[me.color], WHITE, .35f), Align::Center);
 
-    const int worn = Profile::Part(trial_, slot_); const bool skin = slot_ == SlotSkin, own = profile_.Owns(slot_, worn);
-    Text(skin ? SkinName(worn) : PartName(worn), 127, 246, 20, WHITE, Align::Center);
+    const int worn = Profile::Part(trial_, slot_); const bool own = profile_.Owns(slot_, worn);
+    Text(PartName(slot_, worn), 127, 246, 20, WHITE, Align::Center);
     if (own) { Text(worn == Profile::Part(me.outfit, slot_) ? "Puesto" : "Es tuyo", 127, 272, 10, ink::Good, Align::Center); Text("Solo cambia el aspecto", 127, 318, 10, {112, 104, 150, 255}, Align::Center); }
     else {
         const int price = Profile::Price(slot_, worn); const bool enough = profile_.coins >= price;
@@ -57,48 +71,59 @@ void Coliseum::CharacterPage() {
         Text(enough ? "Te lo estás probando" : TextFormat("Te faltan %d. Gánalas jugando", price - profile_.coins), 127, 318, 10, enough ? ink::Dim : ink::Gold, Align::Center);
     }
 
-    for (int i = 0; i < kSlotCount; ++i) if (ui_.Button(74 + i, {246 + i * 68.0f, 52, 64, 20}, kSlots[i], Look::Tab, slot_ == i)) { slot_ = i; trial_ = me.outfit; }
-    if (ui_.Button(78, {522, 52, 96, 20}, "Dibujar", Look::Primary)) {
+    for (int i = 0; i < kSlotCount; ++i) if (ui_.Button(74 + i, {246 + i * 60.0f, 52, 57, 20}, kSlots[i], Look::Tab, slot_ == i)) { slot_ = i; wardrobePage_ = 0; trial_ = me.outfit; }
+    if (ui_.Button(79, {550, 52, 68, 20}, "Dibujar", Look::Primary)) {
         Outfit from = trial_; from.sprite = profile_.drawing;
         sheet_ = profile_.drawing.empty() ? SpriteOf(from) : profile_.drawing; undo_.clear(); Go(Page::Draw); return;
     }
-    const int count = skin ? kSkinCount : kCharacterCount + 2;
-    const float cw = skin ? 124.0f : 41.0f, ch = skin ? 46.0f : 72.0f; const int cols = skin ? 3 : 9;
-    for (int i = 0; i < count; ++i) {
-        const int id = skin ? i : i == 0 ? kBasePart : i <= kCharacterCount ? i - 1 : kOwnPart;
-        const Rectangle r{246 + (i % cols) * cw, 82 + (i / cols) * ch, cw - 4, ch - 4}; const bool has = profile_.Owns(slot_, id), sel = worn == id, over = ui_.Hover(r);
+    std::vector<int> ids; const bool garment = IsGarment(slot_);
+    ids.push_back(Profile::Plain(slot_)); if (garment) ids.push_back(kOwnPart);
+    for (int i = 0; i < Profile::Count(slot_); ++i) if (i != Profile::Plain(slot_) && (!mineOnly_ || profile_.Owns(slot_, i))) ids.push_back(i);
+    constexpr float cw = 41.4f, ch = 51; constexpr int cols = 9, size = cols * 3; const int pages = (static_cast<int>(ids.size()) + size - 1) / size;
+    if (const float wheel = GetMouseWheelMove(); wheel != 0) wardrobePage_ += wheel < 0 ? 1 : -1;
+    wardrobePage_ = std::clamp(wardrobePage_, 0, pages - 1);
+    for (int k = 0; k < size && wardrobePage_ * size + k < static_cast<int>(ids.size()); ++k) {
+        const int id = ids[static_cast<size_t>(wardrobePage_ * size + k)];
+        const Rectangle r{246 + (k % cols) * cw, 78 + (k / cols) * ch, cw - 3, ch - 3}; const bool has = profile_.Owns(slot_, id), sel = worn == id, over = ui_.Hover(r);
         Panel(r, sel ? ink::PanelLight : ink::Panel, sel ? ink::Gold : over ? ink::Sky : ink::Line);
-        if (skin) { art_.DrawWeaponIcon(profile_.loadout[0], {r.x + 6, r.y + 4, 62, 34}, WHITE, id); Text(SkinName(id), r.x + 116, r.y + 6, 10, has ? WHITE : ink::Dim, Align::Right); }
-        else if (id == kOwnPart && profile_.drawing.empty()) Text("+", r.x + r.width * .5f, r.y + 20, 20, ink::Gold, Align::Center);
+        const Vector2 feet{std::floor(r.x + r.width * .5f), r.y + 36}; const int step = over || sel ? PoseRun + static_cast<int>(time_ * 13) % kRunFrames : 0;
+        if (id == kOwnPart && profile_.drawing.empty()) Text("+", r.x + r.width * .5f, r.y + 12, 20, ink::Gold, Align::Center);
         else {
-            // Only this garment, on the basic body, so it is clear what is being bought.
+            // Only this piece, on the basic body, so it is clear what is being bought.
             Outfit o; Profile::Part(o, slot_) = static_cast<uint8_t>(id); if (id == kOwnPart) o.sprite = profile_.drawing;
-            art_.DrawCharacter(o, me.color, over || sel ? PoseRun + static_cast<int>(time_ * 13) % kRunFrames : 0, {r.x + r.width * .5f, r.y + 50}, false, WHITE, 1.8f);
+            if (slot_ == SlotTrail) { View::SampleTrail(id, {feet.x + 2, feet.y - 1}, time_ + k * .13f, 1.2f, kTeamColors[me.color]); if (id) art_.DrawCharacter(o, me.color, PoseRun + static_cast<int>(time_ * 13) % kRunFrames, {feet.x + 8, feet.y}, false, WHITE, 1); else Text("Nada", feet.x, r.y + 18, 10, ink::Dim, Align::Center); }
+            else art_.DrawCharacter(o, me.color, step, feet, false, WHITE, 1.35f);
         }
-        const float py = r.y + r.height - 13;
-        if (!has) { const char* price = TextFormat("%d", Profile::Price(slot_, id)); const float w = TextWidth(price) + 9, px = std::floor(skin ? r.x + 116 - w : r.x + (r.width - w) * .5f); Coin(px, py + 1); Text(price, px + 10, py, 10, profile_.coins >= Profile::Price(slot_, id) ? ink::Gold : ink::Dim); }
+        const float py = r.y + r.height - 12;
+        if (!has) { const char* price = TextFormat("%d", Profile::Price(slot_, id)); const float w = TextWidth(price) + 9, px = std::floor(r.x + (r.width - w) * .5f); Coin(px, py + 1); Text(price, px + 10, py, 10, profile_.coins >= Profile::Price(slot_, id) ? ink::Gold : ink::Dim); }
         else if (Profile::Part(me.outfit, slot_) == id) DrawRectangleRec({r.x + r.width * .5f - 6, r.y + r.height - 6, 12, 2}, ink::Good);
-        if (over) ui_.hot = 60 + i;
+        if (over) ui_.hot = 60;
         if (over && ui_.pressed) {
             ui_.Click();
             if (id == kOwnPart && profile_.drawing.empty()) { sheet_ = SpriteOf(trial_); undo_.clear(); Go(Page::Draw); return; }
             Wear(slot_, id);
         }
     }
-    Text("Color", 246, 236, 10, ink::Dim);
+    if (ui_.Button(80, {246, 233, 108, 16}, mineOnly_ ? "Ver todo" : "Ver solo lo mío", Look::Tab, mineOnly_)) { mineOnly_ = !mineOnly_; wardrobePage_ = 0; }
+    if (pages > 1) {
+        if (ui_.Button(81, {398, 233, 26, 16}, "<", Look::Normal, false, wardrobePage_ > 0)) --wardrobePage_;
+        Text(TextFormat("Hoja %d de %d", wardrobePage_ + 1, pages), 467, 236, 10, ink::Dim, Align::Center);
+        if (ui_.Button(82, {510, 233, 26, 16}, ">", Look::Normal, false, wardrobePage_ + 1 < pages)) ++wardrobePage_;
+    }
+    Text("Color de tu nombre", 246, 256, 10, ink::Dim);
     for (int i = 0; i < kColorCount; ++i) {
-        const Rectangle r{246 + i * 46.0f, 249, 38, 20}; const bool sel = i == me.color;
+        const Rectangle r{246 + i * 46.0f, 270, 38, 14}; const bool sel = i == me.color;
         DrawRectangleRec({r.x - 2, r.y - 2, r.width + 4, r.height + 4}, sel ? WHITE : ui_.Hover(r) ? ink::Sky : Color{12, 9, 24, 255});
-        DrawRectangleRec(r, kTeamColors[i]); DrawRectangleRec({r.x, r.y, r.width, 4}, Shade(kTeamColors[i], .35f)); DrawRectangleRec({r.x, r.y + 16, r.width, 4}, Shade(kTeamColors[i], -.35f));
+        DrawRectangleRec(r, kTeamColors[i]); DrawRectangleRec({r.x, r.y, r.width, 3}, Shade(kTeamColors[i], .35f)); DrawRectangleRec({r.x, r.y + 11, r.width, 3}, Shade(kTeamColors[i], -.35f));
         if (ui_.Hover(r) && ui_.pressed) { me.color = static_cast<uint8_t>(i); ui_.Click(); }
     }
-    Text("Nombre", 246, 284, 10, ink::Dim);
-    ui_.TextField(70, {246, 298, 180, 22}, me.name, 16, "Tu nombre");
-    if (ui_.Button(71, {436, 297, 86, 24}, "Al azar")) {
-        for (int s = 0; s < SlotSkin; ++s) { std::vector<int> mine{kBasePart}; for (int i = 0; i < kCharacterCount; ++i) if (profile_.Owns(s, i)) mine.push_back(i); Wear(s, mine[static_cast<size_t>(GetRandomValue(0, static_cast<int>(mine.size()) - 1))]); }
+    Text("Nombre", 246, 294, 10, ink::Dim);
+    ui_.TextField(70, {246, 307, 180, 22}, me.name, 16, "Tu nombre");
+    if (ui_.Button(71, {436, 306, 86, 24}, "Al azar")) {
+        for (int s = 0; s < kSlotCount; ++s) { std::vector<int> mine; for (int i = 0; i < Profile::Count(s); ++i) if (profile_.Owns(s, i)) mine.push_back(i); Wear(s, mine[static_cast<size_t>(GetRandomValue(0, static_cast<int>(mine.size()) - 1))]); }
         me.color = static_cast<uint8_t>(GetRandomValue(0, 7));
     }
-    if (ui_.Button(72, {530, 297, 88, 24}, "Listo", Look::Primary)) Go(characterBack_);
+    if (ui_.Button(72, {530, 306, 88, 24}, "Listo", Look::Primary)) Go(characterBack_);
     if (page_ != Page::Character) {
         while (!me.name.empty() && me.name.back() == ' ') me.name.pop_back();
         while (!me.name.empty() && me.name.front() == ' ') me.name.erase(0, 1);
@@ -146,7 +171,7 @@ void Coliseum::DrawPage() {
     if ((ui_.Button(64, {14, 142, 88, 20}, "Deshacer", Look::Normal, false, !undo_.empty()) || (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyPressed(KEY_Z))) && !undo_.empty()) { sheet_ = undo_.back(); undo_.pop_back(); }
     if (ui_.Button(65, {14, 168, 88, 20}, "Borrar todo")) { remember(); std::fill(sheet_.begin(), sheet_.begin() + kSpriteW * kSpriteH, '.'); }
     if (ui_.Button(66, {14, 202, 88, 20}, "Cuerpo básico")) { remember(); sheet_ = SpriteOf(Outfit{}); }
-    if (ui_.Button(67, {14, 228, 88, 20}, "Copiar disfraz")) { remember(); sheet_ = SpriteOf(Outfit::Set(GetRandomValue(0, kCharacterCount - 1))); }
+    if (ui_.Button(67, {14, 228, 88, 20}, "Copiar disfraz")) { remember(); sheet_ = SpriteOf(Outfit::Set(GetRandomValue(0, kPartCount - 1))); }
 
     // Inks. The first three follow the colour of the player.
     const float px = 412; Text("Colores", px, 56, 10, ink::Dim);
@@ -171,7 +196,7 @@ void Coliseum::DrawPage() {
     Wrapped("Los demás verán tu dibujo cuando jueguen en línea.", {px, 228, 206, 30}, 10, ink::Dim);
     const bool blank = std::all_of(sheet_.begin(), sheet_.begin() + kSpriteW * kSpriteH, [](char c) { return c == '.'; });
     if (ui_.Button(68, {px, 282, 206, 34}, "Guardar y usar", Look::Primary, false, !blank)) {
-        profile_.drawing = sheet_; for (int s = 0; s < SlotSkin; ++s) Wear(s, kOwnPart);
+        profile_.drawing = sheet_; for (int s = 0; s < SlotBack; ++s) Wear(s, kOwnPart);
         profile_.Save(); sfx_.Play(Snd::Perk); Go(Page::Character); return;
     }
     if (back) Go(Page::Character);

@@ -118,7 +118,7 @@ void ArenaEditor::DrawMap() {
 }
 
 void ArenaEditor::Window(std::vector<CustomArena>& saved, const std::vector<Arena>& all) {
-    DrawRectangle(0, 0, kUiW, kUiH, {10, 6, 22, 190}); Panel({120, 40, 400, 280});
+    DrawRectangle(0, 0, kUiW, kUiH, {10, 6, 22, 190}); Panel({120, 40, 400, 304});
     Title("ABRIR", 320, 48, 20);
     Text("Empezar una nueva", 136, 80, 10, ink::Dim);
     for (int i = 0; i < 4; ++i) if (ui_.Button(150 + i, {136 + i * 92.0f, 94, 86, 20}, TextFormat("%s", kSizes[i].name))) { const Theme t = arena.theme; Open(BlankArena(kSizes[i].w, kSizes[i].h, t)); return; }
@@ -135,8 +135,8 @@ void ArenaEditor::Window(std::vector<CustomArena>& saved, const std::vector<Aren
     }
     if (pages > 1) { if (ui_.Button(67, {440, 122, 28, 16}, "<", Look::Normal, false, page_ > 0)) { --page_; confirm_ = -1; } if (ui_.Button(68, {476, 122, 28, 16}, ">", Look::Normal, false, page_ + 1 < pages)) { ++page_; confirm_ = -1; } }
     Text("O copia una del juego y cámbiala", 136, 234, 10, ink::Dim);
-    for (int i = 0; i < kArenaCount; ++i) if (ui_.Button(140 + i, {136 + (i % 6) * 62.0f, 248 + (i / 6) * 20.0f, 59, 16}, kThemeNames[i])) { Arena copy = all[i]; copy.map.name = "Mi " + copy.map.name; copy.tagline = "Hecha en el editor"; Open(copy); return; }
-    if (ui_.Button(69, {270, 294, 100, 20}, "Cerrar") || IsKeyPressed(KEY_ESCAPE)) open_ = false;
+    for (int i = 0; i < kArenaCount; ++i) if (ui_.Button(190 + i, {136 + (i % 6) * 62.0f, 246 + (i / 6) * 17.0f, 59, 15}, kThemeNames[i])) { Arena copy = all[i]; copy.map.name = "Mi " + copy.map.name; copy.tagline = "Hecha en el editor"; Open(copy); return; }
+    if (ui_.Button(69, {270, 318, 100, 20}, "Cerrar") || IsKeyPressed(KEY_ESCAPE)) open_ = false;
 }
 
 ArenaEditor::Result ArenaEditor::Frame(float dt, std::vector<CustomArena>& saved, const std::vector<Arena>& all, const std::filesystem::path& folder) {

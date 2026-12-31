@@ -53,7 +53,7 @@ struct Ui {
     int live{0};         // frames since that field was last drawn, counting down
     std::string editing; // what it says now
     std::vector<int> typed; bool erase{false}, submit{false}, upper{false}; int keyDown{-1}; float eraseT{0};
-    float hover[160]{};  // eased hover amount per id
+    float hover[256]{};  // eased hover amount per id
     int hot{-1}, lastHot{-1}, drag{-1};
 };
 }  // namespace ac::royale

@@ -30,6 +30,8 @@ public:
     // Between the canvas of the interface and the arena.
     Vector2 ToWorld(Vector2 canvas) const { return {(canvas.x / kUiW - .5f) * vw_ + camera_.x, (canvas.y / kUiH - .5f) * vh_ + camera_.y}; }
     Vector2 ToCanvas(Vector2 world) const { return {((world.x - camera_.x) / vw_ + .5f) * kUiW, ((world.y - camera_.y) / vh_ + .5f) * kUiH}; }
+    // What a trail looks like, for the wardrobe: it runs away from `at` to the left.
+    static void SampleTrail(int trail, Vector2 at, float time, float scale, Color team);
     static Rectangle OfferCard(int i) { return {99 + i * 150.0f, 242, 142, 66}; }
     bool touch{false};  // played with fingers: no keys on screen
     Vector2 healthAt{8, 314}, weaponAt{460, 314};  // corners of the two panels below, on the canvas
@@ -54,7 +56,7 @@ private:
     void DrawShot(const Match& m, const Shot& s);
     void DrawOffers(const Match& m, const Fighter& f);
     void DrawStats(const Fighter& f, float x, float y);
-    void DrawShape(const Particle& p);
+    static void DrawShape(const Particle& p);
     void LeaveTrail(const Fighter& f, Anim& a, float dt);
     void BakeAround(const Match& m);
     bool Visible(Vector2 p, float margin = 40) const { return std::abs(p.x - camera_.x) < vw_ * .5f + margin && std::abs(p.y - camera_.y) < vh_ * .5f + margin; }
@@ -96,7 +98,8 @@ private:
 // stored premultiplied so translucent panels keep their look.
 void BeginLayer(const RenderTexture2D& target, bool transparent);
 void EndLayer(bool transparent);
-void PresentLayer(const RenderTexture2D& layer, Rectangle dest, bool transparent, float alpha = 1);
+// `used`: how much of the canvas has something, from its top left.
+void PresentLayer(const RenderTexture2D& layer, Rectangle dest, bool transparent, float alpha = 1, Vector2 used = {});
 
 // Nice text for the current zone state.
 std::string ZoneText(const Zone& zone);

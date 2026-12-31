@@ -65,11 +65,12 @@ void BeginLayer(const RenderTexture2D& target, bool transparent) {
     BeginBlendMode(BLEND_CUSTOM_SEPARATE);
 }
 void EndLayer(bool transparent) { if (transparent) EndBlendMode(); EndTextureMode(); }
-void PresentLayer(const RenderTexture2D& layer, Rectangle dest, bool transparent, float alpha) {
+void PresentLayer(const RenderTexture2D& layer, Rectangle dest, bool transparent, float alpha, Vector2 used) {
+    const float W = static_cast<float>(layer.texture.width), H = static_cast<float>(layer.texture.height), w = used.x > 0 ? used.x : W, h = used.y > 0 ? used.y : H;
     const unsigned char a = static_cast<unsigned char>(255 * std::clamp(alpha, 0.0f, 1.0f));
     if (transparent) BeginBlendMode(BLEND_ALPHA_PREMULTIPLY);
     else { rlSetBlendFactors(RL_ONE, RL_ZERO, RL_FUNC_ADD); BeginBlendMode(BLEND_CUSTOM); }  // ignore leftover alpha
-    DrawTexturePro(layer.texture, {0, 0, static_cast<float>(layer.texture.width), -static_cast<float>(layer.texture.height)}, dest, {}, 0, {a, a, a, a});
+    DrawTexturePro(layer.texture, {0, H - h, w, -h}, dest, {}, 0, {a, a, a, a});
     EndBlendMode();
 }
 
@@ -532,6 +533,22 @@ void View::DrawShape(const Particle& p) {
     const char* rows = shapes[p.shape];
     const float t = p.life / p.max; const Vector2 o{std::floor(p.pos.x - 2), std::floor(p.pos.y - 2)};
     for (int k = 0; k < 25; ++k) if (rows[k] != '.') DrawRectangleRec({o.x + k % 5, o.y + k / 5, 1, 1}, Dim(rows[k] == '2' ? Shade(p.color, .5f) : p.color, t * 2));
+}
+
+void View::SampleTrail(int trail, Vector2 at, float time, float scale, Color team) {
+    if (trail <= 0 || trail >= kTrailCount) return;
+    struct Sample { uint8_t shape; Color a, b; };
+    static constexpr Sample table[kTrailCount] = {{}, {0, {255, 226, 120, 255}, {255, 250, 200, 255}}, {0, {255, 190, 70, 255}, {236, 70, 50, 255}}, {0, {190, 240, 255, 255}, WHITE}, {0, {}, {}}, {3, {170, 226, 255, 255}, {220, 244, 255, 255}},
+        {1, {255, 90, 130, 255}, {255, 150, 180, 255}}, {2, {255, 230, 110, 255}, {255, 255, 220, 255}}, {4, {110, 190, 80, 255}, {210, 110, 50, 255}}, {5, {120, 220, 255, 255}, {255, 150, 230, 255}}, {0, {150, 146, 166, 200}, {120, 116, 140, 200}},
+        {0, {150, 220, 255, 255}, WHITE}, {0, {255, 100, 140, 255}, {110, 220, 255, 255}}, {7, {255, 180, 210, 255}, {255, 220, 235, 255}}, {6, {255, 206, 70, 255}, {255, 230, 130, 255}}, {0, {}, {}}, {0, {90, 60, 150, 255}, {60, 40, 110, 255}}};
+    const Sample& s = table[trail];
+    for (int k = 0; k < 9; ++k) {
+        const float u = std::fmod(k / 9.0f + time * 1.1f, 1.0f), x = at.x - u * 17 * scale;
+        if (trail == 4) { for (int c = 0; c < 6; ++c) DrawRectangleRec({x, at.y - (13 - c * 2) * scale, scale * 2, scale * 1.4f}, Dim(ColorFromHSV(c * 52.0f, .75f, 1), 1 - u)); continue; }
+        const float y = at.y - (3 + std::fmod(k * 5.7f, 10.0f)) * scale + std::sin(time * 3 + k) * 2; const Color c = trail == 15 ? team : trail == 12 ? ColorFromHSV(k * 47.0f, .75f, 1) : k % 2 ? s.a : s.b;
+        if (s.shape) DrawShape({{x, y}, {}, c, (1 - u) * .8f, 1, 2, 0, false, s.shape});
+        else { const float size = (trail == 10 || trail == 16 ? 3.4f : trail == 15 ? 2.6f : 1.6f) * scale * (1 - u * .5f); DrawRectangleRec({std::floor(x), std::floor(y), size, size}, Dim(c, 1 - u)); }
+    }
 }
 
 // What the clothes leave behind while running.

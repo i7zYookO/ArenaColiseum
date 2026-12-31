@@ -4,7 +4,7 @@
 #include <fstream>
 #include <sstream>
 namespace ac::royale {
-const char* const kThemeNames[kThemeCount] = {"Coliseo", "Neón", "Selva", "Volcán", "Hielo", "Espacio", "Desierto", "Cielo", "Embrujado", "Dulce", "Nave"};
+const char* const kThemeNames[kThemeCount] = {"Coliseo", "Neón", "Selva", "Volcán", "Hielo", "Espacio", "Desierto", "Cielo", "Embrujado", "Dulce", "Nave", "Puerto", "Reloj", "Granja", "Cristal", "Circo", "Castillo", "Tren", "Lab", "Arrecife", "Dojo"};
 namespace {
 constexpr const char* kHeader = "ARENA COLISEUM 1";
 constexpr size_t kMaxName = 24, kMaxCustom = 200;

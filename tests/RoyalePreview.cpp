@@ -11,13 +11,13 @@ int main(int argc, char** argv) {
     SetTraceLogLevel(LOG_WARNING); SetConfigFlags(FLAG_WINDOW_HIDDEN); InitWindow(320, 180, "preview");
     MakeDirectory(out.c_str());
     { Art art; art.Load(); Sfx sfx; View view(art, sfx);
-    RenderTexture2D world = LoadRenderTexture(kViewW, kViewH), ui = LoadRenderTexture(kUiW, kUiH), all = LoadRenderTexture(1280, 720);
+    RenderTexture2D world = LoadRenderTexture(kMaxViewW, kMaxViewH), ui = LoadRenderTexture(kUiW, kUiH), all = LoadRenderTexture(1280, 720);
     const auto arenas = BuildArenas();
     std::array<FighterInput, kMaxFighters> none{};
     auto save = [&](Match& m, const std::string& name) {
         BeginLayer(world, false); view.DrawWorld(m, 0); EndLayer(false);
         BeginLayer(ui, true); view.DrawHud(m, 0, {400, 150}, false); EndLayer(true);
-        BeginTextureMode(all); PresentLayer(world, {0, 0, 1280, 720}, false); PresentLayer(ui, {0, 0, 1280, 720}, true); EndTextureMode();
+        BeginTextureMode(all); PresentLayer(world, {0, 0, 1280, 720}, false, 1, {static_cast<float>(view.Width()), static_cast<float>(view.Height())}); PresentLayer(ui, {0, 0, 1280, 720}, true); EndTextureMode();
         Image img = LoadImageFromTexture(all.texture); ImageFlipVertical(&img); ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8); ExportImage(img, (out + "/" + name + ".png").c_str()); UnloadImage(img);
     };
     // Every event of the arena, and every boss while it attacks.
@@ -53,7 +53,7 @@ int main(int argc, char** argv) {
             BeginLayer(world, false); view.DrawWorld(m, 0); EndLayer(false);
             BeginLayer(ui, true); view.DrawHud(m, 0, {400, 150}, false); EndLayer(true);
             BeginTextureMode(all);
-            PresentLayer(world, {0, 0, 1280, 720}, false);
+            PresentLayer(world, {0, 0, 1280, 720}, false, 1, {static_cast<float>(view.Width()), static_cast<float>(view.Height())});
             PresentLayer(ui, {0, 0, 1280, 720}, true);
             EndTextureMode();
             Image img = LoadImageFromTexture(all.texture); ImageFlipVertical(&img); ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8);

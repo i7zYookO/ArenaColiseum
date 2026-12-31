@@ -16,7 +16,7 @@ constexpr float kStick = 44, kH = 360;
 struct Shape { const char *name, *key; float w, h; };  // round controls use w as the radius
 constexpr Shape kShapes[TouchPad::Count] = {
     {"Caminar", "caminar", kStick, 0}, {"Apuntar y disparar", "apuntar", kStick, 0}, {"Escudo", "escudo", 108, 50}, {"Saltar (gatillo)", "gatillo", 108, 50},
-    {"Saltar", "saltar", 27, 0}, {"Dash", "dash", 21, 0}, {"Abrir o tomar", "usar", 20, 0}, {"Recargar", "recargar", 15, 0}, {"Pausa", "pausa", 13, 0},
+    {"Saltar", "saltar", 27, 0}, {"Dash", "dash", 21, 0}, {"Abrir o tomar", "usar", 20, 0}, {"Recargar", "recargar", 15, 0}, {"Extra 1", "extra1", 17, 0}, {"Extra 2", "extra2", 17, 0}, {"Extra 3", "extra3", 17, 0}, {"Pausa", "pausa", 13, 0},
     {"Tabla", "tabla", 13, 0}, {"Panel", "panel", 13, 0}, {"Chat", "chat", 13, 0}, {"Tu vida", "vida", 172, 40}, {"Tu arma", "arma", 172, 40}};
 Color Tint(Color c, float a) { c.a = static_cast<unsigned char>(c.a * std::clamp(a, 0.0f, 1.0f)); return c; }
 // A circle made of rows, to match the pixel art.
@@ -37,7 +37,7 @@ const char* TouchPad::Name(int control) { return control >= 0 && control < Count
 void TouchPad::Reset() {
     using A = Anchor;
     places = {{{A::Left, 80, 266, 1}, {A::Right, 80, 266, 1}, {A::Left, 62, 96, 1}, {A::Right, 62, 100, 1}, {A::Right, 66, 176, 1}, {A::Right, 126, 200, 1}, {A::Right, 152, 246, 1},
-        {A::Right, 150, 288, 1}, {A::Center, -132, 18, 1}, {A::Center, 80, 18, 1}, {A::Center, -100, 18, 1}, {A::Center, 112, 18, 1}, {A::Center, -92, 334, 1}, {A::Center, 92, 334, 1}}};
+        {A::Right, 150, 288, 1}, {A::Right, 124, 150, 1}, {A::Right, 164, 164, 1}, {A::Right, 180, 204, 1}, {A::Center, -132, 18, 1}, {A::Center, 80, 18, 1}, {A::Center, -100, 18, 1}, {A::Center, 112, 18, 1}, {A::Center, -92, 334, 1}, {A::Center, 92, 334, 1}}};
     opacity = .6f; assist = true; lefty = stickJump = false; selected = -1;
 }
 
@@ -59,6 +59,7 @@ bool TouchPad::Shown(int control, const Context& c) const {
     switch (control) {
         case Dash: return c.dash && !c.dead;
         case Use: return c.use && !c.dead;
+        case Extra1: case Extra2: case Extra3: return c.extras[static_cast<size_t>(control - Extra1)] > 0 && !c.dead;
         case Panel: return c.panel;
         case Chat: return c.chat;
         case Pause: case Scores: return true;
@@ -124,6 +125,7 @@ TouchPad::State TouchPad::Update(const std::vector<Finger>& fingers, float width
             } else if (n > .22f) { s.aiming = true; s.aim = Vector2Normalize(v); s.fire = n > .72f; }
         }
         s.jump |= c == Jump || c == JumpTrigger; s.shield |= c == Shield; s.dash |= c == Dash; s.scores |= c == Scores;
+        if (fresh && c >= Extra1 && c <= Extra3) s.extra = c - Extra1;
         if (fresh) { s.use |= c == Use; s.reload |= c == Reload; s.swap |= c == Weapon; s.pause |= c == Pause; s.panel |= c == Panel; s.chat |= c == Chat; }
     }
     if (quickT_ > 0 && !s.aiming) s.quick = s.fire = true;
@@ -163,6 +165,12 @@ void TouchPad::Draw(float width, const Context& context) const {
     }
     if (Shown(Use, context)) Round(Use, width, active_[Use], ink::Gold, context.chest ? "ABRIR" : "TOMAR");
     if (Shown(Reload, context)) Round(Reload, width, active_[Reload], {200, 190, 230, 255}, "R");
+    for (int k = 0; k < 3; ++k) if (Shown(Extra1 + k, context)) {
+        const int control = Extra1 + k; const Vector2 c = Center(control, width); const float r = Radius(control);
+        Round(control, width, active_[static_cast<size_t>(control)], {190, 150, 255, 255}, context.paint ? "" : k == 0 ? "1" : k == 1 ? "2" : "3");
+        if (context.paint) context.paint(k, c, r);
+        if (context.extras[static_cast<size_t>(k)] > 1) OutlinedText(TextFormat("%d", context.extras[static_cast<size_t>(k)]), c.x + r - 1, c.y + r - 11, 10, WHITE, Align::Right);
+    }
     Round(Pause, width, active_[Pause], {200, 190, 230, 255}, "II");
     Round(Scores, width, active_[Scores], {200, 190, 230, 255}, "#");
     if (Shown(Panel, context)) Round(Panel, width, active_[Panel], ink::Gold, "+");
@@ -192,7 +200,7 @@ void TouchPad::Edit(Vector2 at, bool pressed, bool down, float width) {
 }
 
 void TouchPad::DrawEditor(float width) const {
-    Context all; all.dash = all.use = all.chest = all.panel = all.chat = true; all.dashes = 1;
+    Context all; all.dash = all.use = all.chest = all.panel = all.chat = true; all.dashes = 1; all.extras = {1, 1, 1};
     TouchPad still = *this; still.moveBase_ = Center(Move, width); still.aimBase_ = Center(Aim, width); still.moveKnob_ = still.aimKnob_ = {}; still.active_ = {};
     still.Draw(width, all);
     for (int c : {Health, Weapon}) { const Rectangle r = Box(c, width); DrawRectangleRec(r, Tint(ink::Panel, .85f)); DrawRectangleLinesEx(r, 1, ink::Line); Text(Name(c), r.x + r.width * .5f, r.y + 15, 10, ink::Dim, Align::Center); }

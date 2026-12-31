@@ -4,7 +4,7 @@ set(ARENA_GAME_SOURCES
   src/app/GameApp_Options.cpp
   src/core/UpdateService.cpp
   src/app/GameApp.cpp
-  src/app/Coliseum.cpp src/app/Touch.cpp src/app/Wardrobe.cpp src/app/TestPanel.cpp src/app/ArenaEditor.cpp
+  src/app/Coliseum.cpp src/app/Touch.cpp src/app/Wardrobe.cpp src/app/TestPanel.cpp src/app/Catalog.cpp src/app/ArenaEditor.cpp
   src/app/GameApp_Playing.cpp
   src/app/GameApp_Render.cpp
   src/core/Viewport.cpp

@@ -113,7 +113,7 @@ void Keycap(const char* key, float x, float y) {
 }
 bool Ui::Button(int id, Rectangle r, const char* text, Look look, bool selected, bool active) {
     const bool over = active && Hover(r);
-    float& h = hover[id % 160];
+    float& h = hover[id % 256];
     h += ((over ? 1.0f : 0.0f) - h) * std::min(1.0f, dt * 16);
     if (over) { hot = id; if (lastHot != id && sfx) sfx->Play(Snd::Hover); }
     Color base = look == Look::Primary ? Color{238, 126, 44, 255} : look == Look::Danger ? Color{190, 54, 74, 255} : Color{66, 57, 116, 255};
