@@ -39,7 +39,7 @@ endif()
 file(READ "${RL}/platforms/rcore_android.c" GLUED)
 if(NOT GLUED MATCHES "ArenaRows")
   string(REPLACE "    SetupFramebuffer(CORE.Window.display.width, CORE.Window.display.height);"
-    "    { extern int ArenaRows(void); const int rows = ArenaRows(); if (rows > 0 && CORE.Window.display.height > rows*11/10) { CORE.Window.screen.height = rows; CORE.Window.screen.width = (CORE.Window.display.width*rows/CORE.Window.display.height + 1)/2*2; } }\n    SetupFramebuffer(CORE.Window.display.width, CORE.Window.display.height);" GLUED "${GLUED}")
+    "    { extern int ArenaRows(void); const int rows = ArenaRows(), dw = CORE.Window.display.width, dh = CORE.Window.display.height, side = (dw < dh)? dw : dh; if (rows > 0 && side > rows*11/10) { CORE.Window.screen.width = (dw*rows/side + 1)/2*2; CORE.Window.screen.height = (dh*rows/side + 1)/2*2; } }\n    SetupFramebuffer(CORE.Window.display.width, CORE.Window.display.height);" GLUED "${GLUED}")
   if(NOT GLUED MATCHES "ArenaRows")
     message(FATAL_ERROR "raylib changed: the picture would not be smaller than the screen")
   endif()

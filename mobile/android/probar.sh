@@ -14,7 +14,12 @@ adb shell settings put secure immersive_mode_confirmations confirmed  # that not
 APP=com.yooko.arenacoliseum; adb logcat -c
 # Whatever happens, the log stays.
 trap 'adb logcat -d | grep -iE "raylib|arenacoliseum|DEBUG  *:|AndroidRuntime|ANR in" | tail -400 > "$OUT/android-registro.txt"' EXIT
-adb shell am start -W -n $APP/.Juego; sleep 12
+abre() { adb shell am start -W -n $APP/.Juego | tee "$OUT/abrir.txt"; grep -q 'Status: ok' "$OUT/abrir.txt"; }
+if ! abre; then  # where it is stuck, and once more: the virtual phone sometimes fails by itself
+  echo "no abrio a la primera"; adb root >/dev/null; sleep 3; adb shell 'debuggerd -b $(pidof '$APP')' > "$OUT/atorado.txt" 2>&1
+  adb logcat -d | tail -300 > "$OUT/atorado-registro.txt"; adb shell am force-stop $APP; sleep 5; abre || exit 1
+fi
+sleep 12
 foto() { adb exec-out screencap -p > "$OUT/android-$1.png"; }
 foto 1-inicio
 # Canvas of 640x360 centred on the landscape screen.
