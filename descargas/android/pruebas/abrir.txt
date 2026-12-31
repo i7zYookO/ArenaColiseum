@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.yooko.arenacoliseum/.Juego }
+Status: ok
+LaunchState: COLD
+Activity: com.yooko.arenacoliseum/.Juego
+TotalTime: 2782
+WaitTime: 2795
+Complete
