@@ -10,65 +10,67 @@
 -- Check for working CXX compiler: /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ - skipped
 -- Detecting CXX compile features
 -- Detecting CXX compile features - done
--- Configuring done (23.4s)
--- Generating done (0.0s)
+-- Configuring done (13.2s)
+-- Generating done (0.1s)
 -- Build files have been written to: /home/runner/work/ArenaColiseum/ArenaColiseum/build-android/arm64-v8a
-[1/56] Building C object CMakeFiles/enet.dir/_deps/enet-src/callbacks.c.o
-[2/56] Building C object CMakeFiles/enet.dir/_deps/enet-src/list.c.o
-[3/56] Building C object CMakeFiles/enet.dir/_deps/enet-src/packet.c.o
-[4/56] Building C object CMakeFiles/enet.dir/_deps/enet-src/compress.c.o
-[5/56] Building C object CMakeFiles/enet.dir/_deps/enet-src/peer.c.o
-[6/56] Building C object CMakeFiles/enet.dir/_deps/enet-src/host.c.o
-[7/56] Building C object CMakeFiles/enet.dir/_deps/enet-src/unix.c.o
-[8/56] Building C object CMakeFiles/enet.dir/_deps/enet-src/protocol.c.o
-[9/56] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rshapes.c.o
-[10/56] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/utils.c.o
-[11/56] Linking C static library libenet.a
-[12/56] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rtext.c.o
-[13/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/main.cpp.o
-[14/56] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rcore.c.o
-[15/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/core/UpdateService.cpp.o
-[16/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/GameApp_Options.cpp.o
-[17/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/Touch.cpp.o
-[18/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/GameApp.cpp.o
-[19/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/Wardrobe.cpp.o
-[20/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/Coliseum.cpp.o
-[21/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/TestPanel.cpp.o
-[22/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/ArenaEditor.cpp.o
-[23/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/core/Viewport.cpp.o
-[24/56] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rmodels.c.o
-[25/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/game/Balance.cpp.o
-[26/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/GameApp_Playing.cpp.o
-[27/56] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rtextures.c.o
-[28/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/GameApp_Render.cpp.o
-[29/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/world/Collision.cpp.o
-[30/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/world/MapIO.cpp.o
-[31/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/render/Assets.cpp.o
-[32/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/world/Endless.cpp.o
-[33/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/entities/Entities.cpp.o
-[34/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/ui/Widgets.cpp.o
-[35/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Content.cpp.o
-[36/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/world/Map.cpp.o
-[37/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Chaos.cpp.o
-[38/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Bots.cpp.o
-[39/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/ArenaFile.cpp.o
-[40/56] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/raudio.c.o
-[41/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Sfx.cpp.o
-[42/56] Linking C static library libraylib.a
-[43/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Match.cpp.o
-[44/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Ui.cpp.o
-[45/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/NetRuntime.cpp.o
-[46/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Arenas.cpp.o
-[47/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Session.cpp.o
-[48/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/NetHost.cpp.o
-[49/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/HttpAndroid.cpp.o
-[50/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/core/Mobile.cpp.o
-[51/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/NetClient.cpp.o
-[52/56] Building C object CMakeFiles/arena.dir/usr/local/lib/android/sdk/ndk/30.0.16248370/sources/android/native_app_glue/android_native_app_glue.c.o
-[53/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/View.cpp.o
-[54/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/Rendezvous.cpp.o
-[55/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Art.cpp.o
-[56/56] Linking CXX shared library libarena.so
+[1/58] Building C object CMakeFiles/enet.dir/_deps/enet-src/packet.c.o
+[2/58] Building C object CMakeFiles/enet.dir/_deps/enet-src/callbacks.c.o
+[3/58] Building C object CMakeFiles/enet.dir/_deps/enet-src/list.c.o
+[4/58] Building C object CMakeFiles/enet.dir/_deps/enet-src/host.c.o
+[5/58] Building C object CMakeFiles/enet.dir/_deps/enet-src/compress.c.o
+[6/58] Building C object CMakeFiles/enet.dir/_deps/enet-src/peer.c.o
+[7/58] Building C object CMakeFiles/enet.dir/_deps/enet-src/unix.c.o
+[8/58] Building C object CMakeFiles/enet.dir/_deps/enet-src/protocol.c.o
+[9/58] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rshapes.c.o
+[10/58] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/utils.c.o
+[11/58] Linking C static library libenet.a
+[12/58] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rtext.c.o
+[13/58] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rcore.c.o
+[14/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/main.cpp.o
+[15/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/core/UpdateService.cpp.o
+[16/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/GameApp_Options.cpp.o
+[17/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/Touch.cpp.o
+[18/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/GameApp.cpp.o
+[19/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/Wardrobe.cpp.o
+[20/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/TestPanel.cpp.o
+[21/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/Coliseum.cpp.o
+[22/58] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rtextures.c.o
+[23/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/core/Viewport.cpp.o
+[24/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/ArenaEditor.cpp.o
+[25/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/game/Balance.cpp.o
+[26/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/GameApp_Render.cpp.o
+[27/58] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rmodels.c.o
+[28/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/GameApp_Playing.cpp.o
+[29/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/world/Collision.cpp.o
+[30/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/world/Endless.cpp.o
+[31/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/render/Assets.cpp.o
+[32/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/world/MapIO.cpp.o
+[33/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/entities/Entities.cpp.o
+[34/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/ui/Widgets.cpp.o
+[35/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Content.cpp.o
+[36/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/world/Map.cpp.o
+[37/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Bots.cpp.o
+[38/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Chaos.cpp.o
+[39/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/ArenaFile.cpp.o
+[40/58] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/raudio.c.o
+[41/58] Linking C static library libraylib.a
+[42/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Sfx.cpp.o
+[43/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Ui.cpp.o
+[44/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Match.cpp.o
+[45/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Arenas.cpp.o
+[46/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/NetRuntime.cpp.o
+[47/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Weather.cpp.o
+[48/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Session.cpp.o
+[49/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/core/Mobile.cpp.o
+[50/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/NetHost.cpp.o
+[51/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/core/KeyboardAndroid.cpp.o
+[52/58] Building C object CMakeFiles/arena.dir/usr/local/lib/android/sdk/ndk/30.0.16248370/sources/android/native_app_glue/android_native_app_glue.c.o
+[53/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/HttpAndroid.cpp.o
+[54/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/View.cpp.o
+[55/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/NetClient.cpp.o
+[56/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/Rendezvous.cpp.o
+[57/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Art.cpp.o
+[58/58] Linking CXX shared library libarena.so
 -- The C compiler identification is Clang 21.0.0
 -- The CXX compiler identification is Clang 21.0.0
 -- Detecting C compiler ABI info
@@ -81,65 +83,67 @@
 -- Check for working CXX compiler: /usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ - skipped
 -- Detecting CXX compile features
 -- Detecting CXX compile features - done
--- Configuring done (14.4s)
+-- Configuring done (7.0s)
 -- Generating done (0.0s)
 -- Build files have been written to: /home/runner/work/ArenaColiseum/ArenaColiseum/build-android/armeabi-v7a
-[1/56] Building C object CMakeFiles/enet.dir/_deps/enet-src/callbacks.c.o
-[2/56] Building C object CMakeFiles/enet.dir/_deps/enet-src/list.c.o
-[3/56] Building C object CMakeFiles/enet.dir/_deps/enet-src/packet.c.o
-[4/56] Building C object CMakeFiles/enet.dir/_deps/enet-src/host.c.o
-[5/56] Building C object CMakeFiles/enet.dir/_deps/enet-src/peer.c.o
-[6/56] Building C object CMakeFiles/enet.dir/_deps/enet-src/compress.c.o
-[7/56] Building C object CMakeFiles/enet.dir/_deps/enet-src/unix.c.o
-[8/56] Building C object CMakeFiles/enet.dir/_deps/enet-src/protocol.c.o
-[9/56] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rshapes.c.o
-[10/56] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/utils.c.o
-[11/56] Linking C static library libenet.a
-[12/56] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rtext.c.o
-[13/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/main.cpp.o
-[14/56] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rcore.c.o
-[15/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/core/UpdateService.cpp.o
-[16/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/GameApp_Options.cpp.o
-[17/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/Touch.cpp.o
-[18/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/GameApp.cpp.o
-[19/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/Wardrobe.cpp.o
-[20/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/TestPanel.cpp.o
-[21/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/Coliseum.cpp.o
-[22/56] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rmodels.c.o
-[23/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/core/Viewport.cpp.o
-[24/56] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rtextures.c.o
-[25/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/ArenaEditor.cpp.o
-[26/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/GameApp_Playing.cpp.o
-[27/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/game/Balance.cpp.o
-[28/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/GameApp_Render.cpp.o
-[29/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/world/Collision.cpp.o
-[30/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/render/Assets.cpp.o
-[31/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/world/Endless.cpp.o
-[32/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/ui/Widgets.cpp.o
-[33/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/entities/Entities.cpp.o
-[34/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/world/MapIO.cpp.o
-[35/56] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/raudio.c.o
-[36/56] Linking C static library libraylib.a
-[37/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Content.cpp.o
-[38/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/world/Map.cpp.o
-[39/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Bots.cpp.o
-[40/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Chaos.cpp.o
-[41/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/ArenaFile.cpp.o
-[42/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Sfx.cpp.o
-[43/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Ui.cpp.o
-[44/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Session.cpp.o
-[45/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/NetRuntime.cpp.o
-[46/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Match.cpp.o
-[47/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Arenas.cpp.o
-[48/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/NetHost.cpp.o
-[49/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/NetClient.cpp.o
-[50/56] Building C object CMakeFiles/arena.dir/usr/local/lib/android/sdk/ndk/30.0.16248370/sources/android/native_app_glue/android_native_app_glue.c.o
-[51/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/HttpAndroid.cpp.o
-[52/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/core/Mobile.cpp.o
-[53/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/View.cpp.o
-[54/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/Rendezvous.cpp.o
-[55/56] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Art.cpp.o
-[56/56] Linking CXX shared library libarena.so
+[1/58] Building C object CMakeFiles/enet.dir/_deps/enet-src/packet.c.o
+[2/58] Building C object CMakeFiles/enet.dir/_deps/enet-src/callbacks.c.o
+[3/58] Building C object CMakeFiles/enet.dir/_deps/enet-src/list.c.o
+[4/58] Building C object CMakeFiles/enet.dir/_deps/enet-src/host.c.o
+[5/58] Building C object CMakeFiles/enet.dir/_deps/enet-src/compress.c.o
+[6/58] Building C object CMakeFiles/enet.dir/_deps/enet-src/unix.c.o
+[7/58] Building C object CMakeFiles/enet.dir/_deps/enet-src/peer.c.o
+[8/58] Building C object CMakeFiles/enet.dir/_deps/enet-src/protocol.c.o
+[9/58] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rshapes.c.o
+[10/58] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/utils.c.o
+[11/58] Linking C static library libenet.a
+[12/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/main.cpp.o
+[13/58] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rtext.c.o
+[14/58] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rcore.c.o
+[15/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/core/UpdateService.cpp.o
+[16/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/GameApp_Options.cpp.o
+[17/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/Touch.cpp.o
+[18/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/GameApp.cpp.o
+[19/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/Coliseum.cpp.o
+[20/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/Wardrobe.cpp.o
+[21/58] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rmodels.c.o
+[22/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/ArenaEditor.cpp.o
+[23/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/TestPanel.cpp.o
+[24/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/core/Viewport.cpp.o
+[25/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/game/Balance.cpp.o
+[26/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/GameApp_Render.cpp.o
+[27/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/app/GameApp_Playing.cpp.o
+[28/58] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/rtextures.c.o
+[29/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/world/Collision.cpp.o
+[30/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/world/Endless.cpp.o
+[31/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/world/MapIO.cpp.o
+[32/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/render/Assets.cpp.o
+[33/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/entities/Entities.cpp.o
+[34/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/ui/Widgets.cpp.o
+[35/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Content.cpp.o
+[36/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/world/Map.cpp.o
+[37/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Chaos.cpp.o
+[38/58] Building C object CMakeFiles/raylib.dir/_deps/raylib-src/src/raudio.c.o
+[39/58] Linking C static library libraylib.a
+[40/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/ArenaFile.cpp.o
+[41/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Bots.cpp.o
+[42/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Sfx.cpp.o
+[43/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Ui.cpp.o
+[44/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Match.cpp.o
+[45/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/NetRuntime.cpp.o
+[46/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Weather.cpp.o
+[47/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Arenas.cpp.o
+[48/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Session.cpp.o
+[49/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/NetHost.cpp.o
+[50/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/View.cpp.o
+[51/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/core/Mobile.cpp.o
+[52/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/core/KeyboardAndroid.cpp.o
+[53/58] Building C object CMakeFiles/arena.dir/usr/local/lib/android/sdk/ndk/30.0.16248370/sources/android/native_app_glue/android_native_app_glue.c.o
+[54/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/NetClient.cpp.o
+[55/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/HttpAndroid.cpp.o
+[56/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/net/Rendezvous.cpp.o
+[57/58] Building CXX object CMakeFiles/arena.dir/home/runner/work/ArenaColiseum/ArenaColiseum/src/royale/Art.cpp.o
+[58/58] Linking CXX shared library libarena.so
 Note: /home/runner/work/ArenaColiseum/ArenaColiseum/mobile/android/java/com/yooko/arenacoliseum/Juego.java uses or overrides a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
--rw-r--r-- 1 runner runner 6539019 Dec 31 03:33 /home/runner/work/ArenaColiseum/ArenaColiseum/salida/ArenaColiseum-Android.apk
+-rw-r--r-- 1 runner runner 6633227 Dec 31 07:28 /home/runner/work/ArenaColiseum/ArenaColiseum/salida/ArenaColiseum-Android.apk
