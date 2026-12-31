@@ -35,8 +35,14 @@ constexpr size_t kLetters = sizeof(kAlphabet) - 1;
 constexpr uint8_t kPunch[4] = {0xAC, 'R', 'P', '1'};
 constexpr uint32_t kCookie = 0x2112A442;
 constexpr size_t kMaxTargets = 12;
+constexpr int kExtraSockets = 128, kNearGuesses = 600, kMaxGuesses = 3000, kGuessesPerSecond = 400;
+// With 128 doors open among 64512, 3000 random tries miss them all 1 time in 380.
 
 bool Same(const ENetAddress& a, const ENetAddress& b) { return a.host == b.host && a.port == b.port; }
+bool Inside(uint32_t host) {  // an address that only exists inside a home, an operator or a VPN
+    uint8_t b[4]; std::memcpy(b, &host, 4);
+    return b[0] == 10 || (b[0] == 192 && b[1] == 168) || (b[0] == 172 && b[1] >= 16 && b[1] < 32) || (b[0] == 100 && b[1] >= 64 && b[1] < 128) || (b[0] == 169 && b[1] == 254);
+}
 
 struct Keys { std::array<uint8_t, 32> cipher{}; std::array<uint8_t, 16> topic{}, punch{}; };
 #ifdef _WIN32
@@ -78,7 +84,7 @@ bool Crypt(bool seal, const Keys& keys, const std::vector<uint8_t>& in, std::vec
     return ok;
 }
 #else
-void Random(void* out, size_t size) { std::random_device source; for (size_t i = 0; i < size; ++i) static_cast<uint8_t*>(out)[i] = static_cast<uint8_t>(source()); }  // /dev/urandom or arc4random
+void Random(void* out, size_t size) { std::random_device source; for (size_t i = 0; i < size; ++i) static_cast<uint8_t*>(out)[i] = static_cast<uint8_t>(source()); }  // /dev/urandom
 bool Derive(const std::string& code, Keys& keys) {
     const std::vector<uint8_t> out = portable::Pbkdf2(code, "ArenaColiseum/sala/1", 200000, 64);
     std::memcpy(keys.cipher.data(), out.data(), 32); std::memcpy(keys.topic.data(), out.data() + 32, 16); std::memcpy(keys.punch.data(), out.data() + 48, 16);
@@ -182,7 +188,7 @@ struct Rendezvous::Shared {
 #else
     std::string base;
     void Open(const std::string& mailbox) { base = mailbox; }
-    // JSON lines instead of plain text: iPhones hold back the first 512 bytes
+    // JSON lines instead of plain text: some systems hold back the start
     // of a text answer. Every message arrives as ..."message":"<hex>"...
     void Listen(std::string path) {
         if (const size_t raw = path.find("/raw"); raw != std::string::npos) path.replace(raw, 4, "/json");
@@ -241,11 +247,15 @@ bool Rendezvous::ParseCode(const std::string& text, std::string& code) {
 void Rendezvous::Begin(ENetHost* host, const std::string& code, bool hosting, const std::vector<ENetAddress>& local, const RendezvousServices& services) {
     End();
     host_ = host; hosting_ = hosting; local_ = local; heard_ = known_ = found_ = quiet_ = dirty_ = false; foundAddress_ = {}; published_ = 0;
-    mapped_ = {}; stun_ = {}; targets_.clear();
+    mapped_ = {}; stun_ = {}; targets_.clear(); guesses_.clear(); lastGuess_ = Clock::now(); nextExtra_ = {};
     begun_ = nextStun_ = nextPunch_ = Clock::now(); nextPublish_ = begun_ + 1500ms;  // give STUN a moment first
     shared_ = std::make_shared<Shared>();
     { std::lock_guard<std::mutex> hold(g_registry); g_active.emplace_back(host, this); }
     host->intercept = &Rendezvous::Intercept;
+#ifdef _WIN32
+    // Knocking on a closed port must not turn later reads into errors.
+    { BOOL off = FALSE; DWORD got = 0; WSAIoctl(host->socket, _WSAIOW(IOC_VENDOR, 12), &off, sizeof(off), nullptr, 0, &got, nullptr, nullptr); }
+#endif
     Random(transaction_.data(), transaction_.size());
     auto shared = shared_;
     std::thread([shared, services] {
@@ -288,7 +298,7 @@ void Rendezvous::Begin(ENetHost* host, const std::string& code, bool hosting, co
 
 void Rendezvous::Quiet() {
     if (!host_ || quiet_) return;
-    quiet_ = true; targets_.clear();
+    quiet_ = true; targets_.clear(); guesses_.clear(); CloseExtra();
     {
         std::lock_guard<std::mutex> hold(shared_->lock);
         shared_->stop = true;
@@ -350,6 +360,7 @@ bool Rendezvous::Receive(const uint8_t* data, size_t size, const ENetAddress& fr
     if (size == 21 && std::memcmp(data, kPunch, 4) == 0) {
         if (!shared_->keysReady || std::memcmp(data + 5, shared_->keys.punch.data(), 16) != 0) return true;
         heard_ = true;
+        if (hosting_ && data[4] == 1) guesses_.erase(std::remove_if(guesses_.begin(), guesses_.end(), [&](const Guess& g) { return g.host == from.host; }), guesses_.end());  // that guest found its way
         if (data[4] == 0) { SendPunch(1, from); if (!hosting_ && !quiet_) Aim(from); }
         else if (!hosting_ && !found_ && !foundAddress_.port) { found_ = true; foundAddress_ = from; }
         return true;
@@ -368,6 +379,42 @@ void Rendezvous::Aim(const ENetAddress& address) {
     const auto until = Clock::now() + 12s;
     for (Target& t : targets_) if (Same(t.address, address)) { t.until = until; return; }
     if (targets_.size() < kMaxTargets) targets_.push_back({address, until});
+}
+
+void Rendezvous::CloseExtra() { for (ENetSocket s : extra_) enet_socket_destroy(s); extra_.clear(); }
+
+void Rendezvous::Scatter(Clock::time_point now) {
+    if (hosting_) {
+        const double seconds = std::chrono::duration<double>(now - lastGuess_).count(); int budget = std::min(40, static_cast<int>(seconds * kGuessesPerSecond));
+        if (budget <= 0) return;
+        lastGuess_ = now;
+        for (Guess& g : guesses_) for (int k = 0; k < budget && g.sent < kMaxGuesses && now < g.until; ++k, ++g.sent) {
+            uint16_t random = 0; Random(&random, sizeof(random)); int port = 1024 + random % 64512;
+            // Some operators hand out neighbouring ports: look there first.
+            if (g.sent < kNearGuesses) port = g.seen[g.sent % 2] + (g.sent / 4 + 1) * (g.sent / 2 % 2 ? 1 : -1);
+            if (port < 1024 || port > 65535) continue;
+            ENetAddress to{}; to.host = g.host; to.port = static_cast<uint16_t>(port); SendPunch(0, to);
+        }
+        return;
+    }
+    if (found_ || foundAddress_.port || !StrictRouter() || !known_ || !shared_->keysReady) return;
+    while (extra_.size() < static_cast<size_t>(kExtraSockets)) {
+        const ENetSocket s = enet_socket_create(ENET_SOCKET_TYPE_DATAGRAM); if (s == ENET_SOCKET_NULL) break;
+        ENetAddress any{}; any.host = ENET_HOST_ANY; any.port = 0;
+        if (enet_socket_bind(s, &any) != 0) { enet_socket_destroy(s); break; }
+        enet_socket_set_option(s, ENET_SOCKOPT_NONBLOCK, 1); enet_socket_set_option(s, ENET_SOCKOPT_BROADCAST, 1); enet_socket_set_option(s, ENET_SOCKOPT_RCVBUF, ENET_HOST_RECEIVE_BUFFER_SIZE); enet_socket_set_option(s, ENET_SOCKOPT_SNDBUF, ENET_HOST_SEND_BUFFER_SIZE);
+        extra_.push_back(s);
+    }
+    uint8_t knock[21]; std::memcpy(knock, kPunch, 4); knock[4] = 0; std::memcpy(knock + 5, shared_->keys.punch.data(), 16);
+    auto send = [&](ENetSocket s, const ENetAddress& to) { ENetBuffer b; b.data = knock; b.dataLength = sizeof(knock); enet_socket_send(s, &to, &b, 1); };
+    if (now >= nextExtra_) { nextExtra_ = now + 1s; for (const Target& t : targets_) if (!Inside(t.address.host)) for (ENetSocket s : extra_) send(s, t.address); }
+    for (size_t i = 0; i < extra_.size(); ++i) {
+        uint8_t data[64]; ENetBuffer b; b.data = data; b.dataLength = sizeof(data); ENetAddress from{};
+        if (enet_socket_receive(extra_[i], &from, &b, 1) != 21 || std::memcmp(data, knock, 4) != 0 || std::memcmp(data + 5, knock + 5, 16) != 0) continue;
+        std::swap(host_->socket, extra_[i]); heard_ = found_ = true; foundAddress_ = from;
+        SendPunch(1, from); CloseExtra();
+        return;
+    }
 }
 
 // Message: role, count, then 6 bytes per address (IPv4 and port, big endian).
@@ -400,9 +447,16 @@ void Rendezvous::Poll() {
     if (!hosting_ && inbox.size() > 1) inbox.erase(inbox.begin(), inbox.end() - 1);
     for (const auto& text : inbox) {
         if (text.size() < 2 || text[0] != (hosting_ ? 'G' : 'H') || text.size() != 2 + text[1] * size_t{6} || text[1] > 6) continue;
-        known_ = true;
-        for (size_t i = 0; i < text[1]; ++i) { ENetAddress a{}; std::memcpy(&a.host, &text[2 + i * 6], 4); a.port = static_cast<uint16_t>(text[6 + i * 6] << 8 | text[7 + i * 6]); Aim(a); }
+        known_ = true; std::vector<ENetAddress> all;
+        for (size_t i = 0; i < text[1]; ++i) { ENetAddress a{}; std::memcpy(&a.host, &text[2 + i * 6], 4); a.port = static_cast<uint16_t>(text[6 + i * 6] << 8 | text[7 + i * 6]); Aim(a); all.push_back(a); }
+        // Two ports on one public address: the guest is behind a strict router.
+        if (hosting_ && guesses_.size() < 8) for (size_t i = 0; i < all.size(); ++i) for (size_t k = i + 1; k < all.size(); ++k)
+            if (all[i].host == all[k].host && all[i].port != all[k].port && all[i].port && all[k].port && !Inside(all[i].host) && std::none_of(guesses_.begin(), guesses_.end(), [&](const Guess& g) { return g.host == all[i].host; }))
+                guesses_.push_back({all[i].host, {all[i].port, all[k].port}, 0, now + 25s});
     }
+    guesses_.erase(std::remove_if(guesses_.begin(), guesses_.end(), [&](const Guess& g) { return g.until < now; }), guesses_.end());
+    Scatter(now);
+    if (!host_ || quiet_) return;
     if (now >= nextPunch_) {
         nextPunch_ = now + 200ms;
         targets_.erase(std::remove_if(targets_.begin(), targets_.end(), [&](const Target& t) { return t.until < now; }), targets_.end());

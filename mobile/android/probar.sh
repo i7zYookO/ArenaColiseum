@@ -5,8 +5,8 @@ APK=$1; OUT=$2; mkdir -p "$OUT"; SDK=$ANDROID_HOME; PATH=$PATH:$SDK/platform-too
 IMAGE="system-images;android-34;google_apis;x86_64"
 yes | sdkmanager --install "$IMAGE" emulator platform-tools >/dev/null 2>&1
 echo no | avdmanager create avd -n prueba -k "$IMAGE" -d pixel_6 --force >/dev/null
-emulator -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$OUT/emulador.txt" 2>&1 &
-timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { echo "no arranco"; tail "$OUT/emulador.txt"; exit 1; }
+emulator -list-avds; ls -l /dev/kvm; date; emulator -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$OUT/emulador.txt" 2>&1 &
+timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { echo "no arranco"; tail "$OUT/emulador.txt"; exit 1; }
 adb install -r "$APK" || exit 1
 APP=com.yooko.arenacoliseum; adb logcat -c; adb shell am start -W -n $APP/.Juego; sleep 12
 adb shell input keyevent KEYCODE_BACK; sleep 1

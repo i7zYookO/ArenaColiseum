@@ -1,6 +1,5 @@
 // What a phone needs before the game starts: a folder with the sounds.
 #include "core/Mobile.h"
-#include "raylib.h"
 #if defined(__ANDROID__)
 #include <android_native_app_glue.h>
 #include <filesystem>
@@ -33,8 +32,4 @@ void PrepareMobile() {
     }
 }
 }  // namespace ac
-#else
-namespace ac {
-void PrepareMobile() { ChangeDirectory(GetApplicationDirectory()); }
-}
 #endif

@@ -190,9 +190,7 @@ void Coliseum::HomePage() {
     if (touch_) { if (ui_.Button(14, {40, 256, 98, 24}, "Controles")) hud_ = true; }
     else if (ui_.Button(14, {40, 256, 98, 24}, "Más modos")) Go(Page::Modes);
     if (ui_.Button(15, {146, 256, 98, 24}, "Opciones")) { optionsBack_ = Page::Home; Go(Page::Options); }
-#if !defined(__APPLE__)
     if (ui_.Button(16, {40, 288, 204, 22}, "Salir")) action_ = Action::Quit;
-#endif
     if (admin_ && ui_.Button(18, {40, 318, 204, 22}, "MODO DE PRUEBA", Look::Tab, true)) { profile_.mode = static_cast<int>(GameMode::Test); Go(Page::Setup); }
     const Identity& me = profile_.me;
     const int pose = PoseIdle + (std::fmod(time_, .9f) > .45f);

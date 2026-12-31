@@ -5,6 +5,7 @@
 #include "net/NetHost.h"
 #include "net/Crypto.h"
 #include <winsock2.h>
+#include <ws2tcpip.h>
 #include <windows.h>
 #include <bcrypt.h>
 #include <atomic>
@@ -70,14 +71,40 @@ struct FakeMailbox {
 // STUN server that can answer a different port, like a strict router would show.
 struct FakeStun {
     SOCKET s; uint16_t port; std::atomic<bool> stop{false}; std::thread loop;
+    std::atomic<uint32_t> fixedHost{0}; std::atomic<uint16_t> fixedPort{0};  // answer always this instead of the truth
     explicit FakeStun(int shift) {
         s = socket(AF_INET, SOCK_DGRAM, 0); sockaddr_in a{}; a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(INADDR_LOOPBACK); int n = sizeof(a); bind(s, reinterpret_cast<sockaddr*>(&a), n); getsockname(s, reinterpret_cast<sockaddr*>(&a), &n); port = ntohs(a.sin_port);
         DWORD wait = 100; setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<char*>(&wait), sizeof(wait));
         loop = std::thread([this, shift] { while (!stop) { uint8_t in[64], out[32]{}; sockaddr_in from{}; int size = sizeof(from); if (recvfrom(s, reinterpret_cast<char*>(in), 64, 0, reinterpret_cast<sockaddr*>(&from), &size) != 20) continue;
-            std::memcpy(out, in, 20); out[0] = 1; out[1] = 1; out[3] = 12; out[21] = 0x20; out[23] = 8; out[25] = 1; const uint16_t p = static_cast<uint16_t>((ntohs(from.sin_port) + shift) ^ 0x2112); out[26] = p >> 8; out[27] = p & 255; std::memcpy(out + 28, &from.sin_addr, 4); for (int i = 0; i < 4; ++i) out[28 + i] ^= in[4 + i];
-            sendto(s, reinterpret_cast<char*>(out), 32, 0, reinterpret_cast<sockaddr*>(&from), size); } });
+            std::memcpy(out, in, 20); out[0] = 1; out[1] = 1; out[3] = 12; out[21] = 0x20; out[23] = 8; out[25] = 1; const sockaddr_in asker = from; if (fixedPort) { from.sin_addr.s_addr = fixedHost; from.sin_port = htons(fixedPort); } const uint16_t p = static_cast<uint16_t>((ntohs(from.sin_port) + shift) ^ 0x2112); out[26] = p >> 8; out[27] = p & 255; std::memcpy(out + 28, &from.sin_addr, 4); for (int i = 0; i < 4; ++i) out[28 + i] ^= in[4 + i];
+            sendto(s, reinterpret_cast<char*>(out), 32, 0, reinterpret_cast<const sockaddr*>(&asker), size); } });
     }
     ~FakeStun() { stop = true; loop.join(); closesocket(s); }
+};
+// A home router in front of the host and, in front of the guest, the network of
+// a mobile operator: a new random port for every socket, closed to strangers.
+struct FakeOperator {
+    struct Door { SOCKET s; sockaddr_in guest; bool open; };
+    static SOCKET Bind(const char* ip, uint16_t port) {
+        SOCKET s = socket(AF_INET, SOCK_DGRAM, 0); sockaddr_in a{}; a.sin_family = AF_INET; inet_pton(AF_INET, ip, &a.sin_addr); a.sin_port = htons(port); u_long now = 1; ioctlsocket(s, FIONBIO, &now);
+        BOOL off = FALSE; DWORD got = 0; WSAIoctl(s, _WSAIOW(IOC_VENDOR, 12), &off, sizeof(off), nullptr, 0, &got, nullptr, nullptr);
+        if (bind(s, reinterpret_cast<sockaddr*>(&a), sizeof(a)) != 0) { closesocket(s); return INVALID_SOCKET; } return s;
+    }
+    SOCKET house; uint16_t housePort{0}; std::atomic<uint16_t> hostPort{0}; std::atomic<bool> stop{false}; std::vector<Door> doors; std::thread loop; std::atomic<int> tries{0};
+    FakeOperator() {
+        house = Bind("127.0.0.3", 0); sockaddr_in a{}; int n = sizeof(a); getsockname(house, reinterpret_cast<sockaddr*>(&a), &n); housePort = ntohs(a.sin_port);
+        loop = std::thread([this] { while (!stop) { Turn(); std::this_thread::sleep_for(1ms); } });
+    }
+    ~FakeOperator() { stop = true; loop.join(); closesocket(house); for (auto& d : doors) closesocket(d.s); }
+    void Turn() {
+        char data[2048]; sockaddr_in from{}; int size = sizeof(from), n;
+        for (int k = 0; k < 400 && (n = recvfrom(house, data, sizeof(data), 0, reinterpret_cast<sockaddr*>(&from), &size)) > 0; ++k) {  // guest -> host
+            Door* door = nullptr; for (auto& d : doors) if (d.guest.sin_port == from.sin_port) door = &d;
+            if (!door) { SOCKET s = INVALID_SOCKET; while (s == INVALID_SOCKET) s = Bind("127.0.0.2", static_cast<uint16_t>(1024 + (std::rand() * 32768u + std::rand()) % 64512)); doors.push_back({s, from, false}); door = &doors.back(); }
+            sockaddr_in host{}; host.sin_family = AF_INET; host.sin_addr.s_addr = htonl(INADDR_LOOPBACK); host.sin_port = htons(hostPort); if (door->open) sendto(door->s, data, n, 0, reinterpret_cast<sockaddr*>(&host), sizeof(host));
+        }
+        for (auto& d : doors) while ((n = recvfrom(d.s, data, sizeof(data), 0, reinterpret_cast<sockaddr*>(&from), &size)) > 0) { d.open = true; sendto(house, data, n, 0, reinterpret_cast<sockaddr*>(&d.guest), sizeof(d.guest)); }  // host -> guest
+    }
 };
 template <typename F> bool Until(std::chrono::milliseconds limit, NetHost* host, NetClient* client, F done) {
     const auto end = Clock::now() + limit;
@@ -129,6 +156,19 @@ int main(int argc, char** argv) {
     RendezvousServices local; local.mailbox = "http://127.0.0.1:" + std::to_string(mail.port); local.stun = {{"127.0.0.1", one.port}, {"127.0.0.1", two.port}};
     Meet(local, "red normal"); std::cout << "       mensajes en el buzon: " << mail.posts << std::endl;
     RendezvousServices strict = local; strict.stun[1].second = odd.port; Meet(strict, "router estricto");
+    {   // A phone on mobile data joining a PC at home.
+        FakeOperator net; FakeStun h1(0), h2(0), g1(0), g2(0); auto ip = [](const char* text) { in_addr a{}; inet_pton(AF_INET, text, &a); return a.s_addr; };
+        for (FakeStun* s : {&h1, &h2}) { s->fixedHost = ip("127.0.0.3"); s->fixedPort = net.housePort; }
+        g1.fixedHost = g2.fixedHost = ip("127.0.0.2"); g1.fixedPort = 20011; g2.fixedPort = 41277;
+        RendezvousServices home = local, mobile = local; home.useLan = home.useVpn = mobile.useLan = mobile.useVpn = false; home.stun = {{"127.0.0.1", h1.port}, {"127.0.0.1", h2.port}}; mobile.stun = {{"127.0.0.1", g1.port}, {"127.0.0.1", g2.port}};
+        NetHost host; host.SetHostName("Casa"); host.Start(0); net.hostPort = host.GetPort(); host.OpenRoom(home); Until(10s, &host, nullptr, [&] { return host.Room().Announced(); });
+        const auto t = Clock::now(); NetClient phone; phone.BeginRoom(host.RoomCode(), mobile);
+        const bool inside = Until(32s, &host, &phone, [&] { return phone.HasLobbyInfo() || phone.GetState() == ClientState::Disconnected; }) && phone.HasLobbyInfo();
+        Check(inside, "datos moviles: el celular entra a la PC de casa " + phone.GetLastError());
+        std::cout << "       en " << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t).count() << " ms, puertas " << net.doors.size() << std::endl;
+        Until(3s, &host, &phone, [] { return false; }); Check(phone.IsConnected(), "datos moviles: la conexion se mantiene");
+    }
+    if (argc > 1 && mode == "datos") return failures != 0;
     RendezvousServices noStun = local; noStun.stun.clear(); Meet(noStun, "sin STUN, misma casa");
     { NetClient lost; lost.BeginRoom("AAAA-AAAA", local); Check(Until(35s, nullptr, &lost, [&] { return lost.GetState() == ClientState::Disconnected; }), "codigo equivocado avisa: " ); std::cout << "       " << lost.GetLastError() << std::endl; }
     { NetClient gone; gone.BeginRoom("AAAA-AAAB", local); Until(300ms, nullptr, &gone, [] { return false; }); const auto t = Clock::now(); gone.Disconnect(false); Check(Clock::now() - t < 100ms, "cancelar es inmediato"); }

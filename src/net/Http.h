@@ -1,5 +1,5 @@
 #pragma once
-// HTTPS with the library of each phone, for the mailbox of the room codes.
+// HTTPS with the library of the phone (HttpAndroid.cpp), for the mailbox of the room codes.
 // (Windows uses WinHTTP inside Rendezvous.cpp.)
 #include <cstddef>
 #include <functional>
