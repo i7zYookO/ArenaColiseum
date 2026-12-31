@@ -177,6 +177,16 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
     config = cfgIn; theme = arena.theme; replica_ = replica;
     // A crowd gets the whole arena; a few people, only its heart.
     map = MapFor(arena, config.mode == GameMode::Test || (config.mode == GameMode::Chaos && config.totalFighters > 32));
+    if (Crossfire()) {  // the quick modes: a launch pad every few steps, wherever there is air above
+        const int wide = world::MapWidth(map), high = world::MapHeight(map);
+        for (int y = 14; y < high - 1; ++y) for (int x = 6 + (y * 7) % 11; x < wide - 6; ++x) {
+            auto& row = map.rows[static_cast<size_t>(y)]; const std::string& floor = map.rows[static_cast<size_t>(y + 1)];
+            bool fits = row[static_cast<size_t>(x)] == '.' && floor.compare(static_cast<size_t>(x - 1), 3, "###") == 0;
+            for (int k = 1; fits && k <= 11; ++k) fits = map.rows[static_cast<size_t>(y - k)][static_cast<size_t>(x)] != '#' && map.rows[static_cast<size_t>(y - k)][static_cast<size_t>(x)] != '~';
+            for (int k = -9; fits && k <= 9; ++k) if (x + k > 0 && x + k < wide) fits = row[static_cast<size_t>(x + k)] != 'J';
+            if (fits) { row[static_cast<size_t>(x)] = 'J'; x += 17; }
+        }
+    }
     nav.Build(map);
     rng = Rng(cfgIn.seed * 2654435761u + 77u);
     fighters = {}; shots.clear(); chests.clear(); drops.clear(); events.clear();
@@ -268,7 +278,7 @@ void Match::SetStats(int slot) {
     f.stats = ComputeStats(f.perks);
     f.stats.maxHp += f.extraHp;
     if (Crossfire()) {  // the quick modes: much more air under the feet
-        f.stats.jumps += 1; f.stats.dashCharges += 1; f.stats.dashCooldown *= .32f; f.stats.speed *= 1.14f;
+        f.stats.jumps += 1; f.stats.dashCharges += 1; f.stats.dashCooldown *= .28f; f.stats.speed *= 1.2f;
     }
     if (replica_) return;
     f.hp = std::min(f.stats.maxHp, f.hp + std::max(0.0f, f.stats.maxHp - before.maxHp));

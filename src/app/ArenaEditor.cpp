@@ -11,7 +11,7 @@ struct TileInfo { char c; const char* name; };
 constexpr TileInfo kTiles[6] = {{'#', "Bloque"}, {'=', "Plataforma"}, {'<', "Escalera"}, {'J', "Trampolín"}, {'~', "Lava"}, {'.', "Borrador"}};
 constexpr const char* kTools[6] = {"Pincel", "Línea", "Caja", "Relleno", "Pieza", "Mover"};
 struct SizeInfo { const char* name; int w, h; };
-constexpr SizeInfo kSizes[4] = {{"Chica", 120, 50}, {"Mediana", 170, 70}, {"Grande", 220, 90}, {"Gigante", 250, 120}};
+constexpr SizeInfo kSizes[4] = {{"Chica", 130, 54}, {"Mediana", 200, 80}, {"Grande", 290, 105}, {"Gigante", 390, 130}};
 // Ready-made pieces. A space leaves the map as it was.
 struct PieceInfo { const char* name; std::vector<const char*> rows; };
 const std::vector<PieceInfo> kPieces = {

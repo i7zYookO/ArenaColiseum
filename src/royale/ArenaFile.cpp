@@ -78,7 +78,7 @@ std::string EncodeArena(const Arena& a) {
 }
 
 bool DecodeArena(const std::string& text, Arena& arena) {
-    if (text.size() > 64 * 1024) return false;
+    if (text.size() > 96 * 1024) return false;
     std::istringstream in(text);
     auto line = [&](std::string& s) { if (!std::getline(in, s)) return false; if (!s.empty() && s.back() == '\r') s.pop_back(); return true; };
     std::string s; Arena a;

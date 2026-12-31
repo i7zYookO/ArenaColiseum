@@ -532,7 +532,7 @@ void AddWorlds(std::vector<Arena>& arenas) {
     arenas.push_back(Make({"Gran Circo", "Carpas, trapecios y una gran rueda", Theme::Circus, Place::Circus, 384, 130, 0, 5051}, CircusHeart));
     arenas.push_back(Make({"Castillo Real", "Murallas, torres y mazmorras", Theme::Castle, Place::Castle, 400, 138, 18, 5077}, CastleHeart));
     arenas.push_back(Make({"Cementerio de Trenes", "Vagones apilados en tres vías", Theme::Rail, Place::Rail, 408, 126, 10, 5081}, RailHeart));
-    arenas.push_back(Make({"Laboratorio 51", "Salas, ductos y un reactor inestable", Theme::Lab, Place::Lab, 376, 138, 18, 5099}, LabHeart));
+    arenas.push_back(Make({"Laboratorio 51", "Salas, ductos y un reactor", Theme::Lab, Place::Lab, 376, 138, 18, 5099}, LabHeart));
     arenas.push_back(Make({"Ciudad Sumergida", "Domos y corales bajo el mar", Theme::Reef, Place::Reef, 392, 134, 0, 5101}, ReefHeart));
     arenas.push_back(Make({"Templo del Dragón", "Pagodas entre bosques de bambú", Theme::Dojo, Place::Dojo, 400, 140, 10, 5113}, DojoHeart));
 }

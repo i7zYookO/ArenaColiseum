@@ -7,14 +7,14 @@ muchísimo más contenido. Lo que ya gustaba (eventos de la 3.3, pixel art) no s
 ## Reglas
 - Base: 200 de vida, 90 de escudo, escudo 20 % más grande, un dash que tarda 6 s.
   Los poderes acortan la espera o dan más cargas. Cámara 10 % más cerca; hay poderes que la alejan.
-- Bots: "Brutal" es la antigua "Reñida". "Reñida" falla más. "Tranquila" es torpe a propósito.
+- Bots: "Reñida" es la misma de la 3.3 y ahora es la más difícil. "Media" falla más. "Fácil" es torpe a propósito.
 - Todos, bots incluidos, empiezan solo con la pistola y los bots tardan en abrir su primer cofre.
 - Cofre: trae UN poder ya decidido, que se ve al acercarse, y se queda quien lo abre. Al empezar
   cada cierre del círculo todos los cofres se vuelven a cerrar con algo nuevo.
 - Elegir entre tres poderes: solo al matar jefes. Los de evento dan épicos y legendarios.
   Matar a un rival te da al azar uno de los poderes que llevaba.
 - 2 armas y 3 espacios de extras (curas, granadas, movilidad) que se acumulan hasta 3.
-- Deathmatch: 2 dashes rápidos, un salto más, más velocidad y gancho.
+- Deathmatch y Gun Game: 2 dashes rápidos, un salto más, 20 % más de velocidad, gancho sin límite y trampolines extra.
 
 ## Contenido
 - 150 armas en 12 tipos, con cadencia, velocidad, alcance, daño y tamaño a la vista.

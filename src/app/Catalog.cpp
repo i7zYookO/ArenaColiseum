@@ -53,8 +53,10 @@ void Coliseum::Sections(Rectangle r, Ware ware, Shelf& shelf) {
         const Rectangle b{r.x, r.y + s * h, r.width, h - 2}; const bool on = shelf.section == s, over = ui_.Hover(b);
         const Color c = ware == Ware::Perks && s ? PerkGroupColor(static_cast<PerkGroup>(s - 1)) : ware == Ware::Events && s ? kGroupColors[s - 1] : ink::Gold;
         DrawRectangleRec(b, on ? Mix(ink::PanelLight, c, .35f) : over ? ink::PanelLight : Alpha(ink::Night, .75f)); DrawRectangleRec({b.x, b.y, 2, b.height}, on || over ? c : Mix(ink::Night, c, .5f));
-        const float y = std::floor(b.y + (b.height - 9) * .5f); Text(SectionName(ware, s), b.x + 7, y, 10, on ? WHITE : ink::Dim);
-        if (r.width > 84) Text(TextFormat("%d", static_cast<int>(Stock(ware, s).size())), b.x + b.width - 5, y, 10, on ? c : Color{112, 104, 150, 255}, Align::Right);
+        const float y = std::floor(b.y + (b.height - 9) * .5f); std::string name = SectionName(ware, s); if (TextWidth(name.c_str()) > r.width - 9) { while (TextWidth(name.c_str()) > r.width - 12 && name.size() > 3) name.pop_back(); name += '.'; }
+        Text(name.c_str(), b.x + 7, y, 10, on ? WHITE : ink::Dim);
+        const char* many = TextFormat("%d", static_cast<int>(Stock(ware, s).size()));  // only where the name leaves room
+        if (TextWidth(SectionName(ware, s)) + TextWidth(many) + 18 <= r.width) Text(many, b.x + b.width - 5, y, 10, on ? c : Color{112, 104, 150, 255}, Align::Right);
         if (over && ui_.lastHot != 160 + s) sfx_.Play(Snd::Hover);
         if (over) { ui_.hot = 160 + s; if (ui_.pressed) { ui_.Click(); shelf = {s, 0}; } }
     }
@@ -112,7 +114,7 @@ void Coliseum::WeaponNumbers(int id, float x, float y, float w, int columns) {
         {"Cargador", TextFormat("%d", d.mag), d.mag / 90.0f}, {"Recarga", TextFormat("%.1f s", d.reload), d.reload / 3.5f}, {"Daño por segundo", TextFormat("%.0f", WeaponDps(d)), WeaponDps(d) / 170}};
     const float cw = (w - (columns - 1) * 14) / columns;
     for (int k = 0; k < static_cast<int>(std::size(rows)); ++k) {
-        const float cx = x + (k % columns) * (cw + 14), cy = y + (k / columns) * 20;
+        const float cx = x + (k % columns) * (cw + 14), cy = y + (k / columns) * 19;
         Text(rows[k].name, cx, cy, 10, ink::Dim); Text(rows[k].value.c_str(), cx + cw, cy, 10, WHITE, Align::Right); Bar({cx, cy + 12, cw, 3}, std::clamp(rows[k].part, .02f, 1.0f), rc);
     }
 }
