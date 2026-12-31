@@ -1288,6 +1288,7 @@ void Match::Step(const std::array<FighterInput, kMaxFighters>& inputs, float dt)
     if (over) { StepReplica(dt); return; }
     time += dt;
     StepRules(dt);
+    for (int i = 0; i < kContestants; ++i) fighters[i].scale = During(HazardKind::Tiny) ? .6f : 1.0f;
     for (int i = 0; i < kMaxFighters && !over; ++i) {
         Fighter& f = fighters[i];
         if (f.active && f.respawn > 0 && (f.respawn -= dt) <= 0) Respawn(i);
@@ -1308,6 +1309,7 @@ void Match::Step(const std::array<FighterInput, kMaxFighters>& inputs, float dt)
 
 void Match::StepReplica(float dt) {
     time += dt;
+    for (int i = 0; i < kContestants; ++i) fighters[i].scale = During(HazardKind::Tiny) ? .6f : 1.0f;
     for (Shot& p : shots) {
         p.age += dt; p.life -= dt;
         SteerShot(p, dt);

@@ -1,0 +1,21 @@
+// The extras: rows of up to 11 letters, centred. m = its colour, l = lighter,
+// d = darker, w = white, k = outline, r = red, g = gold, b = brown.
+constexpr const char* kItemArt[I_COUNT] = {
+    /*None*/ "",
+    /*Bandage*/ "/.kkkkkkk./kwwwwwwwk/kwlrrrlwk/kwlrrrlwk/kwwwwwwwk/kllllllldk/.kkkkkkwk/......kwk/......kk.",
+    /*Medkit*/ "...kkkkk.../...k...k.../kkkkkkkkkkk/kmmmmmmmmmk/kmmmwwwmmmk/kmwwwwwwwmk/kmwwwwwwwmk/kmmmwwwmmmk/kdddddddddk/kkkkkkkkkkk",
+    /*Battery*/ "..kkk../kkgggkk/kwmmmdk/kwmwmdk/kwwwmdk/kwwwwdk/kwmwwdk/kwmwmdk/kdddddk/kkkkkkk",
+    /*Frag*/ "...kkkk../..kggggk./..kkkk.gk/.kmmmmkgk/kmldmdmk./kmddddmk./kmmdmdmk./kmddddmk./.kmmmdk../..kkkk...",
+    /*IceBomb*/ "....kk..../...kwwk.../.kkkkkkkk./kwllwwmmmk/klmmwwmmdk/kmwwwwwwdk/kmmmwwmmdk/kmmmwwmddk/.kddddddk./..kkkkkk..",
+    /*Molotov*/ "...r.../..rgr../...g.../..kbk../..kwk../.kwlmk./kwlmmdk/kwlmmdk/kwmmmdk/kkddddk/.kkkkk.",
+    /*Sticky*/ "k..kkkkk..k/.kkmmmmmkk./.kmllmmmmk./.kmlmmmmdk./kkmmkkkmdkk/.kmmkrkmdk./.kmmkkkmdk./.kkdddddkk./k..kkkkk..k",
+    /*Gas*/ "..kkk../.kgggk./..kwk../kkkkkkk/kwlmmdk/klkmkdk/kmmkmdk/klkmkdk/kwlmmdk/kdddddk/.kkkkk.",
+    /*Spring*/ "kkkkkkkkk/kmmlllmmk/kkkkkkkkk/..kwwk.../...kwwk../..kwwk.../...kwwk../..kwwk.../kkkkkkkkk/kdddddddk/kkkkkkkkk",
+    /*Pearl*/ "..kkkkk../.kllmmmk./klwwlmmmk/klwllmmmk/kmllmmmdk/kmmmmmmdk/kmmmmmddk/.kmmdddk./..kkkkk..",
+    /*Adrenaline*/ ".......kk./......kwk./.....kwk../..kkkkk.../..kmmmk.../..kmmmk.../..kwmdk.../..kwmdk.../..kkkkk.../...kwk..../..kkkkk...",
+    /*Bubble*/ "...lllll.../..l.....l../.l.ww....l./l.ww......l/l.w.......l/l.........l/l.........l/.l.....w.l./..l...w.l../...lllll...",
+    /*Drones*/ "wwww...wwww/.kk.....kk./.kkkkkkkkk./kmmmwwwmmmk/kmmwkkkwmmk/kdmwkgkwmdk/.kdmwwwmdk./..kkkkkkk../..k.....k../.kk.....kk.",
+    /*Flare*/ "...r.../..rgr../.rgwgr./..rgr../..kkk../.kmmdk./.kwwwk./.kmmdk./.kmmdk./.kwwwk./..kkk..",
+    /*Scope*/ "........kk./.......kwwk/.....kkkwwk/....kmmdkk./...kmlmdk../..kgkmdk.../.kmlggk..../kwmmdk...../kwwdk....../.kkk.......",
+    /*Hook*/ "...kkk.../...kmk.../k..kmk..k/kk.kmk.kk/kmkkmkkmk/kwmkmkmdk/.kwmmmdk./..kkmkk../...kbk.../...kbk.../...kkk...",
+};

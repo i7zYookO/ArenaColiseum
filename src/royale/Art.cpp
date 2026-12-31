@@ -385,6 +385,23 @@ const char* const kPerkArt[P_Dig + 1] = {  // rows separated by '/'
 };
 
 #include "royale/ArtIcons.inc"
+#include "royale/ArtItems.inc"
+Image BuildItems() {
+    Image img = GenImageColor(I_COUNT * 12, 12, BLANK);
+    for (int i = 1; i < I_COUNT; ++i) {
+        const Color m = ItemInfo(i).main;
+        std::vector<std::string> rows(1);
+        for (const char* c = kItemArt[i]; *c; ++c) { if (*c == '/') rows.emplace_back(); else rows.back() += *c; }
+        const int top = std::max(0, (11 - static_cast<int>(rows.size())) / 2);
+        for (size_t y = 0; y < rows.size(); ++y) for (size_t x = 0; x < rows[y].size(); ++x) {
+            Color c = BLANK;
+            switch (rows[y][x]) { case 'm': c = m; break; case 'l': c = Shade(m, .4f); break; case 'd': c = Shade(m, -.35f); break; case 'w': c = {250, 248, 255, 255}; break; case 'k': c = {24, 18, 36, 255}; break;
+                case 'r': c = {232, 70, 70, 255}; break; case 'g': c = {255, 208, 90, 255}; break; case 'b': c = {150, 104, 66, 255}; break; default: break; }
+            if (c.a) ImageDrawPixel(&img, i * 12 + (11 - static_cast<int>(rows[y].size())) / 2 + static_cast<int>(x), top + static_cast<int>(y), c);
+        }
+    }
+    return img;
+}
 
 Image BuildPerkSheet() {
     Image img = GenImageColor(11 * P_COUNT, 22, BLANK);
@@ -453,7 +470,7 @@ void Art::Unload() {
     giants_.clear();
     for (auto& t : weapons_) { if (t.id) UnloadTexture(t); t = {}; }
     for (int i = 0; i < kThemeCount; ++i) if (themeReady_[i]) { UnloadTexture(themes_[i].tiles); for (auto& l : themes_[i].layers) UnloadTexture(l); themeReady_[i] = false; }
-    for (Texture2D* t : {&perks_, &chests_, &glow_}) { if (t->id) UnloadTexture(*t); *t = {}; }
+    for (Texture2D* t : {&perks_, &items_, &chests_, &glow_}) { if (t->id) UnloadTexture(*t); *t = {}; }
 }
 
 namespace {
@@ -553,6 +570,11 @@ void Art::DrawPerkIcon(int perk, Vector2 at, float scale, Color main, Color seco
     DrawTexturePro(perks_, {perk * 11.0f, 11, 11, 11}, d, {}, 0, second);
 }
 
+void Art::DrawItem(int item, Vector2 at, float scale, Color tint) {
+    if (!items_.id) { Image img = BuildItems(); items_ = Upload(img); }
+    DrawTexturePro(items_, {item * 12.0f, 0, 12, 12}, {at.x, at.y, 12 * scale, 12 * scale}, {}, 0, tint);
+}
+
 const ThemeArt& Art::Theme(royale::Theme theme) {
     const int i = static_cast<int>(theme);
     if (!themeReady_[i]) {
@@ -580,27 +602,30 @@ Texture2D Art::Giant(int kind, bool part) {
     return it->second;
 }
 
-RenderTexture2D Art::BakeMap(const world::Map& map, royale::Theme theme) {
-    const int w = world::MapWidth(map), h = world::MapHeight(map);
+RenderTexture2D Art::BakeMap(const world::Map& map, royale::Theme theme, int x, int y, int w, int h) {
     RenderTexture2D rt = LoadRenderTexture(w * 16, h * 16);
     SetTextureFilter(rt.texture, TEXTURE_FILTER_POINT);
-    PaintMap(rt, map, theme, 0, 0, w, h);
+    BeginTextureMode(rt); ClearBackground(BLANK); EndTextureMode();
+    PaintMap(rt, x, y, map, theme, std::max(0, x), std::max(0, y), std::min(world::MapWidth(map), x + w), std::min(world::MapHeight(map), y + h));
     return rt;
 }
 
-void Art::RepaintMap(RenderTexture2D& baked, const world::Map& map, royale::Theme theme, int x, int y) {
-    PaintMap(baked, map, theme, std::max(0, x - 7), std::max(0, y - 7), std::min(world::MapWidth(map), x + 8), std::min(world::MapHeight(map), y + 20));
+void Art::RepaintMap(const RenderTexture2D& baked, int left, int top, const world::Map& map, royale::Theme theme, int x, int y) {
+    const int w = baked.texture.width / 16, h = baked.texture.height / 16;
+    const int x0 = std::max({0, left, x - 7}), y0 = std::max({0, top, y - 7}), x1 = std::min({world::MapWidth(map), left + w, x + 8}), y1 = std::min({world::MapHeight(map), top + h, y + 20});
+    if (x0 < x1 && y0 < y1) PaintMap(baked, left, top, map, theme, x0, y0, x1, y1);
 }
 
-void Art::PaintMap(const RenderTexture2D& rt, const world::Map& map, royale::Theme theme, int x0, int y0, int x1, int y1) {
+void Art::PaintMap(const RenderTexture2D& rt, int left, int top, const world::Map& map, royale::Theme theme, int x0, int y0, int x1, int y1) {
     const ThemeArt& art = Theme(theme);
     const Palette& p = ThemePalette(theme);
     const int w = world::MapWidth(map), h = world::MapHeight(map);
     auto solid = [&](int x, int y) { return x < 0 || y < 0 || x >= w || y >= h || world::IsSolid(map, x, y); };
     auto cell = [&](int c, int x, int y, Color tint = WHITE) { DrawTextureRec(art.tiles, {c * 16.0f, 0, 16, 16}, {x * 16.0f, y * 16.0f}, tint); };
     BeginTextureMode(rt);
-    BeginScissorMode(x0 * 16, y0 * 16, (x1 - x0) * 16, (y1 - y0) * 16);
+    BeginScissorMode((x0 - left) * 16, (y0 - top) * 16, (x1 - x0) * 16, (y1 - y0) * 16);
     ClearBackground(BLANK);
+    rlPushMatrix(); rlTranslatef(left * -16.0f, top * -16.0f, 0);
     // Translucent shading must darken the colour without punching holes in the texture alpha.
     rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ONE, RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD, RL_FUNC_ADD);
     BeginBlendMode(BLEND_CUSTOM_SEPARATE);
@@ -655,6 +680,7 @@ void Art::PaintMap(const RenderTexture2D& rt, const world::Map& map, royale::The
             if (world::IsLadder(map, x, y)) cell(TcLadder, x, y);
         }
     }
+    rlPopMatrix();
     EndBlendMode();
     EndScissorMode();
     EndTextureMode();
