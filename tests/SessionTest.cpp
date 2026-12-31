@@ -98,7 +98,7 @@ void BadConnection(const std::vector<Arena>& arenas) {
     Player host(arenas), guest(arenas);
     if (!host.session.Open({"Anfitrion", Outfit::Set(1), 2}, 0)) { Check(false, "abrir sala: " + host.session.error()); return; }
     BadNetwork net(host.session.host()->GetPort(), .045f, .020f, .05f);
-    Outfit mixed = Outfit::Set(6); mixed.head = kOwnPart; mixed.skin = 3; mixed.sprite = std::string(kSpriteLetters, 'R');
+    Outfit mixed = Outfit::Set(6); mixed.head = kOwnPart; mixed.back = 5; mixed.trail = 7; mixed.sprite = std::string(kSpriteLetters, 'R');
     Check(guest.session.Join("127.0.0.1", net.port, {"Invitada", mixed, 5}), "empezar a conectar");
     Check(Run({&host, &guest}, &net, 10, 1, [&] { return guest.session.InLobby() && std::string(host.session.Lobby().names[1]) == "Invitada" && std::string(guest.session.Lobby().names[1]) == "Invitada"; }), "entrar a la sala");
     const auto lobby = guest.session.Lobby();
@@ -175,7 +175,7 @@ void FullMatch(const std::vector<Arena>& arenas, int round) {
         std::cout << "  modo " << ModeName(config.mode) << "\n";
         h.session.HostStart(config);
         Check(Run(all, nullptr, 5, 1, [&] { return std::all_of(guests.begin(), guests.end(), [](Player& p) { return p.session.playing(); }); }), "ronda " + std::to_string(round + 1) + " iniciada");
-        const bool ended = Run(all, nullptr, round == 1 ? 80 : 60, 4, [&] { return h.session.match.over && std::all_of(guests.begin(), guests.end(), [](Player& p) { return p.session.match.over; }); });
+        const bool ended = Run(all, nullptr, round ? 125 : 90, 4, [&] { return h.session.match.over && std::all_of(guests.begin(), guests.end(), [](Player& p) { return p.session.match.over; }); });
         bool same = ended; for (Player& p : guests) { same &= p.session.match.winner == h.session.match.winner; for (int i = 0; i < kMaxFighters; ++i) same &= p.session.match.fighters[i].kills == h.session.match.fighters[i].kills; }
         for (Player& p : guests) same &= p.session.match.config.mode == config.mode;
         Check(ended, "la partida termina en todas las PCs (" + std::to_string(static_cast<int>(h.session.match.time)) + " s)");

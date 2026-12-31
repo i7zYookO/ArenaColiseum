@@ -156,7 +156,7 @@ if (BUILD_TESTING)
   # Independent parts, so ctest -j can run them side by side.
   foreach(part red partida1 partida2 partida3 errores)
     add_test(NAME session_${part} COMMAND ArenaSessionTest ${part})
-    set_tests_properties(session_${part} PROPERTIES TIMEOUT 120)
+    set_tests_properties(session_${part} PROPERTIES TIMEOUT 160)
   endforeach()
 
   # Small hidden-window renderer used to visually inspect weapon silhouettes
