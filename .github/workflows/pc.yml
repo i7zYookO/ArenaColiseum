@@ -1,0 +1,21 @@
+# Compiles the player's edition with the compiler of the releases and runs its
+# tests, before there is a tag. It publishes nothing.
+name: PC
+on:
+  push:
+    branches: [celular]
+    paths-ignore: ["descargas/**", "**.md", "mobile/**"]
+permissions:
+  contents: read
+concurrency:
+  group: pc
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, test and package without publishing
+        shell: pwsh
+        run: ./tools/Publicar.ps1 -Repository $env:GITHUB_REPOSITORY

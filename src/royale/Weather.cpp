@@ -172,7 +172,7 @@ void View::DrawLinks() {
     if (links.empty()) return;
     float width = 0; for (const Link& l : links) width = std::max(width, TextWidth(l.name.c_str()));
     const float w = width + 62, h = 6 + 12.0f * links.size(), x = kUiW - 6 - (touch ? 112 : 0) - w, y = 73;
-    if (!touch) linksBottom_ = y + h + 4;
+    linksBottom_ = y + h + 4;
     DrawRectangleRec({x, y, w, h}, Dim(ink::Night, .7f));
     for (size_t i = 0; i < links.size(); ++i) {
         const Link& l = links[i]; const float ry = y + 3 + i * 12.0f;
