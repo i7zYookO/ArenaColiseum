@@ -3,7 +3,7 @@
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-feature android:glEsVersion="0x00020000" android:required="true"/>
   <application android:label="Arena Coliseum" android:icon="@drawable/icono" android:theme="@style/Juego" android:allowBackup="true" android:isGame="true" android:appCategory="game">
-    <activity android:name=".Juego" android:exported="true" android:screenOrientation="sensorLandscape" android:launchMode="singleTask" android:resizeableActivity="false"
+    <activity android:name=".Juego" android:exported="true" android:screenOrientation="sensorLandscape" android:launchMode="singleTask" android:resizeableActivity="true"
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
       <meta-data android:name="android.app.lib_name" android:value="arena"/>
       <intent-filter>
