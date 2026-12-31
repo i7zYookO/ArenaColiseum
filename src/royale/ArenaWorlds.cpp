@@ -454,7 +454,7 @@ Arena CrystalCaves() {
     }
     b.Mirror();
     Seal(b, caves.front().x, caves.front().y);
-    return Finish(b, "Cavernas de Cristal", "Burbujas de roca unidas por túneles", Theme::Crystal, 20, {half - 92, b.h - 96, 184, 96});
+    return Finish(b, "Cavernas de Cristal", "Burbujas de roca y túneles", Theme::Crystal, 20, {half - 92, b.h - 96, 184, 96});
 }
 }  // namespace
 
@@ -529,7 +529,7 @@ void AddWorlds(std::vector<Arena>& arenas) {
     arenas.push_back(Make({"Torre del Reloj", "Engranes que nunca se detienen", Theme::Clock, Place::Clock, 368, 140, 0, 5023}, ClockHeart));
     arenas.push_back(Make({"Granja Loca", "Graneros, molinos y una calabaza", Theme::Farm, Place::Farm, 400, 126, 10, 5039}, FarmHeart));
     arenas.push_back(CrystalCaves());
-    arenas.push_back(Make({"Gran Circo", "Carpas, trapecios y rueda de la fortuna", Theme::Circus, Place::Circus, 384, 130, 0, 5051}, CircusHeart));
+    arenas.push_back(Make({"Gran Circo", "Carpas, trapecios y una gran rueda", Theme::Circus, Place::Circus, 384, 130, 0, 5051}, CircusHeart));
     arenas.push_back(Make({"Castillo Real", "Murallas, torres y mazmorras", Theme::Castle, Place::Castle, 400, 138, 18, 5077}, CastleHeart));
     arenas.push_back(Make({"Cementerio de Trenes", "Vagones apilados en tres vías", Theme::Rail, Place::Rail, 408, 126, 10, 5081}, RailHeart));
     arenas.push_back(Make({"Laboratorio 51", "Salas, ductos y un reactor inestable", Theme::Lab, Place::Lab, 376, 138, 18, 5099}, LabHeart));

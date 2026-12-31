@@ -181,7 +181,7 @@ int Match::SummonGiant(Vector2 at, int kind) {
     if (std::all_of(fighters.begin() + kContestants, fighters.end(), [](const Fighter& f) { return f.active; }))
         for (int i = kMaxFighters - 1; i >= kContestants; --i) if (!IsBoss(fighters[static_cast<size_t>(i)].kind)) { Remove(i); break; }
     const float h = kBodySize.y * Creature(kind).scale, w = world::MapWidth(map) * kTile;
-    const int slot = Spawn(kind, {std::clamp(at.x, 140.0f, std::max(141.0f, w - 140)), h + 24});
+    const int slot = Spawn(kind, {std::clamp(at.x, 140.0f, std::max(141.0f, w - 140)), std::max(h + 24, at.y - 210)});  // from just above the picture of whoever is near
     if (slot < 0) return slot;
     Fighter& f = fighters[static_cast<size_t>(slot)];
     f.stats.maxHp = f.hp = Creature(kind).hp + 90.0f * static_cast<float>(InPlay());
@@ -418,7 +418,7 @@ void Match::StepGoing(int slot, float dt) {
                 for (int i = 0; i < kContestants; ++i) {
                     Fighter& o = fighters[static_cast<size_t>(i)]; const Vector2 p = o.Center();
                     if (!o.active || !o.alive || std::fabs(p.x - c.x) > 58 || p.y < c.y || p.y > c.y + 420) continue;
-                    Push(i, {(c.x - p.x) * .8f, -115}); Hurt(i, 3.5f, slot, c, 0, -1);
+                    Push(i, {(c.x - p.x) * .8f, -115}); Hurt(i, 1.6f, slot, c, 0, -1);
                 }
             }
             break;
@@ -458,17 +458,17 @@ void Match::StepGiant(int slot, float dt) {
 
     // Each one keeps its own distance.
     Vector2 goal = target >= 0 ? fighters[static_cast<size_t>(target)].Center() : f.home;
-    float pace = 66, turn = 3;
+    float pace = 78, turn = 3;
     switch (f.kind) {
         case K_Dragon: {
             const float t = time * .9f;
             goal.x += std::cos(t) * 270; goal.y += -60 + std::sin(t * 2) * 120; pace = 215; turn = 1.7f;
             break;
         }
-        case K_Ufo: goal.y -= 125; pace = f.going == S_Abduct ? 50.0f : 105.0f; break;
-        case K_Phoenix: goal.x += std::sin(time * .8f) * 190; goal.y -= 90; pace = 125; break;
-        case K_Spider: goal.y -= 100; pace = 80; break;
-        case K_Eye: case K_Sun: case K_Moon: goal.x += goal.x > c.x ? -120.0f : 120.0f; goal.y -= 95; pace = 58; break;
+        case K_Ufo: goal.y -= 98; pace = f.going == S_Abduct ? 50.0f : 105.0f; break;
+        case K_Phoenix: goal.x += std::sin(time * .8f) * 190; goal.y -= 62; pace = 125; break;
+        case K_Spider: goal.y -= 72; pace = 80; break;
+        case K_Eye: case K_Sun: case K_Moon: goal.x += goal.x > c.x ? -130.0f : 130.0f; goal.y -= 56; pace = 58; break;
         case K_Kraken: goal.y -= 85; pace = 52; break;
         case K_Jelly: goal.y -= 45; pace = 70; break;
         default: if (target >= 0) goal.x += goal.x > c.x ? -130.0f : 130.0f; goal.y -= 50; break;

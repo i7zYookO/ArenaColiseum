@@ -353,7 +353,9 @@ void View::Update(const Match& m, int me, Vector2 mouse, float dt) {
         Vector2 want = m.fighters[focus].Center(); want.x -= lean;
         if (focus == me && m.fighters[me].alive) want = Vector2Add(want, {(mouse.x / kViewW - .5f) * vw_ * .24f, (mouse.y / kViewH - .5f) * vh_ * .24f});
         const Fighter& eyes = m.fighters[focus];
-        const float see = std::clamp((eyes.kind ? 1 : eyes.stats.view) * (eyes.view > 0 ? 1.4f : 1.0f), .8f, 1.65f);
+        // The picture opens a little when an event boss is close, so it fits.
+        const bool huge = std::any_of(m.fighters.begin() + kContestants, m.fighters.end(), [&](const Fighter& g) { return g.active && g.alive && IsGiant(g.kind) && Vector2Distance(g.Center(), eyes.Center()) < 520; });
+        const float see = std::clamp((eyes.kind ? 1 : eyes.stats.view) * (eyes.view > 0 ? 1.4f : 1.0f) * (huge ? 1.22f : 1.0f), .8f, 1.65f);
         zoom_ += (see - zoom_) * (1 - std::exp(-3 * dt)); if (std::fabs(see - zoom_) < .004f) zoom_ = see;
         vw_ = std::min(kMaxViewW, 2 * static_cast<int>(std::lround(kBaseViewW * zoom_ * .5f))); vh_ = std::min(kMaxViewH, 2 * static_cast<int>(std::lround(vw_ * 9 / 32.0f)));
         const float far = Vector2Distance(want, camera_);
@@ -663,7 +665,7 @@ void View::DrawFighter(const Match& m, int i, int me) {
 void View::DrawWorld(const Match& m, int me) {
     const ThemeArt& art = art_.Theme(m.theme);
     const float mapH = world::MapHeight(m.map) * 16.0f;
-    DrawBackdrop(m.theme, {camera_.x, camera_.y - mapH * .6f}, time_);
+    DrawBackdrop(m.theme, {camera_.x, camera_.y - mapH * .6f}, time_, static_cast<float>(vw_), static_cast<float>(vh_));
     DrawRectangle(0, 0, vw_, vh_, Dim({16, 12, 32, 255}, .16f));  // push the scenery back
 
     Camera2D cam{}; cam.zoom = 1; cam.offset = {vw_ * .5f, vh_ * .5f};
@@ -1068,7 +1070,7 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
         }
         if (!f.offers.empty()) DrawOffers(m, f);
         else if (time_ < 14 && !touch) {
-            std::vector<std::array<const char*, 2>> tips{{"WASD", "Moverte"}, {"Espacio", "Saltar"}, {"Clic", "Disparar"}, {"Clic der.", "Escudo"}, {"E", "Abrir / tomar"}, {"R", "Recargar"}, {"Z X C", "Extras"}};
+            std::vector<std::array<const char*, 2>> tips{{"WASD", "Mover"}, {"Espacio", "Saltar"}, {"Clic", "Disparar"}, {"Clic der.", "Escudo"}, {"E", "Tomar"}, {"Z X C", "Extras"}};
             if (f.stats.dashCharges) tips.insert(tips.begin() + 2, {"Shift", "Dash"});
             float total = 0; for (auto& t : tips) total += KeycapWidth(t[0]) + TextWidth(t[1]) + 14;
             float tx = (kUiW - total) * .5f; const float a = std::min(1.0f, 14 - time_);
