@@ -167,7 +167,7 @@ bool Ui::TextField(int id, Rectangle r, std::string& text, size_t max, const cha
             std::string raw; const KeyboardState state = ReadKeyboard(raw);
             text.clear(); for (int i = 0, size = 0; i < static_cast<int>(raw.size()); i += std::max(1, size)) accept(GetCodepointNext(raw.c_str() + i, &size));
             if (address) text = TidyCode(text);
-            if (text != raw && state == KeyboardState::Open) SetKeyboardText(text);
+            if (text != raw && state == KeyboardState::Open) SetKeyboardText(raw, text);
             if (state != KeyboardState::Open) { phone = -1; if (state == KeyboardState::Done) this->submit = true; else { focus = -1; cancelled = true; } }
         }
         for (int c = GetCharPressed(); c > 0; c = GetCharPressed()) accept(c);

@@ -23,8 +23,8 @@ struct Java {
 void OpenKeyboard(const std::string& text, bool code, int max, const std::string& hint) {
     Java java; if (jmethodID id = java.Find("escribir", "(Ljava/lang/String;ZILjava/lang/String;)V")) { writing = true; java.env->CallVoidMethod(java.game, id, java.env->NewStringUTF(text.c_str()), static_cast<jboolean>(code), static_cast<jint>(max), java.env->NewStringUTF(hint.c_str())); }
 }
-void SetKeyboardText(const std::string& text) {
-    Java java; if (jmethodID id = java.Find("cambiarTexto", "(Ljava/lang/String;)V")) java.env->CallVoidMethod(java.game, id, java.env->NewStringUTF(text.c_str()));
+void SetKeyboardText(const std::string& read, const std::string& text) {
+    Java java; if (jmethodID id = java.Find("cambiarTexto", "(Ljava/lang/String;Ljava/lang/String;)V")) java.env->CallVoidMethod(java.game, id, java.env->NewStringUTF(read.c_str()), java.env->NewStringUTF(text.c_str()));
 }
 KeyboardState ReadKeyboard(std::string& text) {
     Java java; const jmethodID state = java.Find("estadoTeclado", "()I"), read = java.Find("leerTexto", "()Ljava/lang/String;");

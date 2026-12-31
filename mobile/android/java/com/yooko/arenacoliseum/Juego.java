@@ -33,9 +33,10 @@ public class Juego extends NativeActivity {
     public String leerTexto() { return texto; }
     public int estadoTeclado() { return estado; }
     public void cerrarTeclado() { runOnUiThread(new Runnable() { public void run() { quitar(0); } }); }
-    public void cambiarTexto(final String nuevo) {
+    // Only if the field is still as the game read it: otherwise a letter typed meanwhile would be lost.
+    public void cambiarTexto(final String leido, final String nuevo) {
         runOnUiThread(new Runnable() { public void run() {
-            if (campo == null || campo.getText().toString().equals(nuevo)) return;
+            if (campo == null || !campo.getText().toString().equals(leido)) return;
             campo.setText(nuevo); campo.setSelection(campo.length());
         } });
     }
