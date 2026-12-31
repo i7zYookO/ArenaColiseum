@@ -1,0 +1,24 @@
+# One time: takes a copy of the Android signature out of the cache, sealed so that
+# only the PC that has the other half of tools/firma/publica.pem can open it.
+name: Copia de la firma
+on:
+  push:
+    branches: [celular]
+    paths: [".github/workflows/firma.yml"]
+permissions:
+  contents: write
+jobs:
+  copia:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: ~/firma, key: firma-android-1, fail-on-cache-miss: true }
+      - run: |
+          set -e; umask 077; mkdir sellada; T=$(mktemp -d)
+          openssl rand -hex 32 > $T/clave
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in ~/firma/llave.jks -out sellada/llave.enc -pass file:$T/clave
+          openssl pkeyutl -encrypt -pubin -inkey tools/firma/publica.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in $T/clave -out sellada/clave.enc
+          cd sellada; git init -q -b copia-firma; git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Copia sellada, temporal"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${{ github.token }}" | base64 -w0)" push -qf "https://github.com/${{ github.repository }}" copia-firma
