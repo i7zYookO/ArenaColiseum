@@ -687,7 +687,7 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
         Bar({x + 36, y + 7, 128, 11}, hp, hp > .5f ? Color{70, 200, 106, 255} : hp > .25f ? Color{240, 170, 50, 255} : Color{232, 62, 74, 255});
         Text(TextFormat("%d / %d", static_cast<int>(std::ceil(f.hp)), static_cast<int>(f.stats.maxHp)), x + 100, y + 8, 10, WHITE, Align::Center);
         Bar({x + 36, y + 22, 128, 6}, f.shieldBroken > 0 ? 1 - f.shieldBroken * f.stats.shieldRegen / 7 : f.shield / f.stats.shieldMax, f.shieldBroken > 0 ? Color{120, 116, 150, 255} : Color{74, 172, 246, 255});
-        for (int d = 0; d < f.stats.dashCharges; ++d) { const bool ready = d < f.body.dashes; const float fill = ready ? 1 : d == f.body.dashes ? 1 - f.body.dashCooldown / (1.1f * f.stats.dashCooldown) : 0; Bar({x + 36 + d * 26.0f, y + 33, 22, 3}, fill, ready ? ink::Gold : Color{150, 120, 60, 255}); }
+        for (int d = 0; d < f.stats.dashCharges; ++d) { const bool ready = d < f.body.dashes; const float fill = ready ? 1 : d == f.body.dashes ? 1 - f.body.dashCooldown / (kDashRefill * f.stats.dashCooldown) : 0; Bar({x + 36 + d * 26.0f, y + 33, 22, 3}, fill, ready ? ink::Gold : Color{150, 120, 60, 255}); }
 
         // Bottom right: weapons.
         const WeaponDef& w = Weapon(f.WeaponId()); const Color rc = RarityColor(w.rarity);
@@ -703,7 +703,8 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
         if (other >= 0) { art_.DrawWeaponIcon(other, {wx + 131, wy + 16, 34, 18}, Dim(WHITE, .75f), f.outfit.skin); Keycap("Q", wx + 153, wy + 6); }
         if (!f.offers.empty()) DrawOffers(m, f);
         else if (time_ < 14) {
-            const char* tips[][2] = {{"WASD", "Moverte"}, {"Espacio", "Saltar"}, {"Shift", "Dash"}, {"Clic", "Disparar"}, {"Clic der.", "Escudo"}, {"E", "Abrir / tomar"}, {"R", "Recargar"}};
+            std::vector<std::array<const char*, 2>> tips{{"WASD", "Moverte"}, {"Espacio", "Mantén: salto largo"}, {"Clic", "Disparar"}, {"Clic der.", "Escudo"}, {"E", "Abrir / tomar"}, {"R", "Recargar"}};
+            if (f.stats.dashCharges) tips.insert(tips.begin() + 2, {"Shift", "Dash"});
             float total = 0; for (auto& t : tips) total += KeycapWidth(t[0]) + TextWidth(t[1]) + 14;
             float tx = (kUiW - total) * .5f; const float a = std::min(1.0f, 14 - time_);
             DrawRectangleRec({tx - 6, 293, total + 4, 19}, Dim(ink::Night, .7f * a));

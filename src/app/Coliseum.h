@@ -99,6 +99,8 @@ private:
 #endif
     bool panel_{false};             // test panel or weapon picker, over the match
     int panelTab_{0}, panelHand_{0}, panelTip_{-1}; bool panelRemove_{false};
+    royale::PerkSort perkSort_{royale::PerkSort::Kind};
+    void SortTabs(int id, float x, float y);
     float resend_{0};               // Deathmatch weapons are asked for until the host agrees
     int bossKills_{0}, coinsWon_{0}, giftSlot_{-1}, giftId_{0};
     royale::Outfit trial_;          // what is being tried on

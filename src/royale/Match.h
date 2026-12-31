@@ -16,6 +16,7 @@ namespace ac::royale {
 inline constexpr int kContestants = 12;  // people and bots who can win
 inline constexpr int kMaxFighters = 20;  // plus the creatures of the arena
 inline constexpr Vector2 kBodySize{10, 16};
+inline constexpr float kDashRefill = 2.0f;  // seconds per charge
 
 struct FighterInput {
     float move{0};
@@ -38,7 +39,7 @@ enum BodyEvent : uint32_t {
 struct Body {
     Vector2 pos{}, vel{};       // top-left corner
     bool onGround{false}, jumpHeld{false}, dashHeld{false}, climbing{false};
-    int facing{1}, airJumps{0}, wallDir{0}, dashes{1};
+    int facing{1}, airJumps{0}, wallDir{0}, dashes{0};
     float coyote{0}, jumpBuffer{0}, dashTime{0}, dashCooldown{0}, dropTime{0};
     Vector2 Center() const { return {pos.x + kBodySize.x * .5f, pos.y + kBodySize.y * .5f}; }
 };
@@ -207,6 +208,7 @@ public:
     // Used by the rules and by the test mode of the admin edition.
     int Spawn(int kind, Vector2 at);  // -1 when there is no room
     void Remove(int slot);
+    void MakeOffer(int slot, int quality);
     void SetPerk(int slot, Perk perk, int stacks);
     void SetWeapon(int slot, int hand, int weapon);
     void StartHazard(HazardKind kind, float warn = 3);
@@ -259,7 +261,6 @@ private:
     void OpenChest(int slot, int chest);
     void TakeDrop(int slot, int drop);
     void DropWeapon(Vector2 at, int weapon, int ammo, int reserve = -1);
-    void MakeOffer(int slot, int quality);
     void Choose(int slot, int index);
     void Respawn(int slot);
     void Die(int slot, int killer, int weapon);

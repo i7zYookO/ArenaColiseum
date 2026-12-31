@@ -267,8 +267,10 @@ void Match::StepHazard(float dt) {
     // First floor under the open sky of that column.
     auto ground = [&](float x) {
         const int tx = std::clamp(static_cast<int>(x / kTile), 2, world::MapWidth(map) - 3), h = world::MapHeight(map);
-        int y = 1; while (y < h - 2 && world::IsSolid(map, tx, y)) ++y;
-        while (y < h - 1 && !world::IsSolid(map, tx, y) && !world::IsPlatform(map, tx, y)) ++y;
+        auto floor = [&](int y) { return !world::IsSolid(map, tx, y - 1) && (world::IsSolid(map, tx, y) || world::IsPlatform(map, tx, y)); };
+        int y = 2; while (y < h - 1 && !floor(y)) ++y;
+        // Under a roof there is no sky: any deck will do.
+        if (world::IsSolid(map, tx, 1)) { const int first = y; y = rng.Range(2, h - 2); while (y > first && !floor(y)) --y; y = std::max(y, first); }
         return Vector2{tx * kTile + 8, y * kTile};
     };
     if (hazardTick_ <= 0) switch (hazard.kind) {
@@ -297,7 +299,8 @@ void Match::StepHazard(float dt) {
             hazardTick_ = 100;
             for (int k = 0; k < 9; ++k) {
                 const Vector2 at = ground(40 + rng.Unit() * (w - 80));
-                const Vector2 sky{at.x, std::max(40.0f, at.y - 200)};
+                Vector2 sky{at.x, at.y - 12};
+                while (sky.y > std::max(40.0f, at.y - 200) && !world::IsSolid(map, static_cast<int>(sky.x / kTile), static_cast<int>((sky.y - 14) / kTile))) sky.y -= 8;
                 if (k < 5) { const int weapon = RollWeapon(Rarity::Epic, 1); DropWeapon(sky, weapon, Weapon(weapon).mag); drops.back().vel = {}; } else DropAmmo(sky);
             }
             break;

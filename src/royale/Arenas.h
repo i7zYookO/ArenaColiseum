@@ -7,9 +7,9 @@ namespace ac::royale {
 
 // Extra tiles used by these arenas on top of the classic '#', '=' and '<':
 //   'J' launch pad (non solid, sits on a floor)    '~' lava / hazard
-enum class Theme : uint8_t { Colosseum, Neon, Jungle, Volcano, Ice, Orbital, Desert, Sky, Haunted, Candy };
-inline constexpr int kThemeCount = 10;
-inline constexpr int kArenaCount = 10;  // arenas that come with the game; custom ones follow
+enum class Theme : uint8_t { Colosseum, Neon, Jungle, Volcano, Ice, Orbital, Desert, Sky, Haunted, Candy, Ship };
+inline constexpr int kThemeCount = 11;
+inline constexpr int kArenaCount = 11;  // arenas that come with the game; custom ones follow
 
 struct Arena {
     world::Map map;

@@ -6,7 +6,7 @@
 
 namespace ac::net {
 
-static constexpr uint32_t PROTOCOL_VERSION = 5;
+static constexpr uint32_t PROTOCOL_VERSION = 6;
 static constexpr int CUSTOM_ARENA = 255;
 static constexpr uint16_t DEFAULT_PORT = 7777;
 static constexpr int MAX_PLAYERS = 4;

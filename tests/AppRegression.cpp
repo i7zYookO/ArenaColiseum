@@ -68,7 +68,7 @@ struct AppRegression {
         ed.arena.map.name = "Ñandú: la torre?"; click(521, 16); Require(!ed.dirty_ && c.arenas_.size() == royale::kArenaCount + 1 && c.arenas_.back().map.name == "Ñandú: la torre?", "guardar la arena: " + ed.message_);
         click(597, 16); Require(c.page_ == Page::Playing && c.session_.match.map.name == "Ñandú: la torre?", "probar la arena"); frames(120); shot("editor_probar");
         c.paused_ = true; click(320, 298); Require(c.page_ == Page::Editor && !c.session_.playing() && c.profile_.matches == 0, "volver al editor"); click(37, 16); Require(c.page_ == Page::Modes, "salir del editor"); click(50, 25);
-        click(140, 155); click(573, 28); frames(10); Require(c.setupPage_ == 1, "segunda hoja de arenas"); shot("menu_jugar_2"); click(320, 210); Require(c.profile_.arena == royale::kArenaCount, "elegir mi arena"); click(483, 28); click(120, 100); Require(c.profile_.arena == 0, "volver a la primera"); click(320, 100); click(50, 25);
+        click(140, 155); click(573, 28); frames(10); Require(c.setupPage_ == 1, "segunda hoja de arenas"); shot("menu_jugar_2"); click(520, 210); Require(c.profile_.arena == royale::kArenaCount, "elegir mi arena"); click(483, 28); click(120, 100); Require(c.profile_.arena == 0, "volver a la primera"); click(320, 100); click(50, 25);
         click(190, 268); Require(c.page_ == Page::Options, "opciones"); click(80, 112); Require(app.settings_.music < .25f, "deslizador de musica"); shot("menu_opciones"); click(50, 25);
         Profile saved; saved.Load(); Require(saved.me.outfit == c.profile_.me.outfit && saved.me.color == 3 && saved.coins == 90 && saved.Owns(SlotHead, 6) && !saved.Owns(SlotChest, 6), "el perfil se guarda");
 
@@ -94,7 +94,8 @@ struct AppRegression {
         c.admin_ = true; frames(5); shot("admin_inicio"); click(140, 329); Require(c.page_ == Page::Setup && c.profile_.mode == 3, "modo de prueba"); shot("admin_preparar"); click(520, 312);
         royale::Match& lab = c.session_.match; Require(lab.config.mode == royale::GameMode::Test && c.panel_, "la prueba inicia con su panel"); frames(90); shot("prueba_armas");
         click(30, 211); Require(lab.fighters[0].weapons[0] == 40, "dar un arma"); click(300, 89); Require(lab.endlessAmmo, "balas sin gastar");
-        click(120, 63); click(30, 120); click(30, 120); Require(lab.fighters[0].perks[0] >= 1, "dar un poder"); shot("prueba_poderes"); click(120, 89); click(30, 120); click(210, 89); Require(lab.fighters[0].perks == royale::PerkStacks{}, "quitar poderes");
+        click(120, 63); click(30, 134); click(30, 134); Require(lab.fighters[0].perks[0] >= 1, "dar un poder"); shot("prueba_poderes"); click(120, 89); click(30, 134); click(210, 89); Require(lab.fighters[0].perks == royale::PerkStacks{}, "quitar poderes");
+        click(185, 110); shot("prueba_poderes_rareza"); Require(c.perkSort_ == royale::PerkSort::Rarity, "ordenar por rareza"); click(129, 110); shot("prueba_poderes_nombre"); click(49, 89); click(30, 134); Require(lab.fighters[0].perks[royale::PerkOrder(royale::PerkSort::Name)[0]] == 1, "poder en su lugar");
         click(190, 63); click(90, 254); Require(lab.sleepers, "enemigos dormidos"); click(250, 254); Require(lab.god, "invencible");
         click(238, 109); click(238, 136); click(238, 217); int living = 0; for (const auto& f : lab.fighters) living += f.active; Require(living == 4, "poner un rival, un guardia y un jefe"); frames(40); shot("prueba_enemigos");
         click(295, 217); living = 0; for (const auto& f : lab.fighters) living += f.active; Require(living == 3, "quitar un jefe");

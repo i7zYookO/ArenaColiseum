@@ -155,7 +155,7 @@ FighterInput BotBrain::Think(Match& m, int slot, float dt) {
     if (s.move == NavGraph::Move::Drop) { in.down = f.body.onGround && std::fabs(c.x - (m.nav.Cell(s.fromNode).x * 16.0f + 8)) < 5; in.move = 0; if (!in.down && f.body.onGround) in.move = m.nav.Cell(s.fromNode).x * 16.0f + 8 > c.x ? 1.0f : -1.0f; }
     else if (s.move == NavGraph::Move::Climb) { in.jump = higher; in.down = !higher; }
     else if (s.move == NavGraph::Move::Jump) {
-        if (f.body.onGround) s.jumpRelease = .4f;
+        if (f.body.onGround) s.jumpRelease = dest.y < c.y - 56 ? .6f : dest.y < c.y - 24 ? .4f : .2f;
         in.jump = s.jumpRelease > 0 && !(f.body.onGround && f.body.jumpHeld);
         // Rise next to a wall or ledge before crossing over it.
         if (higher && c.y > dest.y + 10 && std::fabs(dx) > 12 && world::IsSolid(m.map, static_cast<int>((c.x + (dx > 0 ? 10 : -10)) / 16), static_cast<int>(c.y / 16))) in.move *= .2f;

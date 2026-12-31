@@ -104,9 +104,9 @@ constexpr PerkDef kPerks[P_COUNT] = {
     {"Escudo de púas","Embestir con escudo hace 22 de daño",G::Shield,R::Uncommon,3},
     {"Salto extra","+1 salto en el aire",G::Mobility,R::Uncommon,3},
     {"Piernas de acero","+12% de altura de salto",G::Mobility,R::Common,3},
-    {"Zapatillas","+10% de velocidad",G::Mobility,R::Common,5},
+    {"Zapatillas","+12% de velocidad",G::Mobility,R::Common,5},
     {"Reflejos","El dash vuelve 25% más rápido",G::Mobility,R::Common,3},
-    {"Dash extra","+1 carga de dash",G::Mobility,R::Rare,2},
+    {"Dash","Shift: impulso veloz. Repetirlo da +1 carga",G::Mobility,R::Uncommon,3},
     {"Dash fantasma","Eres intocable durante el dash",G::Mobility,R::Epic,1},
     {"Estela ígnea","El dash quema a quien cruzas",G::Mobility,R::Rare,2},
     {"Capa planeadora","Mantén salto para planear",G::Mobility,R::Uncommon,1},
@@ -154,6 +154,28 @@ static_assert(kCombos[C_COUNT - 1].name != nullptr, "every combo must be describ
 
 const WeaponDef& Weapon(int id) { return kWeapons[std::clamp(id, 0, kWeaponCount - 1)]; }
 const PerkDef& PerkInfo(int id) { return kPerks[std::clamp(id, 0, static_cast<int>(P_COUNT) - 1)]; }
+const std::array<uint8_t, P_COUNT>& PerkOrder(PerkSort sort) {
+    using Order = std::array<uint8_t, P_COUNT>;
+    // Accents do not count: "Último" goes with the U.
+    auto plain = [](const char* text) {
+        std::string out;
+        for (const unsigned char* c = reinterpret_cast<const unsigned char*>(text); *c; ++c) {
+            if (*c != 0xC3) { out += static_cast<char>(*c >= 'A' && *c <= 'Z' ? *c + 32 : *c); continue; }
+            switch (*++c | 0x20) { case 0xA1: out += 'a'; break; case 0xA9: out += 'e'; break; case 0xAD: out += 'i'; break; case 0xB3: out += 'o'; break; case 0xBA: case 0xBC: out += 'u'; break; case 0xB1: out += "n~"; break; default: break; }
+        }
+        return out;
+    };
+    static const std::array<Order, 3> orders = [&] {
+        std::array<Order, 3> all{};
+        for (Order& o : all) for (size_t i = 0; i < o.size(); ++i) o[i] = static_cast<uint8_t>(i);
+        std::array<std::string, P_COUNT> names;
+        for (size_t i = 0; i < names.size(); ++i) names[i] = plain(kPerks[i].name);
+        std::sort(all[1].begin(), all[1].end(), [&](int a, int b) { return names[a] < names[b]; });
+        std::sort(all[2].begin(), all[2].end(), [&](int a, int b) { return kPerks[a].rarity != kPerks[b].rarity ? kPerks[a].rarity < kPerks[b].rarity : names[a] < names[b]; });
+        return all;
+    }();
+    return orders[static_cast<size_t>(sort)];
+}
 const ComboDef& ComboInfo(int id) { return kCombos[std::clamp(id, 0, static_cast<int>(C_COUNT) - 1)]; }
 
 Stats ComputeStats(const PerkStacks& s) {
@@ -191,9 +213,10 @@ Stats ComputeStats(const PerkStacks& s) {
 
     r.jumps = 1 + s[P_Jump];
     r.jump = 1 + .12f * s[P_JumpHeight];
-    r.speed = 1 + .10f * s[P_Speed];
+    r.speed = 1 + .12f * s[P_Speed];
     r.dashCooldown = std::pow(.75f, static_cast<float>(s[P_DashCooldown]));
-    r.dashCharges = 1 + s[P_DashCharge];
+    // Any perk about the dash also brings the dash, in case it comes from a rival or the test panel.
+    r.dashCharges = std::max<int>(s[P_DashCharge], s[P_DashCooldown] || s[P_DashGhost] || s[P_DashFire]);
     r.dashGhost = s[P_DashGhost] > 0;
     r.dashFire = s[P_DashFire] > 0;
     r.glide = s[P_Glide] > 0;

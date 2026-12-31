@@ -25,12 +25,13 @@ char TileUnder(const world::Map& map, Vector2 p) {
 }  // namespace
 
 uint32_t MoveBody(const world::Map& map, Body& b, const FighterInput& in, const Stats& s, float slow, float dt) {
-    constexpr float kSpeed = 132, kFall = 1.35f, kMaxFall = 470, kJump = 325;
+    // Calm on foot, big in the air: about 7 tiles up and 8 across without any upgrade.
+    constexpr float kSpeed = 104, kAir = 1.25f, kFall = 1.3f, kMaxFall = 470, kJump = 412;
     const float kGravity = 740 * s.gravity;
     uint32_t events = 0;
     const float wish = std::clamp(in.move, -1.0f, 1.0f);
     if (wish > .01f) b.facing = 1; else if (wish < -.01f) b.facing = -1;
-    const float maxSpeed = kSpeed * s.speed * slow;
+    const float maxSpeed = kSpeed * s.speed * slow * (b.onGround || b.climbing ? 1.0f : kAir);
     const bool jumpPressed = in.jump && !b.jumpHeld;
     const bool dashPressed = in.dash && !b.dashHeld;
     b.jumpHeld = in.jump; b.dashHeld = in.dash;
@@ -39,8 +40,8 @@ uint32_t MoveBody(const world::Map& map, Body& b, const FighterInput& in, const 
     // Dash charges refill one by one.
     if (b.dashes < s.dashCharges) {
         b.dashCooldown -= dt;
-        if (b.dashCooldown <= 0) { ++b.dashes; b.dashCooldown = 1.1f * s.dashCooldown; }
-    } else { b.dashes = s.dashCharges; b.dashCooldown = 1.1f * s.dashCooldown; }
+        if (b.dashCooldown <= 0) { ++b.dashes; b.dashCooldown = kDashRefill * s.dashCooldown; }
+    } else { b.dashes = s.dashCharges; b.dashCooldown = b.dashes ? kDashRefill * s.dashCooldown : 0; }  // the first one is ready at once
 
     const int tx = static_cast<int>(std::floor(center.x / kTile)), ty = static_cast<int>(std::floor(center.y / kTile));
     const bool ladder = world::IsLadder(map, tx, ty);
@@ -87,7 +88,7 @@ uint32_t MoveBody(const world::Map& map, Body& b, const FighterInput& in, const 
             else if (b.airJumps > 0) { b.vel.y = jump * .92f; b.jumpBuffer = 0; --b.airJumps; events |= BE_AirJump; }
         }
         float g = b.vel.y >= 0 ? kGravity * kFall : kGravity;
-        if (!in.jump && b.vel.y < 0 && b.vel.y > -360 * s.jump) g *= 1.85f;
+        if (!in.jump && b.vel.y < 0) g *= 2.3f;  // a tap is a hop, holding is the whole jump
         b.vel.y = std::min(b.vel.y + g * dt, kMaxFall);
         if (b.wallDir) b.vel.y = std::min(b.vel.y, 85.0f);
         if (s.glide && in.jump && b.vel.y > 55) b.vel.y = Approach(b.vel.y, 55, 14, dt);
@@ -338,6 +339,7 @@ void Match::MakeOffer(int slot, int quality) {
         for (int p = 0; p < P_COUNT; ++p) {
             weights[p] = 0;
             if (used[p] || f.perks[p] >= PerkInfo(p).maxStacks) continue;
+            if ((p == P_DashCooldown || p == P_DashGhost || p == P_DashFire) && !f.stats.dashCharges) continue;  // they improve a dash that is not there yet
             constexpr float base[] = {40, 26, 13, 6, 3};
             const int r = static_cast<int>(PerkInfo(p).rarity);
             float w = base[r] * (1 + .28f * r * (quality + f.stats.luck));

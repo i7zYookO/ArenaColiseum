@@ -354,6 +354,55 @@ Arena CandyKingdom() {
     return Finish(b, "Reino de Dulce", "Pasteles y ríos de chocolate", Theme::Candy, 48);
 }
 
+// The inside of a gigantic ship: low corridors on twelve decks, never more than
+// four tiles high, joined by hatches. Crates and bulkheads give cover everywhere.
+Arena Mothership() {
+    constexpr int kDecks = 12, kPitch = 6, kSection = 26, kSections = 4;
+    Builder b(212, 80);
+    Rng rng(4242);
+    const int floor = b.h - 2, half = b.w / 2;
+    b.Fill(0, 0, b.w, b.h);
+    auto level = [&](int section, int deck) { return floor - 2 - deck * kPitch - (section % 2 ? 2 : 0); };  // neighbours sit two tiles apart
+    for (int s = 0; s < kSections; ++s) for (int d = 0; d < kDecks; ++d) b.Clear(2 + s * kSection, level(s, d) - 4, kSection - 2, 4);
+    // Doors between sections. A few stay shut, so the way is sometimes up or down.
+    for (int s = 0; s + 1 < kSections; ++s) for (int d = 0; d < kDecks; ++d) {
+        const int x = (s + 1) * kSection, a = level(s, d), c = level(s + 1, d);
+        if (rng.Chance(.28f)) continue;
+        b.Clear(x, std::max(a, c) - 4, 2, std::min(a, c) - std::max(a, c) + 4);
+    }
+    for (int s = 0; s < kSections; ++s) {
+        const int x0 = 2 + s * kSection;
+        for (int d = 0; d < kDecks; ++d) {
+            const int y = level(s, d);
+            const int hatch = x0 + (d % 2 ? 3 : 16) + rng.Range(0, 2), under = d ? x0 + (d % 2 ? 16 : 3) : -20;
+            auto open = [&](int x, int len) { return (x + len <= hatch - 1 || x > hatch + 5) && (x + len <= under - 1 || x > under + 5); };
+            if (d + 1 < kDecks) {  // hatch to the deck above, with a step to reach it
+                b.Clear(hatch, y - kPitch, 5, 2); b.Plat(hatch, y - kPitch, 5); b.Plat(hatch + 1, y - 3, 3);
+            }
+            for (int x = x0 + 1; x < x0 + kSection - 5;) {
+                if (!open(x, 3)) { ++x; continue; }
+                switch (rng.Range(0, 5)) {
+                    case 0: b.Fill(x, y - 2, 2, 2); break;                                // tall crate
+                    case 1: b.Fill(x, y - 1, 3, 1); b.Fill(x + 1, y - 2, 1, 1); break;     // pile
+                    case 2: b.Fill(x, y - 4, 1, 1); b.Fill(x, y - 1, 1, 1); break;         // half open bulkhead
+                    case 3: b.Fill(x, y - 4, 5, 1); break;                                // lower ceiling
+                    case 4: b.Fill(x, y - 4, 2, 2); break;                                // duct hanging from above
+                    default: b.Fill(x, y - 1, 1, 1); b.Fill(x + 2, y - 2, 1, 2); break;    // low wall and tall wall
+                }
+                x += rng.Range(5, 7);
+            }
+        }
+    }
+    b.Mirror();
+    // Spine of the ship: the elevator that crosses every deck, a step every three tiles.
+    for (int d = 0; d < kDecks; ++d) b.Clear(half - 3, level(3, d) - 4, 6, 4);
+    b.Clear(half - 3, level(3, kDecks - 1) - 4, 6, kPitch * (kDecks - 1) + 4);
+    for (int y = level(3, 0) - 3, k = 0; y > level(3, kDecks - 1) - 2; y -= 3, ++k) b.Plat(half - 3 + (k % 2 ? 0 : 2), y, 4);
+    // Coolant leaks under the lowest deck.
+    for (int x : {22, 74}) { b.Fill(x, level(0, 0), 2, 1, '~'); b.Fill(b.w - 2 - x, level(0, 0), 2, 1, '~'); }
+    return Finish(b, "Nave Nodriza", "Túneles bajos y mucha cobertura", Theme::Ship, 10);
+}
+
 }  // namespace
 
 std::vector<Arena> BuildArenas() {
@@ -368,6 +417,7 @@ std::vector<Arena> BuildArenas() {
     arenas.push_back(SkyIslands());
     arenas.push_back(HauntedManor());
     arenas.push_back(CandyKingdom());
+    arenas.push_back(Mothership());
     return arenas;
 }
 
@@ -414,17 +464,17 @@ void NavGraph::Build(const world::Map& map) {
         if (world::IsPlatform(map, c.x, c.y + 1)) add(fallFrom(c.x, c.y + 1), Move::Drop);
         if (world::IsLadder(map, c.x, c.y)) { add(Index(c.x, c.y - 1), Move::Climb); add(Index(c.x, c.y + 1), Move::Climb); }
         const bool pad = world::TileAt(map, c.x, c.y) == 'J';
-        for (int up = -3; up <= (pad ? 13 : 4); ++up) {
-            const int reach = pad ? 6 : up >= 4 ? 2 : up >= 1 ? 4 : 5;
+        for (int up = -3; up <= (pad ? 13 : 6); ++up) {
+            const int reach = pad ? 6 : up >= 6 ? 2 : up >= 5 ? 3 : up >= 1 ? 5 : 6;
             for (int dx = -reach; dx <= reach; ++dx) {
                 const int to = Index(c.x + dx, c.y - up);
                 if (to < 0 || (up == 0 && std::abs(dx) < 2) || (up <= 0 && dx == 0)) continue;
                 const int ty = c.y - up;
                 // Either rise first and then move across, or arc one tile above both ends.
-                const int crest = std::min(c.y, ty) - (up < 4 ? 1 : 0);
+                const int crest = std::min(c.y, ty) - (up < 6 ? 1 : 0);
                 const bool clear = columnFree(c.x, c.y, crest) && rowFree(crest, c.x, c.x + dx) && columnFree(c.x + dx, crest, ty);
                 const bool low = columnFree(c.x, c.y, ty) && rowFree(ty, c.x, c.x + dx);
-                if (clear || (up > 0 && low)) add(to, pad && up > 4 ? Move::Pad : Move::Jump);
+                if (clear || (up > 0 && low)) add(to, pad && up > 6 ? Move::Pad : Move::Jump);
             }
         }
     }

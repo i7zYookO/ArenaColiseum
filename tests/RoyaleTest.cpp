@@ -68,9 +68,17 @@ void TestRules() {
     { Duel d; d.m.GivePerk(1, P_Revive); d.m.Hurt(1, 500, 0, {}, 0, 0); Require(d.m.fighters[1].alive && !d.m.over, "second wind revives");
       d.m.fighters[1].invulnerable = 0; d.m.Hurt(1, 500, 0, {}, 0, 0);
       Require(!d.m.fighters[1].alive && d.m.over && d.m.winner == 0 && d.m.fighters[0].kills == 1, "last one standing wins"); }
-    { Duel d; float top = 1e9f; auto jump = [&] { top = 1e9f; for (int i = 0; i < 100; ++i) { d.in[0].jump = i % 27 < 26; d.m.Step(d.in, kDt); top = std::min(top, d.m.fighters[0].body.pos.y); } d.in[0].jump = false; d.Run(1); return 304 - top; };
+    { Duel d; float top = 1e9f; auto jump = [&] { top = 1e9f; for (int i = 0; i < 135; ++i) { d.in[0].jump = i % 34 < 33; d.m.Step(d.in, kDt); top = std::min(top, d.m.fighters[0].body.pos.y); } d.in[0].jump = false; d.Run(1); return 304 - top; };
       const float one = jump(); d.m.GivePerk(0, P_Jump); const float two = jump(); d.m.GivePerk(0, P_Jump); const float three = jump(); std::cout << "  saltos " << one << " " << two << " " << three << "\n";
-      Require(one > 62 && one < 80 && two > one + 30 && three > two + 20, "single, double and triple jump heights"); }
+      Require(one > 100 && one < 124 && two > one + 60 && three > two + 20, "single, double and triple jump heights"); }
+    { auto run = [](int shoes, bool jump) { Duel d; for (int i = 0; i < shoes; ++i) d.m.GivePerk(0, P_Speed); d.m.fighters[1].body.pos.x = 900; d.in[0].move = 1; d.Run(.4f); const float from = d.m.fighters[0].body.pos.x; d.in[0].jump = jump; int n = 0; do { d.m.Step(d.in, kDt); ++n; } while (jump ? !d.m.fighters[0].body.onGround : n < 60); return d.m.fighters[0].body.pos.x - from; };
+      const float walk = run(0, false), fast = run(5, false), leap = run(0, true); std::cout << "  por segundo " << walk << ", con zapatillas " << fast << ", salto largo " << leap << "\n";
+      Require(walk < 115 && fast > walk * 1.5f && leap > 7 * 16, "slow start, faster with shoes, long jumps"); }
+    { Duel d; d.in[0].dash = true; d.Run(.5f); Require(d.Count(EventType::Body) == 0 || std::fabs(d.m.fighters[0].body.pos.x - 200) < 1, "nobody starts with the dash");
+      d.in[0].dash = false; d.m.GivePerk(0, P_DashCharge); d.Run(.1f); d.in[0].dash = true; d.Run(.3f); Require(d.m.fighters[0].body.pos.x > 240 && d.m.fighters[0].body.dashes == 0, "the dash is an upgrade"); }
+    { Duel d; for (int i = 0; i < 400; ++i) { d.m.MakeOffer(0, 2); for (int p : d.m.fighters[0].offers.back().perks) Require(p != P_DashCooldown && p != P_DashGhost && p != P_DashFire, "dash upgrades wait for the dash"); d.m.fighters[0].offers.clear(); } }
+    for (PerkSort s : {PerkSort::Kind, PerkSort::Name, PerkSort::Rarity}) { std::set<int> seen; int last = 0; for (int p : PerkOrder(s)) { seen.insert(p); if (s == PerkSort::Rarity) { Require(static_cast<int>(PerkInfo(p).rarity) >= last, "sorted by rarity"); last = static_cast<int>(PerkInfo(p).rarity); } } Require(seen.size() == P_COUNT, "every perk is listed once"); }
+    Require(PerkOrder(PerkSort::Name)[0] == P_Adrenaline, "sorted by name");
     { Duel d; d.m.chests.push_back({d.m.fighters[0].Center(), Rarity::Rare, false, 0}); ++d.in[0].interact; d.Run(.1f);
       Require(d.m.chests[0].open && d.m.fighters[0].offers.size() == 1, "a chest offers perks");
       const int before = d.m.fighters[0].offers[0].perks[1]; d.in[0].choice = 1; ++d.in[0].choose; d.Run(.1f);
@@ -130,6 +138,20 @@ void TestArenas() {
     }
 }
 
+// Events must also work where there is a roof instead of a sky.
+void TestShipEvents() {
+    const Arena ship = BuildArenas()[kArenaCount - 1];
+    Match m; MatchConfig c; c.mode = GameMode::Test; c.totalFighters = 1; c.seed = 5; m.Start(ship, c, {PlayerEntry{"P", 0, 0, true}}); m.drops.clear();
+    std::array<FighterInput, kMaxFighters> in{}; std::set<int> decks;
+    m.StartHazard(HazardKind::Loot, 0); for (int i = 0; i < 180; ++i) m.Step(in, kDt);
+    Require(m.drops.size() >= 6, "loot rain inside the ship");
+    for (const Drop& d : m.drops) { Require(m.map.rows[static_cast<size_t>(d.pos.y / 16)][static_cast<size_t>(d.pos.x / 16)] != '#', "loot stuck in a wall"); decks.insert(static_cast<int>(d.pos.y / 96)); }
+    Require(decks.size() >= 3, "loot on several decks");
+    int meteors = 0; m.god = true; m.hazard = {}; m.StartHazard(HazardKind::Meteors, 0); decks.clear();
+    for (int i = 0; i < 600; ++i) { m.ClearEvents(); m.Step(in, kDt); for (const Event& e : m.events) if (e.type == EventType::Meteor) { ++meteors; decks.insert(static_cast<int>(e.pos.y / 96)); } }
+    Require(meteors > 20 && decks.size() >= 4, "meteors on several decks");
+}
+
 void TestMatches(int rounds, GameMode mode) {
     std::cout << ModeName(mode) << "\n"; int bosses = 0, digs = 0, hazards = 0; double longest = 0;
     const auto arenas = BuildArenas();
@@ -187,7 +209,7 @@ int main(int argc, char** argv) {
         std::cout << "Contenido\n"; TestContent();
         TestRules(); std::cout << "Reglas OK\n";
         TestModes(); std::cout << "Modos OK\n";
-        TestArenas(); std::cout << "Arenas OK\n";
+        TestArenas(); TestShipEvents(); std::cout << "Arenas OK\n";
         if (all) { TestIdlePlayer(); TestMatches(rounds, GameMode::Chaos); TestMatches(1, GameMode::Deathmatch); TestMatches(1, GameMode::GunGame); }
         std::cout << "PASS\n"; return 0;
     } catch (const std::exception& e) { std::cerr << "FAIL: " << e.what() << '\n'; return 1; }

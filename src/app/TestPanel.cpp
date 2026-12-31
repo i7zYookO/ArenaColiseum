@@ -37,6 +37,12 @@ void Coliseum::WeaponPicker() {
     Text(w.blurb, r.x + 10, r.y + 166, 10, ink::Dim);
 }
 
+void Coliseum::SortTabs(int id, float x, float y) {
+    constexpr const char* names[3] = {"Tipo", "Nombre", "Rareza"};
+    Text("Orden", x, y + 3, 10, ink::Dim);
+    for (int i = 0; i < 3; ++i) if (ui_.Button(id + i, {x + 38 + i * 56.0f, y, 53, 16}, names[i], Look::Tab, static_cast<int>(perkSort_) == i)) perkSort_ = static_cast<royale::PerkSort>(i);
+}
+
 void Coliseum::TestPanel() {
     royale::Match& m = session_.match; const int me = session_.me(); Fighter& f = m.fighters[me];
     const Rectangle r = PanelRect();
@@ -61,9 +67,12 @@ void Coliseum::TestPanel() {
         if (ui_.Button(146, {x + 72, y, 68, 18}, "Quitar", Look::Tab, panelRemove_)) panelRemove_ = true;
         if (ui_.Button(147, {x + 158, y, 76, 18}, "Quitar todos", Look::Danger)) { for (int p = 0; p < P_COUNT; ++p) m.SetPerk(me, static_cast<Perk>(p), 0); f.offers.clear(); }
         if (ui_.Button(148, {x + 238, y, 80, 18}, "5 al azar")) for (int k = 0; k < 5; ++k) { const int p = GetRandomValue(0, P_COUNT - 1); m.SetPerk(me, static_cast<Perk>(p), f.perks[p] + 1); }
+        SortTabs(149, x, y + 22);
         int tip = -1;
-        for (int p = 0; p < P_COUNT; ++p) {
-            const Rectangle c{x + (p % 10) * kCell, y + 28 + (p / 10) * 29.0f, kCell - 2, 27}; const bool over = ui_.Hover(c); const Color rc = RarityColor(PerkInfo(p).rarity);
+        const auto& order = PerkOrder(perkSort_);
+        for (int k = 0; k < P_COUNT; ++k) {
+            const int p = order[k];
+            const Rectangle c{x + (k % 10) * kCell, y + 42 + (k / 10) * 29.0f, kCell - 2, 27}; const bool over = ui_.Hover(c); const Color rc = RarityColor(PerkInfo(p).rarity);
             DrawRectangleRec(c, f.perks[p] ? ink::Gold : over ? WHITE : Mix({12, 9, 24, 255}, rc, .5f)); DrawRectangleRec({c.x + 1, c.y + 1, c.width - 2, c.height - 2}, Mix(ink::Night, rc, over ? .4f : .16f));
             art_.DrawPerkIcon(p, {c.x + 3, c.y + 2}, 2, WHITE, rc);
             if (f.perks[p]) OutlinedText(TextFormat("%d", f.perks[p]), c.x + c.width - 1, c.y + 16, 10, ink::Gold, Align::Right);
@@ -71,8 +80,8 @@ void Coliseum::TestPanel() {
         }
         if (tip >= 0) {
             const PerkDef& p = PerkInfo(tip);
-            Text(TextFormat("%s  ·  %s  ·  hasta %d", p.name, RarityName(p.rarity), p.maxStacks), x, y + 178, 10, RarityColor(p.rarity)); Wrapped(p.effect, {x, y + 193, 316, 30}, 10, ink::Dim);
-        } else Text("Pasa el mouse para ver qué hace cada uno", x, y + 178, 10, ink::Dim);
+            Text(TextFormat("%s  ·  %s  ·  hasta %d", p.name, RarityName(p.rarity), p.maxStacks), x, y + 190, 10, RarityColor(p.rarity)); Wrapped(p.effect, {x, y + 204, 316, 24}, 10, ink::Dim);
+        } else Text("Pasa el mouse para ver qué hace cada uno", x, y + 190, 10, ink::Dim);
     } else if (panelTab_ == 2) {
         Text("Aparecen junto a ti, del lado al que apuntas", x, y + 2, 10, ink::Dim);
         for (int k = 0; k < K_COUNT; ++k) {

@@ -342,7 +342,9 @@ const Palette kPalettes[kThemeCount] = {
     {{222, 180, 112, 255}, {200, 154, 92, 255}, {146, 102, 66, 255}, {240, 208, 138, 255}, {255, 236, 178, 255}, {40, 150, 168, 255}, {168, 104, 56, 255}, {240, 190, 70, 255}},
     {{226, 230, 246, 255}, {196, 204, 230, 255}, {142, 152, 194, 255}, {112, 200, 120, 255}, {178, 238, 142, 255}, {255, 196, 84, 255}, {196, 150, 96, 255}, {246, 210, 104, 255}},
     {{88, 80, 116, 255}, {68, 60, 94, 255}, {40, 34, 62, 255}, {104, 112, 96, 255}, {150, 166, 118, 255}, {146, 240, 110, 255}, {96, 66, 72, 255}, {150, 140, 170, 255}},
-    {{250, 176, 200, 255}, {236, 142, 178, 255}, {170, 84, 130, 255}, {255, 240, 246, 255}, {255, 255, 255, 255}, {96, 214, 214, 255}, {132, 78, 58, 255}, {255, 236, 246, 255}}};
+    {{250, 176, 200, 255}, {236, 142, 178, 255}, {170, 84, 130, 255}, {255, 240, 246, 255}, {255, 255, 255, 255}, {96, 214, 214, 255}, {132, 78, 58, 255}, {255, 236, 246, 255}},
+    {{92, 104, 118, 255}, {70, 80, 94, 255}, {36, 42, 56, 255}, {148, 164, 174, 255}, {216, 234, 238, 255}, {70, 230, 214, 255}, {186, 118, 48, 255}, {255, 160, 66, 255}}};
+bool Metal(Theme t) { return t == Theme::Neon || t == Theme::Orbital || t == Theme::Ship; }
 
 float Noise(int x, int y, int seed) {
     uint32_t h = static_cast<uint32_t>(x) * 374761393u + static_cast<uint32_t>(y) * 668265263u + static_cast<uint32_t>(seed) * 2246822519u;
@@ -371,12 +373,17 @@ Image BuildTiles(Theme theme) {
                 if (v == 1 && (x * 3 + y * 5) % 23 == 0) c = p.accent;
                 if (v == 2 && (x * 5 + y * 3) % 19 == 0) c = {255, 226, 110, 255};
                 if (v == 3 && (x - 8) * (x - 8) + (y - 3) * (y - 3) < 8) c = {214, 52, 84, 255};
-            } else if (theme == Theme::Neon || theme == Theme::Orbital) {     // bolted panels
+            } else if (Metal(theme)) {     // bolted panels
                 const bool edge = x == 0 || y == 15, light = x == 1 || y == 0;
                 c = edge ? p.c : light ? p.a : p.b;
                 if ((x == 3 || x == 13) && (y == 3 || y == 12)) c = p.a;
                 if (v == 1 && y >= 6 && y <= 9 && x > 3 && x < 13) c = y % 2 ? p.c : p.a;
                 if (v == 2 && theme == Theme::Neon && (x == 8 || (y == 8 && x > 8))) c = Mix(p.accent, p.b, .45f);
+                if (theme == Theme::Ship) {  // hull plates with vents, cables and hazard stripes
+                    if (v == 0 && (x == 8 || y == 8) && !edge && !light) c = Shade(p.b, -.18f);
+                    if (v == 2 && x > 4 && x < 12 && y > 3 && y < 13) c = y % 3 == 0 ? p.c : Shade(p.b, .12f);
+                    if (v == 3 && y > 5 && y < 9 && !edge) c = y == 7 ? p.accent : p.c;
+                }
                 if (v == 3 && theme == Theme::Orbital && y > 10 && y < 14) c = ((x + y) / 3) % 2 ? p.accent : p.c;
             } else {                                                          // rough rock or ice
                 const float big = Noise((x + v * 5) / 4, (y + v * 3) / 3, t + v);
@@ -390,7 +397,7 @@ Image BuildTiles(Theme theme) {
         // Walkable surface, drawn over the fill
         const int sx = (TcTop + v) * 16;
         for (int x = 0; x < 16; ++x) {
-            const int depth = theme == Theme::Neon || theme == Theme::Orbital ? 2 : 3 + static_cast<int>(Noise(x / 2, v, 40 + t) * (theme == Theme::Jungle || theme == Theme::Ice || theme == Theme::Candy || theme == Theme::Sky ? 5 : 2));
+            const int depth = Metal(theme) ? 2 : 3 + static_cast<int>(Noise(x / 2, v, 40 + t) * (theme == Theme::Jungle || theme == Theme::Ice || theme == Theme::Candy || theme == Theme::Sky ? 5 : 2));
             for (int y = 0; y < depth; ++y) Put(img, sx + x, y, y == 0 ? p.topLight : p.top);
             Put(img, sx + x, depth, Mix(p.c, p.b, .3f));
         }
@@ -398,7 +405,7 @@ Image BuildTiles(Theme theme) {
     }
     // One-way platform
     const int px = TcPlatform * 16;
-    if (theme == Theme::Neon || theme == Theme::Orbital) {
+    if (Metal(theme)) {
         Box(img, px, 0, 16, 1, p.topLight); Box(img, px, 1, 16, 3, p.platform); Box(img, px, 4, 16, 1, p.c);
         for (int x = 2; x < 16; x += 6) Box(img, px + x, 2, 3, 1, p.accent);
     } else {
@@ -457,6 +464,12 @@ Image BuildTiles(Theme theme) {
             Box(img, D(1) + 4, 5, 8, 11, p.accent); Box(img, D(1) + 4, 8, 8, 2, WHITE); Box(img, D(1) + 5, 4, 6, 1, p.topLight);
             Box(img, D(2) + 7, 3, 2, 13, p.a); Box(img, D(2) + 6, 1, 4, 3, {240, 80, 80, 255});
             Box(img, D(4) + 2, 0, 3, 9, p.a); Box(img, D(4) + 9, 0, 3, 12, p.b); Box(img, D(4) + 2, 7, 10, 2, p.topLight); Box(img, D(4) + 6, 9, 3, 3, {110, 240, 255, 255});
+            break;
+        case Theme::Ship:
+            Box(img, D(0) + 2, 5, 12, 11, {96, 84, 62, 255}); Box(img, D(0) + 2, 5, 12, 1, {168, 146, 100, 255}); Box(img, D(0) + 2, 10, 12, 1, {60, 50, 40, 255}); Box(img, D(0) + 6, 7, 4, 2, p.metal); Box(img, D(0) + 6, 12, 4, 2, p.accent);
+            Box(img, D(1) + 4, 3, 8, 13, {52, 62, 82, 255}); Box(img, D(1) + 5, 5, 6, 8, {40, 150, 150, 255}); Box(img, D(1) + 6, 6, 1, 6, {150, 255, 240, 255}); Box(img, D(1) + 8, 8, 2, 2, {150, 255, 240, 255}); Box(img, D(1) + 4, 3, 8, 1, p.topLight);
+            Box(img, D(2) + 3, 9, 10, 7, {60, 68, 86, 255}); Box(img, D(2) + 2, 7, 12, 3, p.a); Box(img, D(2) + 4, 11, 2, 1, p.accent); Box(img, D(2) + 7, 11, 2, 1, p.metal); Box(img, D(2) + 10, 11, 2, 1, {240, 80, 80, 255});
+            Box(img, D(4) + 4, 0, 8, 2, p.a); Box(img, D(4) + 5, 2, 6, 3, p.metal); Box(img, D(4) + 6, 5, 4, 1, {255, 226, 160, 255});
             break;
         case Theme::Desert:
             Box(img, D(0) + 7, 4, 4, 12, {74, 150, 84, 255}); Box(img, D(0) + 3, 7, 2, 5, {74, 150, 84, 255}); Box(img, D(0) + 3, 11, 5, 2, {74, 150, 84, 255}); Box(img, D(0) + 12, 5, 2, 5, {104, 180, 98, 255}); Box(img, D(0) + 11, 9, 3, 2, {104, 180, 98, 255}); Box(img, D(0) + 8, 4, 1, 12, {134, 206, 116, 255});
@@ -559,6 +572,20 @@ Image BuildLayer(Theme theme, int layer) {
             if (layer == 0) { stars(200, WHITE); disc(130, 120, 74, {96, 196, 236, 255}, {28, 50, 130, 255}); for (int y = -74; y <= 74; ++y) for (int x = -74; x <= 74; ++x) if (x * x + y * y < 74 * 74 && Noise((x + 90) / 9, (y + 90) / 4, 3) > .7f) Put(img, 130 + x, 120 + y, Mix({120, 214, 150, 255}, {30, 80, 110, 255}, (x + y + 90) / 180.0f)); }
             if (layer == 1) { disc(390, 70, 16, {226, 214, 200, 255}, {120, 106, 120, 255}); stars(50, {150, 190, 255, 255}); for (int i = 0; i < 4; ++i) { Box(img, 260 + i * 24, 180, 20, 36, {48, 74, 140, 255}); for (int k = 0; k < 36; k += 6) Box(img, 260 + i * 24, 180 + k, 20, 1, {98, 130, 196, 255}); } Box(img, 240, 196, 130, 4, {148, 156, 180, 255}); }
             if (layer == 2) for (int x = 0; x < kLayerW; x += 120) { Box(img, x, 0, 10, kLayerH, {44, 48, 72, 255}); Box(img, x, 0, 2, kLayerH, {78, 84, 116, 255}); Box(img, x + 10, 214, 110, 56, {36, 40, 62, 255}); Box(img, x + 10, 214, 110, 2, {78, 84, 116, 255}); for (int k = 0; k < 5; ++k) Box(img, x + 18 + k * 20, 226, 10, 4, k % 2 ? Color{255, 176, 54, 255} : Color{96, 206, 255, 255}); }
+            break;
+        case Theme::Ship:
+            if (layer == 0) { stars(240, WHITE); disc(150, 130, 60, {255, 170, 110, 255}, {120, 40, 80, 255}); for (int x = -104; x <= 104; ++x) for (int k = 0; k < 5; ++k) { const int y = x / 5 + k; if (x * x + y * y > 60 * 60 || y > 6) Put(img, 150 + x, 130 + y, k % 2 ? Color{250, 210, 170, 255} : Color{186, 130, 130, 255}); } }
+            if (layer == 1) { stars(40, {160, 220, 255, 255}); for (int s = 0; s < 3; ++s) { const int x = 40 + s * 160, y = 60 + s * 62; Box(img, x, y, 46, 7, {58, 66, 92, 255}); Box(img, x + 46, y + 2, 10, 3, {58, 66, 92, 255}); Box(img, x + 8, y - 5, 16, 5, {74, 84, 112, 255}); Box(img, x - 6, y + 1, 6, 5, {90, 220, 255, 255}); for (int k = 0; k < 6; ++k) Box(img, x + 6 + k * 6, y + 3, 2, 1, {255, 220, 140, 255}); } }
+            if (layer == 2) {  // inner wall: ribs, big windows, pipes and light strips
+                const Color wall{34, 40, 56, 255}, light{58, 68, 90, 255}, dark{22, 26, 38, 255};
+                Box(img, 0, 0, kLayerW, kLayerH, wall);
+                for (int x = 0; x < kLayerW; x += 120) for (int y = 0; y < kLayerH; y += 90) {
+                    const bool window = (x / 120 + y / 90) % 2 == 0;
+                    Box(img, x, y, 8, 90, light); Box(img, x, y, 1, 90, {84, 98, 124, 255}); Box(img, x + 8, y, 2, 90, dark); Box(img, x, y + 84, 120, 6, light); Box(img, x, y + 89, 120, 1, dark);
+                    if (window) { Box(img, x + 24, y + 16, 82, 54, light); Box(img, x + 27, y + 19, 76, 48, dark); for (int yy = y + 21; yy < y + 65; ++yy) for (int xx = x + 29; xx < x + 101; ++xx) if (std::abs(xx - x - 65) + std::abs(yy - y - 43) < 52) ImageDrawPixel(&img, xx, yy, BLANK); }
+                    else { for (int k = 0; k < 3; ++k) { Box(img, x + 10, y + 20 + k * 9, 110, 5, k == 1 ? Color{92, 66, 44, 255} : Color{48, 74, 84, 255}); Box(img, x + 10, y + 20 + k * 9, 110, 1, k == 1 ? Color{140, 100, 62, 255} : Color{74, 110, 120, 255}); Box(img, x + 34 + k * 26, y + 18 + k * 9, 5, 9, light); } for (int k = 0; k < 5; ++k) Box(img, x + 24 + k * 18, y + 60, 9, 3, k == 2 ? Color{255, 160, 66, 255} : Color{50, 150, 142, 255}); }
+                }
+            }
             break;
         case Theme::Desert:
             if (layer == 0) { disc(120, 80, 28, {255, 250, 214, 255}, {255, 226, 150, 255}); hills(206, 10, .2f, {238, 186, 124, 255}, {222, 160, 106, 255}); }
@@ -693,10 +720,11 @@ const ThemeArt& Art::Theme(royale::Theme theme) {
             {{120, 200, 206, 255}, {214, 236, 190, 255}, {210, 255, 160, 255}}, {{32, 14, 34, 255}, {146, 44, 42, 255}, {255, 150, 70, 255}},
             {{24, 36, 92, 255}, {128, 176, 226, 255}, {240, 250, 255, 255}}, {{8, 8, 24, 255}, {30, 30, 66, 255}, {170, 200, 255, 255}},
             {{74, 128, 196, 255}, {255, 214, 146, 255}, {255, 232, 170, 255}}, {{70, 140, 236, 255}, {198, 232, 255, 255}, {255, 255, 255, 255}},
-            {{16, 14, 40, 255}, {70, 58, 104, 255}, {160, 255, 140, 255}}, {{134, 178, 250, 255}, {255, 206, 228, 255}, {255, 255, 255, 255}}};
+            {{16, 14, 40, 255}, {70, 58, 104, 255}, {160, 255, 140, 255}}, {{134, 178, 250, 255}, {255, 206, 228, 255}, {255, 255, 255, 255}},
+            {{12, 8, 30, 255}, {52, 26, 66, 255}, {150, 230, 224, 255}}};
         ThemeArt& t = themes_[i];
         t.skyTop = sky[i][0]; t.skyBottom = sky[i][1]; t.dust = sky[i][2];
-        const bool toxic = theme == Theme::Neon || theme == Theme::Orbital || theme == Theme::Haunted, water = theme == Theme::Ice;
+        const bool toxic = Metal(theme) || theme == Theme::Haunted, water = theme == Theme::Ice;
         t.lavaA = toxic ? Color{90, 230, 110, 255} : water ? Color{120, 214, 255, 255} : Color{255, 118, 36, 255};
         t.lavaB = toxic ? Color{28, 130, 84, 255} : water ? Color{50, 110, 200, 255} : Color{196, 44, 32, 255};
         t.lavaLight = toxic ? Color{214, 255, 170, 255} : water ? Color{236, 252, 255, 255} : Color{255, 224, 110, 255};
@@ -754,7 +782,7 @@ void Art::PaintMap(const RenderTexture2D& rt, const world::Map& map, royale::The
     }
     // Posts behind the platforms, so they look built instead of floating.
     auto platform = [&](int x, int y) { return y >= 0 && y < h && x >= 0 && x < w && world::IsPlatform(map, x, y); };
-    const Color post = Shade(p.c, theme == Theme::Neon || theme == Theme::Orbital ? .06f : -.18f);
+    const Color post = Shade(p.c, Metal(theme) ? .06f : -.18f);
     for (int y = std::max(0, y0 - 16); y < y1; ++y) for (int x = x0; x < x1; ++x) {
         if (!platform(x, y)) continue;
         int run = 0; while (platform(x - run - 1, y)) ++run;
