@@ -472,7 +472,7 @@ void Session::Poll() {
         std::vector<PlayerEntry> people(net::MAX_PLAYERS);
         for (int i = 0; i < net::MAX_PLAYERS; ++i) if ((lobby.activePlayerMask >> i) & 1) people[i] = {lobby.names[i], FromWire(lobby.outfits[i]), lobby.colors[i], true};
         match.Start(arena, config, people, true);
-        me_ = lobby.yourSlot; playing_ = started = true; accumulator_ = 0; lastSnapshot_ = 0; snapshotsSeen = 0; sequence_ = 0; moves_ = {}; epoch_ = 0; events.clear();
+        me_ = lobby.yourSlot; playing_ = started = true; accumulator_ = 0; lastSnapshot_ = 0; snapshotsSeen = 0; moves_ = {}; epoch_ = 0; events.clear();
         local_ = clock_ = 0; ahead_ = -1e9; late_ = 0; sinceSnapshot_ = 0; pings_ = {}; watch = -1; still_ = true;
         for (int i = 0; i < kMaxFighters; ++i) match.fighters[i].net = match.fighters[i].body.pos;
     }

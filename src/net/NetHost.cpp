@@ -381,6 +381,7 @@ void NetHost::BroadcastGameStart(const NetGameStart& start) {
     if (!host_) return;
     NetGameStart gameStart = start;
     gameStart.header.type = PacketType::GameStart;
+    for (auto& player : players_) player.hasInput = false;  // what they pressed in the last match is over
     ENetPacket* packet = enet_packet_create(
         &gameStart, sizeof(gameStart), ENET_PACKET_FLAG_RELIABLE);
     if (!packet) return;

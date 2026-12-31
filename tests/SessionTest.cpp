@@ -182,6 +182,16 @@ void FullMatch(const std::vector<Arena>& arenas, int round) {
         Check(same, "mismo ganador y mismos kills en todas");
         h.session.BackToLobby();
         Check(Run(all, nullptr, 5, 1, [&] { return std::all_of(guests.begin(), guests.end(), [](Player& p) { return !p.session.playing() && p.session.InLobby(); }); }), "todos regresan a la sala");
+        // The second match of a room: the host has to listen to the guests from its first second.
+        config.seed += 50; h.session.HostStart(config);
+        Run(all, nullptr, 5, 1, [&] { return std::all_of(guests.begin(), guests.end(), [](Player& p) { return p.session.playing(); }); });
+        std::vector<Vector2> from; for (int s = 1; s <= 3; ++s) from.push_back(h.session.match.fighters[s].body.pos);
+        std::array<float, 3> gone{};
+        Run(all, nullptr, 6, 1, {}, [&] { for (size_t s = 0; s < 3; ++s) gone[s] = std::max(gone[s], Vector2Distance(from[s], h.session.match.fighters[s + 1].body.pos)); });
+        float apart = 0; for (size_t s = 1; s <= 3; ++s) if (h.session.match.fighters[s].alive && guests[s - 1].session.match.fighters[s].alive) apart = std::max(apart, Vector2Distance(h.session.match.fighters[s].body.pos, guests[s - 1].session.match.fighters[s].body.pos));
+        const float least = *std::min_element(gone.begin(), gone.end());
+        Check(least > 10 && apart < 60, "en la segunda partida los invitados se mueven (" + std::to_string(static_cast<int>(least)) + " px) y el anfitrion los ve donde estan (a " + std::to_string(static_cast<int>(apart)) + " px)");
+        h.session.BackToLobby();
     }
     h.session.Leave();
     Check(Run(all, nullptr, 20, 1, [&] { return std::all_of(guests.begin(), guests.end(), [](Player& p) { return !p.session.Online() && !p.session.error().empty(); }); }), "si el anfitrion cierra, todos reciben aviso");
