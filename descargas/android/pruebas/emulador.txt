@@ -26,7 +26,7 @@ INFO         |      Ok: System requirements to run avd: `prueba` are met
 WARNING      | Feature QuickbootFileBacked is disabled due to stability issues, if you really want that, the environment variable ANDROID_EMU_FORCE_QUICKBOOT_FILE_BACKED need to set to 1
 WARNING      | Failed to open /home/runner/.android/adbkey
 WARNING      | adbkey generation failed
-INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 3711
+INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 3659
 INFO         | Initializing gfxstream backend
 INFO         | startOpenglesRendererImpl: gpu info
 INFO         | 
@@ -133,7 +133,7 @@ INFO         | Graphics API Version OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0
 INFO         | Graphics API Extensions GL_OES_EGL_sync GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_depth24 GL_OES_depth32 GL_OES_element_index_uint GL_OES_texture_float GL_OES_texture_float_linear GL_OES_compressed_paletted_texture GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_packed_depth_stencil GL_OES_vertex_half_float GL_OES_standard_derivatives GL_OES_texture_npot GL_OES_rgb8_rgba8 GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_texture_format_BGRA8888 GL_APPLE_texture_format_BGRA8888 
 INFO         | Graphics Device Extensions N/A
 INFO         | Disabling sparse binding feature support
-WARNING      | No adb private key exists
+INFO         | Sending adb public key [QAAAAB+rGD4h7/A2ilUGja7bc3pJ0DqOWOTkujjBLXf/N5frmg+Ln5IGVGx+Hkb5gx0luqtiX+nEV1/CtwshgSJDPd8QTxvFi8zwbyQkU+TZc0uPPp5S8s1yAJWobzASmi9U4ajwsdUvoq/Y4W6wGR4N+7v+dJLzSjyXN6U3KU00Ae0x46fUN6rVq6MKMlX17Csov2Do7BVegukulFGfD0ZBEFPz2Sb5cUyx0nZlSSREVj1ybBasEPXyOTNMoLcLXHOWk6wp9/u6RaO90e7CeNk6i0mXyfTsLl81ovTRUVv/ZSHDuHjn5ZmUBFnBj0WkM3hYdx5eGeN3UYW9Htjb4f7urHH5ot6ZIhcyOZ9Q6ghuC8Tp8i/oAwQiaSa+0kK1VmBenPGyDWUPLDjQxrDghyZ4+4DH+hHRXWXbW3MPdpzcG1yLsm+hm5akjXyUiLrD/usjxUcYK+31M2SE1E0TQgA67fg00jv4VUPj+GtakzSOb+S+obais4b/vYRuZDyJu7sYCGB9Yz2UV3TxIddY83oWu3jYxJOlzuH/PBaFbGYnCrMPxQYSUYpdYnLZp5hJ2Q6GaH43VD2fd78BKvqOsGxUHio1a93SkrwzJEzvCXaDl64LeXjRfuoiyZELjQ04J4oOu9GDfy2/mwzqX3vBN6Oa9uk5EgdvSskTsNa36JUqmU9eTogokQEAAQA= runner@unknown]
 INFO         | Userspace boot properties:
 INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
 INFO         |   androidboot.dalvik.vm.heapsize=576m
@@ -145,6 +145,7 @@ INFO         |   androidboot.hardware.vulkan=ranchu
 INFO         |   androidboot.logcat=*:V
 INFO         |   androidboot.opengles.version=196608
 INFO         |   androidboot.qemu=1
+INFO         |   androidboot.qemu.adb.pubkey=QAAAAB+rGD4h7/A2ilUGja7bc3pJ0DqOWOTkujjBLXf/N5frmg+Ln5IGVGx+Hkb5gx0luqtiX+nEV1/CtwshgSJDPd8QTxvFi8zwbyQkU+TZc0uPPp5S8s1yAJWobzASmi9U4ajwsdUvoq/Y4W6wGR4N+7v+dJLzSjyXN6U3KU00Ae0x46fUN6rVq6MKMlX17Csov2Do7BVegukulFGfD0ZBEFPz2Sb5cUyx0nZlSSREVj1ybBasEPXyOTNMoLcLXHOWk6wp9/u6RaO90e7CeNk6i0mXyfTsLl81ovTRUVv/ZSHDuHjn5ZmUBFnBj0WkM3hYdx5eGeN3UYW9Htjb4f7urHH5ot6ZIhcyOZ9Q6ghuC8Tp8i/oAwQiaSa+0kK1VmBenPGyDWUPLDjQxrDghyZ4+4DH+hHRXWXbW3MPdpzcG1yLsm+hm5akjXyUiLrD/usjxUcYK+31M2SE1E0TQgA67fg00jv4VUPj+GtakzSOb+S+obais4b/vYRuZDyJu7sYCGB9Yz2UV3TxIddY83oWu3jYxJOlzuH/PBaFbGYnCrMPxQYSUYpdYnLZp5hJ2Q6GaH43VD2fd78BKvqOsGxUHio1a93SkrwzJEzvCXaDl64LeXjRfuoiyZELjQ04J4oOu9GDfy2/mwzqX3vBN6Oa9uk5EgdvSskTsNa36JUqmU9eTogokQEAAQA= runner@unknown
 INFO         |   androidboot.qemu.avd_name=prueba
 INFO         |   androidboot.qemu.camera_hq_edge_processing=0
 INFO         |   androidboot.qemu.camera_protocol_ver=1
@@ -163,23 +164,21 @@ INFO         |   androidboot.vbmeta.digest=451e57ed688ff746d2c636d52169ade253e2b
 INFO         |   androidboot.vbmeta.hash_alg=sha256
 INFO         |   androidboot.vbmeta.size=6656
 INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7f42d9801000 as it is in the protected range from 0x7f4219800000 to 0x7f42d9a00000
+WARNING: cannnot unmap ptr 0x7fb432a01000 as it is in the protected range from 0x7fb372a00000 to 0x7fb432c00000
 INFO         | Monitoring duration of emulator setup.
 WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
 INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/3711/jwks/be83bc9f-00fd-4521-85f0-e3759203f677/active.jwk
-INFO         | Scanning /run/user/1001/avd/running/3711/jwks/be83bc9f-00fd-4521-85f0-e3759203f677 for jwk keys.
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/3659/jwks/1bcd8f88-1ab2-4615-80ae-6b43c023c956/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/3659/jwks/1bcd8f88-1ab2-4615-80ae-6b43c023c956 for jwk keys.
 INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_3711.ini
-INFO         | Successfully initialized netsim WiFi
+INFO         | Advertising in: /run/user/1001/avd/running/pid_3659.ini
 INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Successfully initialized netsim WiFi
 INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
 INFO         | setDisplayActiveConfig: id:0, 1080x2400
 INFO         | emulatorSetupEnvironment: Environment scene is not required
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 33352 ms
+INFO         | Boot completed in 33867 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
-ERROR        | Failed to find ColorBuffer: 264
-ERROR        | Failed to bind to texture: invalid color buffer.
