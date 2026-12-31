@@ -58,6 +58,7 @@ struct NetPlayerInput {
     // Each PC moves its own fighter; the host checks and decides everything else.
     uint8_t epoch{0};
     float posX{0}, posY{0}, velX{0}, velY{0};
+    uint16_t pick{0};    // what was chosen from the list of the ground
     uint8_t moves[6]{};  // jump, air jump, dash, land, pad, lava
 };
 
@@ -106,7 +107,7 @@ struct NetJoinInfo {
 #pragma pack(pop)
 
 static_assert(sizeof(PacketHeader) == 1, "Unexpected packet header layout");
-static_assert(sizeof(NetPlayerInput) == 45, "Unexpected player input wire layout");
+static_assert(sizeof(NetPlayerInput) == 47, "Unexpected player input wire layout");
 static_assert(sizeof(NetGameStart) == 9, "Unexpected game start wire layout");
 
 struct ChatEntry { std::string sender; std::string text; };

@@ -8,7 +8,28 @@
 #include <string>
 #include <unistd.h>
 extern "C" struct android_app* GetAndroidApp(void);  // raylib
+static int rows = 0;
+extern "C" int ArenaRows(void) { return rows; }  // asked when the window opens (mobile/CMakeLists.txt)
 namespace ac {
+void ScreenRows(int wanted) { rows = wanted; }
+int SteadyRate() {
+    ANativeActivity* activity = GetAndroidApp()->activity; JNIEnv* env = nullptr; float hertz = 60;
+    if (activity->vm->AttachCurrentThread(&env, nullptr) == JNI_OK && env) {
+        env->PushLocalFrame(8);
+        const jclass kind = env->GetObjectClass(activity->clazz);
+        const jmethodID manager = env->GetMethodID(kind, "getWindowManager", "()Landroid/view/WindowManager;");
+        const jobject windows = env->CallObjectMethod(activity->clazz, manager);
+        if (windows && !env->ExceptionCheck()) {
+            const jobject display = env->CallObjectMethod(windows, env->GetMethodID(env->FindClass("android/view/WindowManager"), "getDefaultDisplay", "()Landroid/view/Display;"));
+            if (display && !env->ExceptionCheck()) hertz = env->CallFloatMethod(display, env->GetMethodID(env->FindClass("android/view/Display"), "getRefreshRate", "()F"));
+        }
+        if (env->ExceptionCheck()) { env->ExceptionClear(); hertz = 60; }
+        env->PopLocalFrame(nullptr); activity->vm->DetachCurrentThread();
+    }
+    if (!(hertz > 30 && hertz < 300)) hertz = 60;
+    int every = 1; while (hertz / static_cast<float>(every + 1) >= 58) ++every;
+    return static_cast<int>(hertz / static_cast<float>(every)) + 2;  // a little above, so that the screen sets the pace
+}
 namespace {
 std::string Asset(AAssetManager* assets, const std::string& name) {
     std::string bytes; AAsset* file = AAssetManager_open(assets, name.c_str(), AASSET_MODE_STREAMING); if (!file) return bytes;

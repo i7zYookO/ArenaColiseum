@@ -93,7 +93,11 @@ FighterInput BotBrain::Think(Match& m, int slot, float dt) {
     const float sight = event == HazardKind::Night ? .6f : event == HazardKind::Fog ? .45f : 1.0f;
     if ((s.look -= dt) <= 0 || (s.target >= 0 && !(m.fighters[s.target].active && m.fighters[s.target].alive))) {
         s.look = .1f + m.rng.Unit() * .04f;
-        const int seen = m.NearestEnemy(f.kind ? f.Heart() : c, slot, (f.kind == K_Guard ? 210 : skill.range) * sight, true);
+        int seen = m.NearestEnemy(f.kind ? f.Heart() : c, slot, (f.kind == K_Guard ? 210 : skill.range) * sight, true);
+        // Every boss has its own corner: it does not chase anybody all the way to another one.
+        const bool settled = IsBoss(f.kind) && !IsGiant(f.kind) && m.config.mode == GameMode::Chaos;
+        if (settled && seen >= 0 && Vector2Distance(m.fighters[seen].Center(), f.nest) > 420) seen = -1;
+        if (settled && seen < 0) f.home = f.nest;
         if (seen != s.target) { s.target = seen; s.react = skill.react; }
     }
     s.react -= dt;
@@ -135,7 +139,7 @@ FighterInput BotBrain::Think(Match& m, int slot, float dt) {
         if (m.hazard.kind == HazardKind::Lava && !f.kind) lava = world::MapHeight(m.map) * 16.0f * .64f - 24;
         if (f.kind) {  // guards stay around their place; bosses roam a little
             if (s.target >= 0) { goal = m.fighters[s.target].Center(); found = true; }
-            else if (f.kind == K_Guard && Vector2Distance(c, f.home) > 90) { goal = f.home; found = true; }
+            else if ((f.kind == K_Guard || (IsBoss(f.kind) && m.config.mode == GameMode::Chaos)) && Vector2Distance(c, f.home) > 90) { goal = f.home; found = true; }
         } else if (c.y > lava) {
             for (int n = 0; n < m.nav.NodeCount(); n += 3) { const auto cell = m.nav.Cell(n); const Vector2 p{cell.x * 16.0f + 8, cell.y * 16.0f + 8}; const float d = Vector2Distance(p, c); if (p.y < lava && d < best) { best = d; goal = p; found = true; } }
         } else if (outside) { goal = safeCenter; found = true; }

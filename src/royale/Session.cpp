@@ -571,7 +571,7 @@ void ReadInput(const net::NetPlayerInput& n, FighterInput& f) {
     f.remote = true;
     f.move = n.move / 100.0f; f.jump = n.flags & net::IN_JUMP; f.down = (n.flags & net::IN_DOWN) != 0; f.dash = (n.flags & net::IN_DASH) != 0;
     f.fire = (n.flags & net::IN_FIRE) != 0; f.shield = (n.flags & net::IN_SHIELD) != 0; f.ground = (n.flags & net::IN_GROUND) != 0; f.dashing = (n.flags & net::IN_DASHING) != 0; f.climbing = (n.flags & net::IN_CLIMB) != 0;
-    f.aim = {n.aimX, n.aimY}; f.interact = n.interact; f.swap = n.swap; f.reload = n.reload; f.choose = n.choose; f.choice = n.choice; f.use = n.use; f.pocket = n.extra & 3; f.choiceHand = n.extra >> 2 & 1;
+    f.aim = {n.aimX, n.aimY}; f.interact = n.interact; f.pick = n.pick; f.swap = n.swap; f.reload = n.reload; f.choose = n.choose; f.choice = n.choice; f.use = n.use; f.pocket = n.extra & 3; f.choiceHand = n.extra >> 2 & 1;
     f.sequence = n.sequence; f.epoch = n.epoch; f.pos = {n.posX, n.posY}; f.vel = {n.velX, n.velY};
     std::copy(std::begin(n.moves), std::end(n.moves), f.moves.begin());
 }
@@ -633,7 +633,7 @@ void Session::StepClient(const FighterInput& mine) {
     n.sequence = ++sequence_; n.move = static_cast<int8_t>(std::clamp(mine.move, -1.0f, 1.0f) * 100);
     n.flags = static_cast<uint8_t>((mine.jump ? net::IN_JUMP : 0) | (mine.down ? net::IN_DOWN : 0) | (mine.dash ? net::IN_DASH : 0) | (mine.fire ? net::IN_FIRE : 0) | (mine.shield ? net::IN_SHIELD : 0) |
         (f.body.onGround ? net::IN_GROUND : 0) | (f.body.dashTime > 0 ? net::IN_DASHING : 0) | (f.body.climbing ? net::IN_CLIMB : 0));
-    n.aimX = mine.aim.x; n.aimY = mine.aim.y; n.interact = mine.interact; n.swap = mine.swap; n.reload = mine.reload; n.choose = mine.choose; n.choice = mine.choice; n.use = mine.use; n.extra = static_cast<uint8_t>((mine.pocket & 3) | ((mine.choiceHand & 1) << 2));
+    n.aimX = mine.aim.x; n.aimY = mine.aim.y; n.interact = mine.interact; n.pick = mine.pick; n.swap = mine.swap; n.reload = mine.reload; n.choose = mine.choose; n.choice = mine.choice; n.use = mine.use; n.extra = static_cast<uint8_t>((mine.pocket & 3) | ((mine.choiceHand & 1) << 2));
     const Vector2 at = !f.alive && watch >= 0 && watch < kMaxFighters ? match.fighters[watch].Center() : f.body.pos;
     n.epoch = epoch_; n.posX = at.x; n.posY = at.y; n.velX = f.body.vel.x; n.velY = f.body.vel.y;
     std::copy(moves_.begin(), moves_.end(), n.moves);

@@ -6,6 +6,7 @@
 #include "world/Collision.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace ac::royale {
@@ -42,7 +43,7 @@ void View::DrawWeather(const Match& m, Vector2 corner) {
         const Vector2 c = m.hazard.at; const float r = 36 * ease + 2 * std::sin(time_ * 9);
         BeginBlendMode(BLEND_ADDITIVE);
         art_.DrawGlow(c, 150 * ease, {150, 70, 255, 170});
-        for (int k = 0; k < 90; ++k) {  // light falling in spirals
+        for (int k = 0; k < Few(90); ++k) {  // light falling in spirals
             const float t = Wrap(Hash(k) + time_ * (.32f + .2f * Hash(k + 31)), 1), d = r + (kHoleRadius * .85f - r) * (1 - t) * (1 - t), a = Hash(k + 77) * 2 * PI + t * 7;
             const Vector2 p{c.x + std::cos(a) * d, c.y + std::sin(a) * d * .8f}, q{c.x + std::cos(a - .09f) * (d + 5), c.y + std::sin(a - .09f) * (d + 5) * .8f};
             DrawLineEx(q, p, 1.6f, Dim(k % 3 ? Color{190, 120, 255, 255} : Color{255, 190, 120, 255}, t * ease));
@@ -53,14 +54,14 @@ void View::DrawWeather(const Match& m, Vector2 corner) {
     }
     if (kind == HazardKind::Storm) {
         DrawRectangleRec({corner.x, corner.y, static_cast<float>(vw_), static_cast<float>(vh_)}, Dim({10, 14, 40, 255}, .36f * ease));
-        for (int k = 0; k < 110; ++k) {
+        for (int k = 0; k < Few(110); ++k) {
             const float x = Wrap(Hash(k) * 700 - corner.x * 1.0f + time_ * -170, vw_ + 40.0f), y = Wrap(Hash(k + 200) * 500 - corner.y + time_ * (560 + 160 * Hash(k + 5)), vh_ + 30.0f);
             DrawLineEx({corner.x + x, corner.y + y - 20}, {corner.x + x - 4, corner.y + y - 6}, 1, Dim({170, 200, 255, 255}, .5f * ease));
         }
     }
     if (kind == HazardKind::Blizzard) {
         DrawRectangleRec({corner.x, corner.y, static_cast<float>(vw_), static_cast<float>(vh_)}, Dim({206, 226, 250, 255}, .2f * ease));
-        for (int k = 0; k < 210; ++k) {
+        for (int k = 0; k < Few(210); ++k) {
             const float depth = .5f + Hash(k + 11), x = Wrap(Hash(k) * 900 - corner.x * depth + time_ * -250 * depth + 14 * std::sin(time_ * 2 + k), vw_ + 20.0f), y = Wrap(Hash(k + 400) * 600 - corner.y * depth + time_ * (70 + 70 * Hash(k + 3)), vh_ + 20.0f);
             const float s = depth > 1.1f ? 3.0f : depth > .75f ? 2.0f : 1.0f;
             DrawRectangleRec({std::floor(corner.x + x - 10), std::floor(corner.y + y - 10), s + 1, s}, Dim(WHITE, (.45f + .5f * Hash(k + 8)) * ease));
@@ -75,13 +76,13 @@ void View::DrawWeather(const Match& m, Vector2 corner) {
     };
     auto rain = [&](int n, Color c, float vx, float vy, float len, float a) {
         const Vector2 way = Vector2Normalize({vx, vy});
-        for (int k = 0; k < n; ++k) {
+        for (int k = 0; k < Few(n); ++k) {
             const float x = Wrap(Hash(k) * 900 - corner.x + time_ * vx, vw_ + 40.0f), y = Wrap(Hash(k + 200) * 700 - corner.y + time_ * vy * (.8f + .4f * Hash(k + 5)), vh_ + 40.0f);
             const Vector2 p{corner.x + x - 20, corner.y + y - 20}; DrawLineEx(p, {p.x - way.x * len, p.y - way.y * len}, 1, Dim(c, a * ease));
         }
     };
     auto falling = [&](int n, float vy, auto&& each) {
-        for (int k = 0; k < n; ++k) {
+        for (int k = 0; k < Few(n); ++k) {
             const float x = Wrap(Hash(k + 30) * 900 - corner.x * .9f + 10 * std::sin(time_ * 1.5f + k), vw_ + 40.0f), y = Wrap(Hash(k + 230) * 700 - corner.y * .9f + time_ * vy * (.7f + .6f * Hash(k + 9)), vh_ + 40.0f);
             each(k, Vector2{std::floor(corner.x + x - 20), std::floor(corner.y + y - 20)});
         }
@@ -215,12 +216,15 @@ void View::DrawVeil(const Match& m, int me, Vector2 corner) {
         for (int y = y0; y <= y0 + vh_ / 16 + 1; ++y) for (int x = x0; x <= x0 + vw_ / 16 + 1; x += 2) if (world::TileAt(m.map, x, y) == '~' && world::TileAt(m.map, x, y - 1) != '~') light({x * 16.0f + 8, y * 16.0f}, 44, .4f);
     } else light(c, 185, 1.25f);
     const Color dark = night ? Color{5, 5, 20, 255} : Color{188, 194, 208, 255};
+    // The waves of the fog, split by column and by row: thousands of sines less.
+    static std::array<float, kVeilW> bankX, driftS, driftC; static std::array<float, kVeilH> bankY, sway, swayC;
+    if (!night) {
+        for (int x = 0; x < kVeilW; ++x) { const float wx = corner.x + x * 4; bankX[x] = std::sin(wx * .021f + time_ * .5f); driftS[x] = std::sin(wx * .053f - time_ * .8f); driftC[x] = std::cos(wx * .053f - time_ * .8f); }
+        for (int y = 0; y < kVeilH; ++y) { const float wy = corner.y + y * 4; bankY[y] = std::sin(wy * .034f - time_ * .23f); sway[y] = std::sin(wy * .02f); swayC[y] = std::cos(wy * .02f); }
+    }
     for (int y = 0; y < kVeilH; ++y) for (int x = 0; x < kVeilW; ++x) {
         float hide = night ? .97f : .93f;
-        if (!night) {  // banks that drift
-            const float wx = corner.x + x * 4, wy = corner.y + y * 4;
-            hide += .10f * (std::sin(wx * .021f + time_ * .5f) * std::sin(wy * .034f - time_ * .23f) + .5f * std::sin(wx * .053f - time_ * .8f + wy * .02f)) - .06f;
-        }
+        if (!night) hide += .10f * (bankX[x] * bankY[y] + .5f * (driftS[x] * swayC[y] + driftC[x] * sway[y])) - .06f;  // banks that drift
         const float a = std::clamp(hide - seen[y * kVeilW + x], 0.0f, .97f) * veilT_;
         Color p = dark; p.a = static_cast<unsigned char>(std::floor(a * 14 + ((x + y) & 1) * .5f) / 14 * 255);
         pixels[y * kVeilW + x] = p;

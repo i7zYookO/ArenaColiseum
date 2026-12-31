@@ -29,7 +29,7 @@ public:
     void Update();
     bool Speaking() const { return speaking_; }
     float master{.8f}, music{.7f};
-    bool announcers{true};
+    float shots{1}, moves{1}, voice{1};  // parts of the effects: weapons, jumps and steps, announcers
     std::function<void(const std::string&, int)> speaker;  // hears what is asked for
     // The same sounds as raw waves; whoever asks must unload them.
     static Wave Render(Snd sound);
@@ -42,7 +42,7 @@ private:
     std::array<double, static_cast<size_t>(Snd::Count)> last_{};
     void Silence();
     struct Line { std::string clip; int weight; double when; };
-    std::deque<Line> queue_; Sound voice_{}, crowd_{}; bool speaking_{false}; float duck_{1};
+    std::deque<Line> queue_; Sound voice_{}, crowd_{}; std::future<Sound> reading_, gathering_; bool speaking_{false}; float duck_{1};
     std::array<::Music, 3> stems_{}; std::array<std::vector<unsigned char>, 3> files_; std::array<float, 3> level_{};
     std::future<std::array<std::vector<int16_t>, 3>> writing_; int theme_{-1};
     bool ready_{false};

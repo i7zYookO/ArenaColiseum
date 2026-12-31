@@ -92,6 +92,10 @@ void MoveAndCollide(const Map& m, Vector2& pos, Vector2& vel, Vector2 size, bool
             const float dir = vel.y > 0 ? 1.0f : -1.0f;
             while (RectOverlapsSolidOrPlatformTop(m, ActorRect(next, size), prevFeetY) && ++push < kMaxPush) next.y -= dir;
             if (push >= kMaxPush) next.y = pos.y;
+            else if (vel.y > 0) {  // feet exactly on the tile: left a little above, the body would fall and land forever
+                const float floorY = std::ceil((next.y + size.y - .001f) / cfg::TILE) * cfg::TILE;
+                if (floorY - next.y - size.y < 1.01f) next.y = floorY - size.y;
+            }
             if (vel.y > 0) onGround = true;
             vel.y = 0;
         }

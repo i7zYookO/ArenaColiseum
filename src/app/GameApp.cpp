@@ -23,6 +23,7 @@ void GameApp::InitAmmo() {
 void GameApp::Init() {
 #if defined(ARENA_MOBILE)
     SetConfigFlags(FLAG_FULLSCREEN_MODE | FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
+    { Profile p; p.Load(); const int level = p.graphics ? p.graphics : p.reached ? p.reached : Profile::Medium; ScreenRows(level == Profile::High ? 0 : level == Profile::Low ? 540 : 720); }
     InitWindow(0, 0, "Arena Coliseum");
 #else
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
@@ -30,7 +31,11 @@ void GameApp::Init() {
     ToggleBorderlessWindowed();
 #endif
     SetExitKey(KEY_NULL);
+#if defined(ARENA_MOBILE)
+    SetTargetFPS(SteadyRate());
+#else
     SetTargetFPS(60);
+#endif
     rt_ = LoadRenderTexture(VIRTUAL_W, VIRTUAL_H);
     SetTextureFilter(rt_.texture, TEXTURE_FILTER_POINT);
     transitionRt_ = LoadRenderTexture(VIRTUAL_W, VIRTUAL_H);

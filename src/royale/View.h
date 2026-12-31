@@ -43,6 +43,16 @@ public:
     struct Link { std::string name; int ping; int quality; };
     std::vector<Link> links;
     float shakeAmount{1};
+    int detail{2};     // 2: everything, 1: fewer lights and less rain, 0: only what matters to play
+    std::string meter; // pictures per second and connection, next to the map
+    // What is within reach: the chest is -1, the rest are positions in the list
+    // of drops. With more than one there is a list to choose from.
+    std::vector<int> Around(const Match& m, int me) const;
+    int Chosen(const Match& m, const std::vector<int>& around);  // place in that list, the closest until somebody moves it
+    void Choose(const Match& m, int step);
+    uint16_t ChosenId(const Match& m, int me);  // 0: the chest, or nothing
+    static constexpr int kRows = 5;
+    Rectangle Row(int i) const { const float h = touch ? 25.0f : 20.0f; return {386, 118 + i * (h + 2), 172, h}; }
     void Say(const std::string& title, const std::string& detail, Color color, float seconds = 2.6f);
 private:
     struct Particle { Vector2 pos, vel; Color color; float life, max, size, gravity; bool glow; uint8_t shape{0}; };
@@ -57,13 +67,16 @@ private:
     void DrawFighter(const Match& m, int i, int me);
     void DrawShot(const Match& m, const Shot& s);
     void DrawOffers(const Match& m, const Fighter& f);
-    bool DrawFound(const Match& m, int me);  // large card of what E would take
+    void DrawFound(const Match& m, int me);  // large card of what E would take
     void DrawStats(const Fighter& f, float x, float y);
     static void DrawShape(const Particle& p);
     void LeaveTrail(const Fighter& f, Anim& a, float dt);
     void BakeAround(const Match& m);
     bool Visible(Vector2 p, float margin = 40) const { return std::abs(p.x - camera_.x) < vw_ * .5f + margin && std::abs(p.y - camera_.y) < vh_ * .5f + margin; }
     float Hear(Vector2 at, float& pan) const;
+    int anchorMe_{-1}, chosen_{-1};  // -1: the closest; 0: the chest; otherwise the id of the drop
+    bool Lights() const { return detail > 0; }
+    int Few(int n) const { return detail > 1 ? n : detail ? n * 3 / 5 : n * 3 / 10; }
     const Fighter* anchor_{nullptr};  // first fighter of the match being drawn
     Art& art_; Sfx& sfx_;
     std::vector<Chunk> chunks_; Texture2D mini_{};  // the arena, painted by pieces when somebody gets there

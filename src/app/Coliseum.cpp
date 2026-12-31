@@ -83,7 +83,27 @@ void Coliseum::Unload() {
     sfx_.Unload(); art_.Unload();
 }
 
-void Coliseum::ApplySettings() { sfx_.master = settings_.sfx; sfx_.music = settings_.music; sfx_.announcers = profile_.announcers; view_.shakeAmount = profile_.shake / 100.0f; }
+void Coliseum::ApplySettings() { sfx_.master = settings_.sfx; sfx_.music = settings_.music; sfx_.shots = profile_.volume[0] / 100.0f; sfx_.moves = profile_.volume[1] / 100.0f; sfx_.voice = profile_.volume[2] / 100.0f;
+    view_.shakeAmount = profile_.shake / 100.0f;
+    // Automatic: everything on a PC; on a phone the middle, and down when it cannot keep up.
+    view_.detail = (profile_.graphics ? profile_.graphics : profile_.reached ? profile_.reached : kMobile ? Profile::Medium : Profile::High) - 1;
+}
+
+// Pictures per second, counted every half second, and with the automatic
+// graphics what to do when they are too few for a while.
+void Coliseum::Measure(const royale::Match* match) {
+    const float dt = GetFrameTime(); countT_ += dt; ++count_;
+    if (countT_ >= .5f) { rate_ = static_cast<int>(std::lround(count_ / countT_)); countT_ = 0; count_ = 0;
+        if (match && !paused_ && !profile_.graphics && rate_ > 0) {
+            struggling_ = rate_ < 48 ? struggling_ + 1 : std::max(0, struggling_ - 1);
+            if (struggling_ >= 10 && view_.detail > 0) { profile_.reached = view_.detail; struggling_ = 0; ApplySettings(); profile_.Save(); }
+        }
+    }
+    if (!profile_.meter || !match) { view_.meter.clear(); return; }
+    int ping = session_.mode() == Session::Mode::Client ? session_.Ping() : -1;
+    if (session_.host()) for (const auto& p : session_.host()->GetPlayers()) if (p.slot > 0) ping = std::max(ping, session_.PingOf(p.slot));
+    view_.meter = TextFormat("%d FPS", rate_); if (ping >= 0) view_.meter += TextFormat("  %d ms", ping);
+}
 
 void Coliseum::Go(Page page) { if (page == Page::Character) trial_ = profile_.me.outfit; page_ = page; panel_ = false; fade_ = 1; ui_.focus = -1; ui_.drag = -1; notice_.clear(); }
 
@@ -526,37 +546,53 @@ void Coliseum::EditorPage(float dt) {
 }
 
 void Coliseum::AudioOptions(float x, float y, float w) {
+    // Two columns of three, and below them the picture.
     struct Row { const char* label; float* value; };
-    float shake = profile_.shake / 100.0f;
-    const Row rows[3] = {{"Música", &settings_.music}, {"Efectos", &settings_.sfx}, {"Sacudida de cámara", &shake}};
-    const int dragging = ui_.drag;
-    for (int i = 0; i < 3; ++i) {
-        const float ry = y + i * 34; Text(rows[i].label, x, ry, 10); Text(TextFormat("%d%%", static_cast<int>(std::lround(*rows[i].value * 100))), x + w, ry, 10, ink::Gold, Align::Right);
-        if (ui_.Slider(110 + i, {x, ry + 15, w, 7}, *rows[i].value, 0, 1)) { profile_.shake = static_cast<int>(std::lround(shake * 100)); ApplySettings(); }
+    float shake = profile_.shake / 100.0f, parts[3]; for (int k = 0; k < 3; ++k) parts[k] = profile_.volume[static_cast<size_t>(k)] / 100.0f;
+    const Row rows[6] = {{"Música", &settings_.music}, {"Efectos", &settings_.sfx}, {"Disparos", &parts[0]}, {"Saltos y pasos", &parts[1]}, {"Locutores", &parts[2]}, {"Sacudida", &shake}};
+    const int dragging = ui_.drag; const float half = (w - 18) * .5f;
+    for (int i = 0; i < 6; ++i) {
+        const float rx = x + i % 2 * (half + 18), ry = y + i / 2 * 32; Text(rows[i].label, rx, ry, 10); Text(TextFormat("%d%%", static_cast<int>(std::lround(*rows[i].value * 100))), rx + half, ry, 10, ink::Gold, Align::Right);
+        if (ui_.Slider(140 + i, {rx, ry + 15, half, 7}, *rows[i].value, 0, 1)) {
+            profile_.shake = static_cast<int>(std::lround(shake * 100)); for (int k = 0; k < 3; ++k) profile_.volume[static_cast<size_t>(k)] = static_cast<int>(std::lround(parts[k] * 100));
+            ApplySettings();
+        }
     }
-    Text("Locutores", x, y + 102, 10);
-    if (ui_.Button(114, {x + w - 46, y + 98, 46, 18}, profile_.announcers ? "Sí" : "No", Look::Tab, profile_.announcers)) { profile_.announcers = !profile_.announcers; ApplySettings(); profile_.Save(); }
-    if (dragging >= 110 && ui_.drag < 0) { settings_.Save(); profile_.Save(); }  // released
+    static const char* const names[] = {"Automáticos", "Bajos", "Medios", "Altos"};
+    if (ui_.Button(147, {x, y + 98, half, 20}, TextFormat("Gráficos: %s", names[profile_.graphics]))) { profile_.graphics = (profile_.graphics + 1) % 4; profile_.reached = 0; ApplySettings(); profile_.Save(); }
+    if (ui_.Button(148, {x + half + 18, y + 98, half, 20}, profile_.meter ? "FPS y ping: Sí" : "FPS y ping: No", Look::Tab, profile_.meter)) { profile_.meter = !profile_.meter; profile_.Save(); }
+    if (dragging >= 140 && dragging < 146 && ui_.drag < 0) {  // released: hear how it is now
+        settings_.Save(); profile_.Save();
+        if (dragging == 142) sfx_.Play(Snd::Rifle, .8f); else if (dragging == 143) sfx_.Play(Snd::Jump, .8f); else if (dragging == 144) sfx_.Speak("quedan_10", 1);
+    }
 }
 
 void Coliseum::OptionsPage() {
     Title("OPCIONES", 320, 12, 30);
     if (ui_.Button(1, {14, 14, 76, 22}, "< Volver") || Escape()) { Go(optionsBack_); return; }
-    Panel({40, 60, 270, 200}); Text("Sonido y pantalla", 56, 72, 10, ink::Gold);
-    AudioOptions(56, 94, 238);
+    Panel({20, 60, 296, 220}); Text("Sonido y pantalla", 36, 72, 10, ink::Gold);
+    AudioOptions(36, 92, 264);
+    if (kMobile) Text("Los gráficos cambian del todo al volver a abrir", 168, 220, 10, ink::Dim, Align::Center);
     if (touch_) {
-        Text("Todo se guarda solo", 175, 246, 10, {112, 104, 150, 255}, Align::Center);
+        Text("Todo se guarda solo", 168, 262, 10, {112, 104, 150, 255}, Align::Center);
         Panel({330, 60, 270, 200}); Text("Controles", 346, 72, 10, ink::Gold);
         Wrapped("Izquierda: caminar. Hacia abajo te bajas de una plataforma. Derecha: apuntar; empújala hasta el borde para disparar, o dale un toque para tirarle al más cercano.", {346, 92, 238, 60}, 10, ink::Text);
         Wrapped("Toca tu arma para cambiarla. Los extras, Dash y Abrir aparecen cuando los puedes usar.", {346, 158, 238, 40}, 10, ink::Dim);
         if (ui_.Button(116, {346, 214, 238, 30}, "Acomodar los controles", Look::Primary)) hud_ = true;
         return;
     }
-    if (ui_.Button(115, {56, 218, 238, 22}, IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) ? "Pasar a ventana (F11)" : "Pantalla completa (F11)")) ToggleBorderlessWindowed();
+    if (ui_.Button(115, {36, 220, 264, 22}, IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) ? "Pasar a ventana (F11)" : "Pantalla completa (F11)")) ToggleBorderlessWindowed();
     Panel({330, 60, 270, 270}); Text("Controles", 346, 72, 10, ink::Gold);
     static const char* const keys[][2] = {{"A  D", "Moverte"}, {"W / Espacio", "Saltar"}, {"S", "Bajar de una plataforma"}, {"Shift", "Dash"}, {"Clic", "Disparar"}, {"Clic derecho", "Escudo"}, {"E", "Abrir cofre o tomar arma"}, {"B", "Elegir armas (Deathmatch)"}, {"Q / Rueda", "Cambiar de arma"}, {"R", "Recargar"}, {"1  2  3", "Usar extra o elegir poder"}, {"Z  X  C", "Usar tus 3 extras"}, {"Tab", "Tabla y tus números"}, {"T", "Chat en línea"}, {"Esc", "Pausa"}};
     float y = 92; for (const auto& k : keys) { Keycap(k[0], 346, y); Text(k[1], 440, y + 2, 10); y += 16; }
-    Text("Todo se guarda solo", 175, 246, 10, {112, 104, 150, 255}, Align::Center);
+    Text("Todo se guarda solo", 168, 262, 10, {112, 104, 150, 255}, Align::Center);
+}
+
+// What is marked, or a line of the list.
+void Coliseum::Take(int row) {
+    const royale::Match& m = session_.match; const std::vector<int> around = view_.Around(m, session_.me());
+    counters_.pick = row >= 0 && row < static_cast<int>(around.size()) ? (around[static_cast<size_t>(row)] < 0 ? uint16_t{0} : m.drops[static_cast<size_t>(around[static_cast<size_t>(row)])].id) : view_.ChosenId(m, session_.me());
+    ++counters_.interact;
 }
 
 FighterInput Coliseum::ReadControls() {
@@ -567,8 +603,10 @@ FighterInput Coliseum::ReadControls() {
     in.move = static_cast<float>(IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) - static_cast<float>(IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT));
     in.jump = IsKeyDown(KEY_SPACE) || IsKeyDown(KEY_W) || IsKeyDown(KEY_UP); in.down = IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN);
     in.dash = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT); in.fire = ui_.down && fade_ <= 0 && !OverPanel(); in.shield = IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
-    if (IsKeyPressed(KEY_E)) ++counters_.interact;
-    if (IsKeyPressed(KEY_Q) || GetMouseWheelMove() != 0) ++counters_.swap;
+    const bool several = view_.Around(session_.match, session_.me()).size() > 1; const float wheel = GetMouseWheelMove();
+    if (several && wheel != 0) view_.Choose(session_.match, wheel < 0 ? 1 : -1);
+    if (IsKeyPressed(KEY_E)) Take(-1);
+    if (IsKeyPressed(KEY_Q) || (!several && wheel != 0)) ++counters_.swap;
     if (IsKeyPressed(KEY_R)) ++counters_.reload;
     int pocket = -1; for (int i = 0; i < kPockets; ++i) if (IsKeyPressed(i == 0 ? KEY_Z : i == 1 ? KEY_X : KEY_C)) pocket = i;
     if (touch_) { TouchControls(in); if (now_.extra >= 0) pocket = now_.extra; }
@@ -576,11 +614,11 @@ FighterInput Coliseum::ReadControls() {
     if (m.PickWeapons()) {  // ask again until the host agrees
         for (int h = 0; h < 2 && resend_ <= 0 && f.alive && !m.over; ++h) if (f.weapons[h] != profile_.loadout[h]) { counters_.choice = static_cast<uint8_t>(profile_.loadout[h]); counters_.choiceHand = static_cast<uint8_t>(h); ++counters_.choose; resend_ = .35f; }
     }
-    if (view_.watching < 0) for (int i = 0; i < 3; ++i) if (IsKeyPressed(KEY_ONE + i) || IsKeyPressed(KEY_KP_1 + i) || (touch_ && now_.card == i)) {
+    if (view_.watching < 0) for (int i = 0; i < 3; ++i) if (IsKeyPressed(KEY_ONE + i) || IsKeyPressed(KEY_KP_1 + i) || (touch_ && i < offers_ && now_.card == i)) {
         if (f.offers.empty()) pocket = i; else if (!m.PickWeapons()) { counters_.choice = static_cast<uint8_t>(i); ++counters_.choose; }
     }
     if (pocket >= 0 && f.items[static_cast<size_t>(pocket)]) { counters_.pocket = static_cast<uint8_t>(pocket); ++counters_.use; }
-    in.interact = counters_.interact; in.swap = counters_.swap; in.reload = counters_.reload; in.choose = counters_.choose; in.choice = counters_.choice; in.choiceHand = counters_.choiceHand; in.use = counters_.use; in.pocket = counters_.pocket;
+    in.interact = counters_.interact; in.pick = counters_.pick; in.swap = counters_.swap; in.reload = counters_.reload; in.choose = counters_.choose; in.choice = counters_.choice; in.choiceHand = counters_.choiceHand; in.use = counters_.use; in.pocket = counters_.pocket;
     return in;
 }
 
@@ -635,17 +673,17 @@ void Coliseum::PauseMenu() {
     DrawRectangle(0, 0, kUiW, kUiH, Alpha({10, 6, 22, 255}, .62f));
     Title("PAUSA", 320, 42, 30);
     if (session_.Online()) Text("En línea la partida sigue mientras estás aquí", 320, 78, 10, ink::Gold, Align::Center);
-    Panel({210, 94, 220, 232});
+    Panel({180, 94, 280, 232});
     if (ui_.Button(120, {226, 108, 188, 30}, "Seguir", Look::Primary)) paused_ = false;
 
-    AudioOptions(226, 146, 188);
+    AudioOptions(196, 146, 248);
     if (touch_) { if (ui_.Button(123, {226, 270, 188, 20}, "Acomodar los controles")) hud_ = true; }
     else if (ui_.Button(121, {226, 270, 188, 20}, IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) ? "Pasar a ventana" : "Pantalla completa")) ToggleBorderlessWindowed();
     if (session_.Kind() != net::RoomKind::Friend) {  // the people of this room, to silence or report them
         const auto lobby = session_.Lobby(); int k = 0;
         for (int i = 0; i < net::MAX_PLAYERS; ++i) if (((lobby.activePlayerMask >> i) & 1) && i != session_.me()) {
-            const Rectangle r{(k % 2 ? 536.0f : 440.0f), 94 + (k / 2) * 58.0f, 92, 54}; ++k;
-            Panel(r); Text(lobby.names[i], r.x + 46, r.y + 4, 10, WHITE, Align::Center); PersonButtons(i, {r.x + 6, r.y + 16, 80, 34});
+            const Rectangle r{(k % 2 ? 554.0f : 464.0f), 94 + (k / 2) * 58.0f, 86, 54}; ++k;
+            Panel(r); Text(lobby.names[i], r.x + 43, r.y + 4, 10, WHITE, Align::Center); PersonButtons(i, {r.x + 3, r.y + 16, 80, 34});
         }
     }
     if (ui_.Button(122, {226, 296, 188, 20}, session_.Boss() ? "Terminar partida" : "Salir de la partida", Look::Danger)) {
@@ -801,6 +839,8 @@ void Coliseum::ReadFingers(const std::vector<Finger>* fake, float dt) {
         context_.panel = !m.over && (m.config.mode == GameMode::Test || m.PickWeapons()); context_.chat = session_.Online();
         if (panel_) { const Rectangle r = PanelRect(); context_.covered = {r.x + side, r.y, r.width, r.height}; }
         if (!f.offers.empty() && view_.watching < 0) for (int i = 0; i < 3; ++i) { Rectangle r = royale::View::OfferCard(i); r.x += side; if (f.offers.front().perks[i] < P_COUNT) context_.cards.push_back(r); }
+        offers_ = static_cast<int>(context_.cards.size());
+        const size_t rows = view_.Around(m, me).size(); if (rows > 1 && view_.watching < 0) for (size_t i = 0; i < rows; ++i) { Rectangle r = view_.Row(static_cast<int>(i)); r.x += side; context_.cards.push_back(r); }
     }
     now_ = pad_.Update(fingers, width, context_, dt);
     ui_.mouse = now_.free ? Vector2{now_.freeAt.x - side, now_.freeAt.y} : Vector2{-50, -50}; ui_.pressed = now_.freePressed; ui_.down = now_.free;
@@ -826,7 +866,8 @@ void Coliseum::TouchControls(FighterInput& in) {
     }
     in.aim = {c.x + lastAim_.x * 160, c.y + lastAim_.y * 160};
     if (best >= 0) { const Fighter& e = m.fighters[best]; in.aim = e.kind ? e.Heart() : e.Center(); if (now_.quick) lastAim_ = Vector2Normalize(Vector2Subtract(in.aim, c)); }
-    if (now_.use) ++counters_.interact;
+    if (now_.use) Take(-1);
+    if (now_.card >= offers_) Take(now_.card - offers_);
     if (now_.swap) ++counters_.swap;
     if (now_.reload) ++counters_.reload;
 }
@@ -889,6 +930,7 @@ Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake, const std::vecto
         if (kind == GameMode::Chaos) { int line = GetRandomValue(1, 3); if (line == 2 && session_.match.config.totalFighters != kCrowd) line = 1; sfx_.Speak(TextFormat("bienvenida_%d", line), 4); } else if (kind == GameMode::Deathmatch) sfx_.Speak("duelo_libre", 4); else if (kind == GameMode::Teams) sfx_.Speak("equipos", 4); else if (kind == GameMode::GunGame) sfx_.Speak("escalera", 4);
     };
     begin();
+    Measure(page_ == Page::Playing ? &session_.match : nullptr);
     if (page_ == Page::Playing) PlayingPage(dt);
     else if (session_.playing() && session_.mode() == Session::Mode::Host) session_.Update({}, dt);
     Show();

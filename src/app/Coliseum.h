@@ -91,6 +91,9 @@ private:
     void UpdateCloud();
     void AutoUpdate(float dt);
     void AudioOptions(float x, float y, float w);
+    void Measure(const royale::Match* match);  // pictures per second, and the automatic graphics
+    void Take(int row);  // -1: what is marked in the list
+    float countT_{0}; int count_{0}, rate_{0}, struggling_{0}, offers_{0};
     bool Escape() const { return royale::BackPressed() && ui_.focus < 0 && !hud_; }
     // Phones: fingers, the controls on the screen and their editor.
     void ReadFingers(const std::vector<Finger>* fake, float dt);

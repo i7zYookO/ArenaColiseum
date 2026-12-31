@@ -26,7 +26,7 @@ if ($Publish) {
 if ($LASTEXITCODE) { throw 'Fallo CMake.' }
 # FetchContent can reconfigure raylib while several Visual Studio projects start.
 # Build sequentially so those projects do not contend for the same MSBuild logs.
-& cmake --build $BuildDirectory --config Release --target ArenaColiseum ArenaNetLoopbackTest ArenaNetTunnelTest ArenaRoomTest ArenaSessionTest ArenaRoyaleTest ArenaGameplayRegression --parallel 1
+& cmake --build $BuildDirectory --config Release --target ArenaColiseum ArenaNetLoopbackTest ArenaNetTunnelTest ArenaRoomTest ArenaSessionTest ArenaServerTest ArenaRoyaleTest ArenaGameplayRegression --parallel 1
 if ($LASTEXITCODE) { throw 'Fallo compilacion.' }
 & ctest --test-dir $BuildDirectory -C Release --output-on-failure
 if ($LASTEXITCODE) { throw 'Fallaron las pruebas; no se crea release.' }

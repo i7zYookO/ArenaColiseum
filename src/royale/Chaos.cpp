@@ -185,7 +185,7 @@ void Match::SetWeapon(int slot, int hand, int weapon) {
 
 void Match::DropAmmo(Vector2 at) {
     if (Crossfire()) return;
-    if (drops.size() < 120) drops.push_back({nextId_++, -2, 0, 0, at, {rng.Signed() * 70, -140}, 0});
+    if (drops.size() < 200) drops.push_back({nextId_++, -2, 0, 0, at, {rng.Signed() * 70, -140}, 0});
 }
 
 void Match::AddReserve(int slot, float mags) {
@@ -489,6 +489,7 @@ void Match::StepHazard(float dt) {
         case HazardKind::Graveyard: {
             const bool bones = hazard.kind == HazardKind::Graveyard;
             hazardTick_ = bones ? 1.0f : .5f;
+            if (std::count_if(fighters.begin() + kContestants, fighters.end(), [](const Fighter& f) { return f.active && f.alive && !IsBoss(f.kind); }) >= 8) break;
             const auto& area = nav.MainArea();
             for (int t = 0; t < 20 && !area.empty(); ++t) {
                 const auto cell = nav.Cell(area[rng.Range(0, static_cast<int>(area.size()) - 1)]); const Vector2 p{cell.x * kTile + 8, cell.y * kTile + 8};
@@ -531,23 +532,32 @@ void Match::StepRules(float dt) {
     const bool chaos = config.mode == GameMode::Chaos;
     if (TimeLimit() > 0 && time >= TimeLimit()) { Finish(Leader()); return; }
     StepHoles(dt);
-    if (navOld_ > 0 && (navOld_ -= dt) <= 0) { nav.Build(map); brain_->Replan(); }
+    // The paths after something breaks are worked out aside, so that the match
+    // does not stop for a moment; they arrive always at the same instant.
+    if (navNew_.valid()) { if ((navWait_ -= dt) <= 0) { nav = std::move(*navNew_.get()); navNew_ = {}; brain_->Replan(); } }
+    else if (navOld_ > 0 && (navOld_ -= dt) <= 0) {
+        navWait_ = .3f;
+        navNew_ = std::async(std::launch::async, [copy = map] { auto fresh = std::make_shared<NavGraph>(); fresh->Build(copy); return fresh; }).share();
+    }
     if (chaos) {
         const int before = zone.phase;
         StepZone(dt);
         // Reinforcements while the arena is still large.
         if (zone.phase != before && (zone.phase == 2 || zone.phase == 3)) {
             const auto& area = nav.MainArea();
-            for (int t = 0; t < 30 && !area.empty(); ++t) {
+            // The ones the storm left behind make room for others.
+            for (int i = kContestants; i < kMaxFighters; ++i) { const Fighter& f = fighters[static_cast<size_t>(i)]; if (f.active && f.alive && IsBoss(f.kind) && !IsGiant(f.kind) && Vector2Distance(f.nest, zone.center) > zone.radius + 200) Remove(i); }
+            for (int t = 0; t < 30 && Bosses() < kMostBosses - 1 && !area.empty(); ++t) {
                 const auto c = nav.Cell(area[rng.Range(0, static_cast<int>(area.size()) - 1)]); const Vector2 p{c.x * kTile + 8, c.y * kTile + 8};
-                if (Vector2Distance(p, zone.center) < zone.radius * .6f) { Spawn(rng.Range(K_Brute, K_Colossus - 1), p); break; }
+                const bool alone = std::none_of(fighters.begin() + kContestants, fighters.end(), [&](const Fighter& f) { return f.active && f.alive && IsBoss(f.kind) && !IsGiant(f.kind) && Vector2Distance(f.nest, p) < 560; });
+                if (alone && Vector2Distance(p, zone.center) < zone.radius * .8f) { Spawn(rng.Range(K_Brute, K_Colossus - 1), p); break; }
             }
         }
         if ((creatureT_ -= dt) <= 0) {
             creatureT_ = 12;
             int guards = 0; for (const Fighter& f : fighters) guards += f.active && f.kind == K_Guard;
             const auto& area = nav.MainArea();
-            for (int t = 0; t < 30 && guards < 5 && zone.phase < 4 && !area.empty(); ++t) {
+            for (int t = 0; t < 30 && guards < 3 && zone.phase < 4 && !area.empty(); ++t) {
                 const auto c = nav.Cell(area[rng.Range(0, static_cast<int>(area.size()) - 1)]); const Vector2 p{c.x * kTile + 8, c.y * kTile + 8};
                 if (Vector2Distance(p, zone.center) < zone.radius * .9f && NearestEnemy(p, kContestants, 260, false) < 0) { Spawn(K_Guard, p); break; }
             }

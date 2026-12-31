@@ -25,7 +25,10 @@ struct Profile {
     bool together{true};                // friends on the same team
     int matches{0}, wins{0}, kills{0}, best{0}, bosses{0};
     int coins{250};                     // earned by playing; there is no other way to get them
-    bool announcers{true};
+    std::array<int, 3> volume{100, 100, 100};  // of the effects: weapons, jumps and steps, announcers
+    enum Graphics { Automatic, Low, Medium, High };
+    int graphics{Automatic}, reached{0};       // what was chosen, and what the automatic one had to go down to
+    bool meter{true};                          // pictures per second and milliseconds of the connection
     std::array<std::bitset<royale::kPartCount>, kSlotCount> owned{};
     std::string drawing;                // what the player drew, even while wearing something else
     std::array<int, 2> loadout{4, 25};  // weapons for Deathmatch
@@ -61,7 +64,11 @@ struct Profile {
             else if (key == "guardarropa") { std::istringstream s(value); for (int k = 0, v; k < SlotBack && s >> v; ++k) for (int i = 0; i < royale::kCharacterCount; ++i) if (v >> i & 1) owned[k].set(static_cast<size_t>(i)); }  // until 3.3
             else if (key == "extras") { std::istringstream s(value); int back = 0, trail = 0; s >> back >> trail; me.outfit.back = static_cast<uint8_t>(std::clamp(back, 0, 255)); me.outfit.trail = static_cast<uint8_t>(std::clamp(trail, 0, 255)); }
             else if (key == "tengo") { std::istringstream s(value); int slot = -1; if (s >> slot && slot >= 0 && slot < kSlotCount) for (int v; s >> v;) if (v >= 0 && v < Count(slot)) owned[slot].set(static_cast<size_t>(v)); }
-            else if (key == "locutores") announcers = n != 0;
+            else if (key == "locutores") { if (!n) volume[2] = 0; }  // until 4.1
+            else if (key == "volumenes") { std::istringstream s(value); for (int k = 0, v; k < 3 && s >> v; ++k) volume[static_cast<size_t>(k)] = std::clamp(v, 0, 100); }
+            else if (key == "graficos") graphics = within(0, 3);
+            else if (key == "bajo") reached = within(0, 3);
+            else if (key == "medidor") meter = n != 0;
             else if (key == "dibujo") drawing = value;
             else if (key == "monedas") coins = within(0, 9999999);
             else if (key == "jefes") bosses = within(0, 9999999);
@@ -95,7 +102,7 @@ struct Profile {
         const auto temp = UserDataDir() / "perfil.tmp";
         {
             std::ofstream out(temp);
-            out << "nombre " << me.name << "\nropa " << int(me.outfit.head) << ' ' << int(me.outfit.chest) << ' ' << int(me.outfit.legs) << " 0\nextras " << int(me.outfit.back) << ' ' << int(me.outfit.trail) << "\nlocutores " << announcers << "\nmonedas " << coins << "\njefes " << bosses << "\nmodo " << mode << "\narmas " << loadout[0] << ' ' << loadout[1] << "\ncolor " << int(me.color) << "\narena " << arena << "\ndificultad " << skill
+            out << "nombre " << me.name << "\nropa " << int(me.outfit.head) << ' ' << int(me.outfit.chest) << ' ' << int(me.outfit.legs) << " 0\nextras " << int(me.outfit.back) << ' ' << int(me.outfit.trail) << "\nvolumenes " << volume[0] << ' ' << volume[1] << ' ' << volume[2] << "\ngraficos " << graphics << "\nbajo " << reached << "\nmedidor " << meter << "\nmonedas " << coins << "\njefes " << bosses << "\nmodo " << mode << "\narmas " << loadout[0] << ' ' << loadout[1] << "\ncolor " << int(me.color) << "\narena " << arena << "\ndificultad " << skill
                 << "\nluchadores " << fighters << "\ngentio " << crowd << "\njuntos " << together << "\nsacudida " << shake << "\npartidas " << matches << "\nvictorias " << wins << "\nkills " << kills << "\nrecord " << best << '\n';
             for (int k = 0; k < kSlotCount; ++k) if (owned[k].any()) { out << "tengo " << k; for (int i = 0; i < Count(k); ++i) if (owned[k][static_cast<size_t>(i)]) out << ' ' << i; out << '\n'; }
             if (!drawing.empty()) out << "dibujo " << drawing << '\n';

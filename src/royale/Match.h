@@ -9,6 +9,7 @@
 #include <array>
 #include <bitset>
 #include <cstdint>
+#include <future>
 #include <memory>
 #include <string>
 #include <vector>
@@ -23,6 +24,7 @@ inline constexpr float kDashRefill = 6.0f;  // seconds per charge without any po
 
 struct FighterInput {
     uint32_t sequence{0};  // of the packet this came in
+    uint16_t pick{0};      // with interact: the id of the drop chosen, 0 = the closest
     float move{0};
     bool jump{false}, down{false}, dash{false}, fire{false}, shield{false};
     Vector2 aim{};
@@ -100,6 +102,8 @@ struct CreatureDef {
 };
 const CreatureDef& Creature(int kind);
 
+constexpr int kMostBosses = 5;
+constexpr float kReach = 30;   // pixels to what lies on the ground
 constexpr float kLeash = 200;  // pixels a person can move at once
 struct Fighter {
     bool active{false}, alive{false}, human{false};
@@ -140,6 +144,7 @@ struct Fighter {
     uint8_t epoch{0};  // changes whenever the host moves the body by itself
     float leash{kLeash}, silence{0};  // how far a person can still have moved, and seconds without news of them
     uint32_t heard{0};
+    Vector2 nest{};  // creatures: the place they never go far from
     Vector2 net{};  // last position the host reported, on guests
     bool hidden{false};  // guests: too far away for the host to tell where exactly
     std::array<uint8_t, 6> moves{};
@@ -181,6 +186,7 @@ struct Drop {
     int16_t ammo{0}, reserve{-1};  // -1: as many as a new one
     Vector2 pos{}, vel{};
     float age{0};
+    bool lasting{false};  // part of the arena since the beginning
     int Extra() const { return weapon <= -10 ? -10 - weapon : 0; }
     static int16_t OfItem(int item) { return static_cast<int16_t>(-10 - item); }
 };
@@ -355,6 +361,8 @@ public:
     // Index of what "interact" would take, or -1.
     int NearChest(int slot) const;
     int NearDrop(int slot) const;
+    std::vector<int> Reach(int slot) const;
+    int Bosses() const;  // the ordinary ones that are alive
     void ClearEvents() { events.clear(); }
 
 private:
@@ -421,7 +429,8 @@ private:
     struct Hole { Vector2 at; uint32_t mask; float left; };
     std::vector<Hole> holes_;  // blocks that come back after a while
     void StepHoles(float dt);
-    float nextHazard_{30}, hazardTick_{0}, navOld_{0}, creatureT_{20};
+    float nextHazard_{30}, hazardTick_{0}, navOld_{0}, navWait_{0}, creatureT_{20};
+    std::shared_future<std::shared_ptr<NavGraph>> navNew_;
     int lastHazard_{0}, colossi_{0};
     std::vector<int> pastHazards_;
     std::unique_ptr<class BotBrain> brain_;

@@ -3,6 +3,8 @@
 #include "server/Server.h"
 #include "app/Coliseum.h"
 #include "app/GameApp.h"
+#include "raymath.h"
+#include "external/glad.h"
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
@@ -56,6 +58,12 @@ struct AppRegression {
         tap(at(TouchPad::Weapon).x - side, at(TouchPad::Weapon).y); Require(f.hand != hand || !f.alive, "tocar el arma la cambia"); f.weapons = keep; f.hand = 0;
         if (f.alive && f.offers.empty()) m.MakeOffer(0, 0);
         frames(30); shot("celular_mejoras"); const size_t offers = f.offers.size(); tap(320, 270); frames(3); Require(f.offers.size() + 1 == offers, "elegir una mejora con el dedo");
+        // Several things on the floor: a list, and a touch takes that one.
+        const auto before = f.weapons; m.god = true; f.offers.clear(); m.chests.clear(); for (auto& e : m.fighters) if (&e != &f && e.active && Vector2Distance(e.Center(), f.Center()) < 400) { for (const auto& o : m.fighters) if (o.active && Vector2Distance(o.Center(), f.Center()) > 700) { e.body.pos = o.body.pos; break; } }
+        m.drops.clear(); const Vector2 here = f.Center(); { uint16_t id = 60000; for (int k : {5, 9, 14, static_cast<int>(royale::Drop::OfItem(2))}) m.drops.push_back({++id, static_cast<int16_t>(k), 5, 5, here, {}, 0}); }
+        frames(40); Require(c.view_.Around(m, 0).size() == 4 && c.context_.cards.size() == 4, "la lista del suelo"); shot("celular_lista");
+        { const Rectangle row = c.view_.Row(2); tap(row.x + 60, row.y + 12); Require(f.weapons[0] == 14 || f.weapons[1] == 14, "tocar la lista toma esa arma"); Require(m.drops.size() >= 3, "y solo esa"); }
+        c.view_.Choose(m, 1); const uint16_t marked = c.view_.ChosenId(m, 0); c.Take(-1); frames(3); Require(std::none_of(m.drops.begin(), m.drops.end(), [&](const royale::Drop& d) { return d.id == marked; }), "tomar lo marcado"); f.weapons = before; f.hand = 0;
         tap(at(TouchPad::Pause).x - side, at(TouchPad::Pause).y); Require(c.paused_, "pausa"); shot("celular_pausa"); tap(320, 280); Require(c.hud_, "acomodar desde la pausa"); tap(370, 260); Require(!c.hud_ && c.paused_, std::string("vuelve a la pausa ") + (c.hud_ ? "hud " : "") + (c.paused_ ? "pausa" : "")); tap(320, 122); Require(!c.paused_, "seguir");
         c.paused_ = true; tap(320, 306); Require(c.page_ == Page::Home, "salir");
         tap(190, 268); shot("celular_opciones"); tap(50, 25);
@@ -120,7 +128,7 @@ struct AppRegression {
         click(597, 16); Require(c.page_ == Page::Playing && c.session_.match.map.name == "Ñandú: la torre?", "probar la arena"); frames(120); shot("editor_probar");
         c.paused_ = true; click(320, 306); Require(c.page_ == Page::Editor && !c.session_.playing() && c.profile_.matches == 0, "volver al editor"); click(37, 16); Require(c.page_ == Page::Modes, "salir del editor"); click(50, 25);
         click(140, 155); click(573, 28); frames(10); Require(c.setupPage_ == 1, "segunda hoja de arenas"); shot("menu_jugar_2"); click(573, 28); shot("menu_jugar_3"); click(573, 28); shot("menu_jugar_4"); click(118, 210); Require(c.profile_.arena == royale::kArenaCount, "elegir mi arena"); click(483, 28); click(483, 28); click(483, 28); click(120, 100); Require(c.profile_.arena == 0, "volver a la primera"); click(320, 100); click(50, 25);
-        click(190, 268); Require(c.page_ == Page::Options, "opciones"); click(80, 112); Require(app.settings_.music < .25f, "deslizador de musica"); shot("menu_opciones"); click(50, 25);
+        click(190, 268); Require(c.page_ == Page::Options, "opciones"); click(60, 112); Require(app.settings_.music < .25f, "deslizador de musica"); shot("menu_opciones"); click(50, 25);
         Profile saved; saved.Load(); Require(saved.me.outfit == c.profile_.me.outfit && saved.me.color == 3 && saved.coins == 90 && saved.Owns(SlotHead, 6) && !saved.Owns(SlotChest, 6), "el perfil se guarda");
 
         // A whole offline match started from the menu.
@@ -262,7 +270,37 @@ struct AppRegression {
         app.bots_[0].alive = false; app.UpdatePlaying(.016f, {{200, 107}, false, false}); Require(app.scene_ == Scene::GameOver, "sin bots se gana"); app.optionsOpen_ = false;
         UnloadRenderTexture(all);
     }
-    static int Main(bool phone) {
+    // How long each part of a frame takes with a hundred fighters, and how much
+    // it asks of the graphics: argument "medir".
+    static void Speed(GameApp& app) {
+        using Clock = std::chrono::steady_clock; Coliseum& c = *app.coliseum_; auto ms = [](Clock::time_point a) { return std::chrono::duration<double, std::milli>(Clock::now() - a).count(); };
+        static unsigned calls = 0; static long long points = 0; static PFNGLDRAWELEMENTSPROC real = glad_glDrawElements;
+        glad_glDrawElements = [](GLenum mode, GLsizei n, GLenum type, const void* p) { ++calls; points += n; real(mode, n, type, p); };
+        static PFNGLDRAWARRAYSPROC realArrays = glad_glDrawArrays;
+        glad_glDrawArrays = [](GLenum mode, GLint first, GLsizei n) { ++calls; points += n; realArrays(mode, first, n); };
+        c.touch_ = c.view_.touch = true; c.pad_.Reset(); c.profile_.mode = 0;
+        for (int arena : {0, 3, 6, 9, 12, 17}) {
+            royale::MatchConfig setup; setup.totalFighters = royale::kCrowd; setup.mode = royale::GameMode::Chaos; setup.seed = 77;
+            c.session_.StartOffline(c.arenas_[static_cast<size_t>(arena)], setup, c.profile_.me); std::vector<Finger> none; c.Frame(.016f, nullptr, &none);
+            royale::Match& m = c.session_.match; double sim = 0, view = 0, world = 0, whole = 0, worst = 0, worstView = 0, worstWorld = 0; int slow = 0; unsigned worldCalls = 0, allCalls = 0; long long worldPoints = 0; int n = 0;
+            for (int i = 0; i < 60 * 40; ++i) {
+                if (i == 60) { m.fighters[0].alive = false; m.fighters[0].hp = 0; }  // the camera follows somebody who plays
+                if (m.over) break;
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));  // the work done aside needs its time
+                auto t = Clock::now(); c.session_.Update({}, 1.0f / 60); const double a = ms(t); t = Clock::now(); c.view_.Consume(m, c.session_.events, 0); c.session_.events.clear(); c.view_.Update(m, 0, {240, 135}, 1.0f / 60); const double b = ms(t);
+                if (i > 120) { worst = std::max(worst, a); worstView = std::max(worstView, b); slow += a > 1; }
+                if (i < 600 || i % 6) continue;
+                calls = 0; points = 0; t = Clock::now(); royale::BeginLayer(c.world_, false); c.view_.DrawWorld(m, 0); royale::EndLayer(false); const double d = ms(t); worldCalls += calls; worldPoints += points;
+                calls = 0; t = Clock::now(); c.Frame(0, nullptr, &none); allCalls += calls; whole += ms(t);
+                sim += a; view += b; world += d; worstWorld = std::max(worstWorld, d); ++n;
+            }
+            if (!n) continue;
+            std::printf("arena %2d: reglas %.2f ms (peor %.1f, %d de mas de 1)  efectos %.2f (peor %.1f)  mundo %.2f (peor %.1f)  cuadro completo %.2f  |  pedidos: mundo %u, todo %u  vertices %lld\n", arena, sim / n, worst, slow, view / n, worstView, world / n, worstWorld, whole / n, worldCalls / n, allCalls / n, worldPoints / n);
+        }
+        glad_glDrawElements = real; glad_glDrawArrays = realArrays;
+    }
+    static int Main(const std::string& part) {
+        const bool phone = !part.empty();
         // Isolate the profile and cosmetics from the player's own.
         const auto temp = std::filesystem::temp_directory_path() / "ArenaAppRegression";
         std::error_code ec; std::filesystem::remove(temp / "ArenaColiseum" / "perfil.txt", ec); std::filesystem::remove(temp / "ArenaColiseum" / "settings.txt", ec); std::filesystem::remove(temp / "ArenaColiseum" / "arenas" / "mapa____and____la_torre_.arena", ec);
@@ -273,11 +311,11 @@ struct AppRegression {
         std::filesystem::create_directories("reports/screenshots");
         GameApp app; app.Init(); SetTargetFPS(0); ClearWindowState(FLAG_VSYNC_HINT); SetMasterVolume(0);
         int result = 0;
-        try { if (phone) Phone(app); else Run(app); std::cout << "OK: direcciones, menus, partida completa, sala en linea y modos clasicos\n"; }
+        try { if (part == "medir") Speed(app); else if (phone) Phone(app); else Run(app); std::cout << "OK: direcciones, menus, partida completa, sala en linea y modos clasicos\n"; }
         catch (const std::exception& e) { std::cerr << "FALLO: " << e.what() << '\n'; result = 1; }
         app.Shutdown();
         return result;
     }
 };
 }
-int main(int argc, char**) { return ac::app::AppRegression::Main(argc > 1); }  // any argument: only the phone part
+int main(int argc, char** argv) { return ac::app::AppRegression::Main(argc > 1 ? argv[1] : ""); }  // any argument: only the phone part

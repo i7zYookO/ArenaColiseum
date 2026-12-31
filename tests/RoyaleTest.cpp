@@ -1,4 +1,5 @@
 // Headless checks of the Coliseo mode: content, arenas and complete bot matches.
+#include "world/Collision.h"
 #include "royale/Match.h"
 #include "raymath.h"
 #include <algorithm>
@@ -274,7 +275,7 @@ void FindRests(const std::string& file) {
 // Events must also work where there is a roof instead of a sky.
 void TestShipEvents() {
     const Arena ship = BuildArenas()[kArenaCount - 1];
-    Match m; MatchConfig c; c.mode = GameMode::Test; c.totalFighters = 1; c.seed = 5; m.Start(ship, c, {PlayerEntry{"P", 0, 0, true}}); m.drops.clear();
+    Match m; MatchConfig c; c.mode = GameMode::Test; c.totalFighters = 1; c.seed = 5; m.Start(ship, c, {PlayerEntry{"P", {}, 0, true}}); m.drops.clear();
     std::array<FighterInput, kMaxFighters> in{}; std::set<int> decks;
     m.StartHazard(HazardKind::Loot, 0); for (int i = 0; i < 180; ++i) m.Step(in, kDt);
     Require(m.drops.size() >= 6, "loot rain inside the ship");
@@ -292,7 +293,7 @@ void TestMatches(int rounds, GameMode mode, int slice = 0, int slices = 1) {
     const auto arenas = BuildArenas();
     std::array<FighterInput, kMaxFighters> none{};
     int finals = 0, combos = 0, perks = 0, chests = 0, zoneDeaths = 0, kills = 0, matches = 0;
-    double slowest = 0;
+    double slowest = 0; int most = 0; std::array<int, 4> together{}; std::array<int, 2> armed{};
     for (int round = 0; round < rounds; ++round) for (size_t a = slice; a < arenas.size(); a += slices) {
         Match m; MatchConfig c; c.arena = static_cast<int>(a); if (mode == GameMode::Chaos) c.totalFighters = kCrowd; c.seed = 100 + round * 31 + static_cast<uint32_t>(a); c.skill = static_cast<BotSkill>((round + a) % 3); c.mode = mode;
         m.Start(arenas[a], c, {});
@@ -302,6 +303,12 @@ void TestMatches(int rounds, GameMode mode, int slice = 0, int slices = 1) {
             for (const auto& e : m.events) { bosses += e.type == EventType::Kill && e.a >= kContestants && IsBoss(m.fighters[e.a].kind); digs += e.type == EventType::Dig; hazards += e.type == EventType::Hazard; if (e.type == EventType::Kill && e.a >= kContestants) continue; kills += e.type == EventType::Kill; finals += e.type == EventType::Kill && e.value > 0; zoneDeaths += e.type == EventType::Kill && e.b == 255; combos += e.type == EventType::ComboUnlocked; perks += e.type == EventType::PerkTaken; chests += e.type == EventType::ChestOpen; }
             m.ClearEvents();
             if (mode == GameMode::Chaos && steps % 60 == 0) {
+                most = std::max(most, m.Bosses());
+                for (int i = 0; i < kContestants; ++i) if (m.fighters[i].active && m.fighters[i].alive) {
+                    int beside = 0; for (int k = kContestants; k < kMaxFighters; ++k) { const Fighter& b = m.fighters[k]; beside += b.active && b.alive && IsBoss(b.kind) && !IsGiant(b.kind) && std::fabs(b.Center().x - m.fighters[i].Center().x) < 260 && std::fabs(b.Center().y - m.fighters[i].Center().y) < 150; }
+                    together[std::min(beside, 3)] += 1;
+                }
+                if (steps == 1800) for (int i = 0; i < kContestants; ++i) if (m.fighters[i].active && m.fighters[i].alive) { ++armed[m.fighters[i].weapons[0] > 0 || m.fighters[i].weapons[1] > 0]; }
                 if (steps % 3600 == 0) line += " " + std::to_string(m.InPlay()) + "/" + std::to_string(static_cast<int>(m.zone.radius));
                 const int when = m.time < 15 ? 0 : m.time < 45 ? 1 : m.time < 90 ? 2 : 3;
                 for (int i = 0; i < kContestants; ++i) if (m.fighters[i].active && m.fighters[i].alive) { int near = 0; const Vector2 p = m.fighters[i].Center();
@@ -317,12 +324,30 @@ void TestMatches(int rounds, GameMode mode, int slice = 0, int slices = 1) {
     }
     std::cout << "  " << matches << " partidas: " << kills << " muertes (" << finals << " definitivas, " << zoneDeaths << " por zona), " << chests << " cofres, " << perks << " mejoras, " << combos << " combos, " << slowest << " ms por paso, el peor " << longest << "; jefes caidos " << bosses << ", bloques rotos " << digs << " veces, eventos " << hazards << "\n";
     if (mode == GameMode::Chaos) for (int k = 0; k < 4; ++k) std::cout << "  rivales en pantalla " << (k == 0 ? "0-15 s" : k == 1 ? "15-45 s" : k == 2 ? "45-90 s" : "despues") << ": " << seen[k] / std::max(1, looks[k]) << ", con mas de 6: " << 100 * crowded[k] / std::max(1, looks[k]) << "%\n";
+    if (mode == GameMode::Chaos) {
+        const int looks4 = std::max(1, together[0] + together[1] + together[2] + together[3]);
+        std::cout << "  jefes a la vez: " << most << "; en pantalla uno " << 100.0 * together[1] / looks4 << "%, dos " << 100.0 * together[2] / looks4 << "%, tres " << 100.0 * together[3] / looks4 << "%; con arma a los 30 s: " << 100 * armed[1] / std::max(1, armed[0] + armed[1]) << "%\n";
+        Require(most <= kMostBosses, "too many bosses"); Require(together[3] * 500 < looks4, "bosses in a bunch");
+    }
     Require(slowest < 4, "a step must fit easily in a frame");
     if (mode != GameMode::Chaos) { Require(kills > matches * 20, "people fight"); return; }
     Require(bosses > 0 && digs > 0 && hazards >= matches, "the arena takes part");
     Require(chests > matches * 12, "bots open chests");
     Require(combos > matches * 3, "bots reach combos");
     Require(zoneDeaths * 4 < kills, "most deaths come from fights");
+}
+// Whoever stands still does not tremble: always on the ground, at the same place.
+void TestStanding() {
+    const auto arenas = BuildArenas(); std::array<FighterInput, kMaxFighters> in{}; std::string bad;
+    for (size_t a = 0; a < arenas.size(); ++a) for (uint32_t seed = 1; seed < 9; ++seed) {
+        Match m; MatchConfig c; c.arena = static_cast<int>(a); c.mode = GameMode::Test; c.totalFighters = 1; c.seed = seed * 71;
+        m.Start(arenas[a], c, {PlayerEntry{"Quieto", {}, 0, true}}); m.god = true;
+        for (int i = 0; i < 240; ++i) m.Step(in, kDt);
+        const Vector2 at = m.fighters[0].body.pos; int air = 0, moved = 0;
+        for (int i = 0; i < 240; ++i) { m.Step(in, kDt); air += !m.fighters[0].body.onGround; moved += Vector2Distance(at, m.fighters[0].body.pos) > .01f; }
+        if (air || moved) bad += " " + std::to_string(a) + ":" + std::to_string(seed) + "(" + std::to_string(air) + "," + std::to_string(moved) + ")'" + ac::world::TileAt(m.map, static_cast<int>(m.fighters[0].Center().x / 16), static_cast<int>(m.fighters[0].Center().y / 16) + 1) + "'";
+    }
+    Require(bad.empty(), "somebody trembles while standing:" + bad);
 }
 // Doing nothing must not be a good strategy.
 void TestIdlePlayer() {
@@ -331,7 +356,7 @@ void TestIdlePlayer() {
     int total = 0, count = 0; std::string places;
     for (int round = 0; round < 1; ++round) for (size_t a = 0; a < arenas.size(); ++a) {
         Match m; MatchConfig c; c.arena = static_cast<int>(a); c.seed = 900 + round * 17 + static_cast<uint32_t>(a); c.skill = BotSkill::Medium;
-        m.Start(arenas[a], c, {PlayerEntry{"Quieto", 0, 0, true}});
+        m.Start(arenas[a], c, {PlayerEntry{"Quieto", {}, 0, true}});
         while (!m.over && m.time < 720) { m.Step(none, kDt); m.ClearEvents(); }
         total += m.fighters[0].place; ++count; places += " " + std::to_string(m.fighters[0].place) + "(" + std::to_string(m.fighters[0].deaths) + ")";
     }
@@ -344,6 +369,7 @@ int main(int argc, char** argv) {
         std::cout << std::unitbuf;
         // Each part can run on its own (and at the same time as the others).
         const std::string part = argc > 1 ? argv[1] : "todo"; const bool all = part == "todo"; const int rounds = argc > 2 ? std::atoi(argv[2]) : 2;
+        if (part == "parado") TestStanding();
         if (part == "quieto") TestIdlePlayer();
         if (part == "escalones") FindLedges(argc > 2 ? argv[2] : "ArenaLedges.inc");
         if (part == "apoyos") FindRests(argc > 2 ? argv[2] : "ArenaRests.inc");
