@@ -461,6 +461,7 @@ void Coliseum::LobbyPage() {
         if (!host) Text(sides, 438, 280, 10, ink::Gold); else if (ui_.Button(63, {438, 277, 170, 18}, sides, Look::Tab, c.together)) c.together = profile_.together = !c.together;
     } else
     Text(open ? "Los lugares vacíos son bots" : host ? "Tú eliges las reglas" : "El anfitrión elige las reglas", 438, 280, 10, {112, 104, 150, 255});
+    if (host && (c.arena != before.arena || c.skill != before.skill || c.totalFighters != before.totalFighters || c.mode != before.mode || c.together != before.together)) { profile_.mode = static_cast<int>(c.mode); profile_.arena = c.arena; profile_.skill = static_cast<int>(c.skill); profile_.Fighters(profile_.mode) = c.totalFighters; session_.SetLobby(c); }
     if (served && !open) {
         const std::string code = lobby.code;
         Panel({22, 306, 397, 42}, Alpha(ink::Night, .9f), ink::Gold);
@@ -477,7 +478,6 @@ void Coliseum::LobbyPage() {
         if (host) { if (ui_.Button(60, {428, 308, 190, 36}, "EMPEZAR", Look::Primary, false, !lobby.inMatch)) { profile_.Save(); session_.HostStart(c); } }
         else Text(lobby.inMatch ? "Partida en curso: entras luego" : "Espera al anfitrión", 523, 322, 10, WHITE, Align::Center);
     } else if (host) {
-        if (c.arena != before.arena || c.skill != before.skill || c.totalFighters != before.totalFighters || c.mode != before.mode || c.together != before.together) { profile_.mode = static_cast<int>(c.mode); profile_.arena = c.arena; profile_.skill = static_cast<int>(c.skill); profile_.Fighters(profile_.mode) = c.totalFighters; session_.SetLobby(c); }
         const auto& room = session_.host()->Room(); const std::string code = session_.host()->RoomCode();
         Panel({22, 306, 397, 42}, Alpha(ink::Night, .9f), room.Announced() ? ink::Gold : ink::Line);
         Text("Código de la sala", 32, 312, 10, ink::Dim); Text(code.empty() ? "---- ----" : code.c_str(), 32, 324, 20, room.Announced() ? ink::Gold : ink::Dim);

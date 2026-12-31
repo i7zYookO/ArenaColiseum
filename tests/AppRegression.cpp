@@ -1,5 +1,6 @@
 // Drives the real application (hidden window): menus by clicking, a whole
 // offline match, an online lobby with a second player, and the classic modes.
+#include "server/Server.h"
 #include "app/Coliseum.h"
 #include "app/GameApp.h"
 #include <chrono>
@@ -202,6 +203,40 @@ struct AppRegression {
         click(523, 326); together(60); Require(c.page_ == Page::Playing && guest.playing() && guest.snapshotsSeen > 5, "la partida en linea empieza en los dos"); Require(guest.match.map.rows == c.arenas_.back().map.rows && guest.match.chests.size() == c.session_.match.chests.size(), "los dos juegan en la misma arena propia"); shot("juego_en_linea");
         c.paused_ = true; click(320, 306); together(40); Require(c.page_ == Page::Lobby && !guest.playing() && guest.InLobby(), "todos vuelven a la sala");
         c.session_.Leave(); frames(3); c.Go(Page::Home); guest.Leave();
+
+        // The same screens with a public server, which runs inside this test.
+        {
+            server::Settings o; o.port = 0; o.gather = 4; o.results = 2; o.perAddress = 20; auto server = std::make_unique<server::Server>(o); Require(server->Start(), "el servidor abre");
+            const auto address = [](const std::string& v) {
+#ifdef _WIN32
+                _putenv_s("ARENA_SERVIDOR", v.c_str());
+#else
+                if (v.empty()) unsetenv("ARENA_SERVIDOR"); else setenv("ARENA_SERVIDOR", v.c_str(), 1);
+#endif
+            };
+            address("127.0.0.1:" + std::to_string(server->port()));
+            royale::Session other(c.arenas_);
+            auto all = [&](int n) { for (int i = 0; i < n; ++i) { if (server) server->Tick(0); other.Poll(); other.Update({}, 1.0f / 60); other.events.clear(); frames(1); std::this_thread::sleep_for(std::chrono::milliseconds(1)); } };
+            auto until = [&](auto done, const char* what) { for (int i = 0; i < 1500 && !done(); ++i) all(1); Require(done(), what); };
+            click(140, 197); c.address_.clear(); c.notice_.clear(); shot("servidor_en_linea");
+            click(569, 83); Require(c.findMode_ == 1, "elegir el modo que se busca"); click(351, 83);
+            click(460, 120); until([&] { return c.page_ == Page::Lobby; }, "buscar partida encuentra sala");
+            other.JoinServer("127.0.0.1", server->port(), {"Vecina", royale::Outfit::Set(4), 1}, net::Want::Find, royale::GameMode::Chaos);
+            until([&] { return c.session_.Lobby().playerCount == 2; }, "entra otra persona"); shot("servidor_sala_publica");
+            click(202, 78 + 1); all(3); Require(c.person_ == 1, "abrir silenciar y reportar"); shot("servidor_persona");
+            click(162, 65); Require(c.session_.muted.count("Vecina") == 1, "silenciar"); other.Chat("no se oye"); all(20); Require(c.session_.chat.empty(), "no llega lo que escribe"); click(162, 94); Require(c.session_.reported == 2, "reportar");
+            until([&] { return c.page_ == Page::Playing && c.session_.snapshotsSeen > 3; }, "la partida empieza sola"); all(30); shot("servidor_partida");
+            c.paused_ = true; frames(2); shot("servidor_pausa"); click(320, 306); Require(c.page_ == Page::Online && !c.session_.Online(), "salir de la partida publica");
+            click(140, 247); until([&] { return c.page_ == Page::Lobby && c.session_.Boss(); }, "crear sala en el servidor"); all(20); shot("servidor_sala_propia");
+            const std::string code = c.session_.Lobby().code; Require(code.size() == 9 && code[0] == 'S', "codigo del servidor");
+            other.Leave(); other.JoinServer("127.0.0.1", server->port(), {"Vecina", royale::Outfit::Set(4), 1}, net::Want::Code, royale::GameMode::Chaos, code);
+            until([&] { return c.session_.Lobby().playerCount == 2; }, "entrar con el codigo"); const int before = c.session_.Lobby().arena; click(604, 96); all(20); Require(other.Lobby().arena != before, "cambiar la arena");
+            click(523, 326); until([&] { return c.page_ == Page::Playing && other.playing(); }, "empezar"); c.paused_ = true; click(320, 306); until([&] { return c.page_ == Page::Lobby && !other.playing(); }, "terminar la partida regresa a todos");
+            server.reset(); until([&] { return c.page_ == Page::Online; }, "el servidor se cierra"); Require(c.notice_.find("reiniciando") != std::string::npos, "y dice por que"); shot("servidor_cerrado");
+            // Nobody answers at that address: the room opens in this PC.
+            c.session_.useRooms = false; click(140, 247); for (int i = 0; i < 1500 && c.page_ != Page::Lobby; ++i) { frames(1); std::this_thread::sleep_for(std::chrono::milliseconds(10)); }
+            Require(c.page_ == Page::Lobby && c.session_.host(), "sin servidor la sala se abre en esta PC"); c.session_.Leave(); other.Leave(); frames(3); c.Go(Page::Home); address("");
+        }
 
         Phone(app);
 
