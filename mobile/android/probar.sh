@@ -23,11 +23,13 @@ cmp -s "$OUT/android-1-inicio.png" "$OUT/android-4-juego.png" && { echo "los toq
 adb shell input swipe $((W / 2 - 320 * H / 360)) $((266 * H / 360)) $((W / 2 - 270 * H / 360)) $((266 * H / 360)) 1500 & sleep 1; foto 5-caminar; wait $!
 SALA=$(tr -d ' \r\n' < mobile/prueba/sala.txt 2>/dev/null)
 if [ -n "$SALA" ]; then
-  # Join, with the keyboard of the game, a room open on a real PC far from here.
+  # Join, with the keyboard of the phone, a room open on a real PC far from here.
   adb shell am force-stop $APP; adb shell am start -W -n $APP/.Juego; sleep 8
-  toca 140 197; toca 465 141
-  for (( i = 0; i < ${#SALA}; i++ )); do K=${SALA:$i:1}; K=${K,,}; R=0; for FILA in 1234567890 qwertyuiop asdfghjkl _zxcvbnm-; do P=${FILA%%"$K"*}; if [ "$P" != "$FILA" ]; then toca $((50 + ${#P} * 60)) $((230 + R * 28)) 0.3; fi; R=$((R + 1)); done; done
-  foto 6-codigo; toca 560 342; toca 465 188 12; foto 7-sala; sleep 14; foto 8-partida
+  toca 140 197; toca 465 141 3
+  # Without the hyphen: the game writes it by itself.
+  C=${SALA//-/}; adb shell input text "${C,,}"; sleep 2; foto 6-teclado
+  adb shell dumpsys input_method | grep -m1 mInputShown
+  adb shell input keyevent 66; sleep 2; foto 6-codigo; toca 465 188 12; foto 7-sala; sleep 14; foto 8-partida
   adb shell input swipe $((W / 2 - 320 * H / 360)) $((266 * H / 360)) $((W / 2 - 270 * H / 360)) $((266 * H / 360)) 4000; foto 9-partida
 fi
 adb logcat -d | grep -iE 'raylib|arenacoliseum|DEBUG  *:|AndroidRuntime' | tail -300 > "$OUT/android-registro.txt"

@@ -34,7 +34,7 @@ void GameApp::DrawActor(const ent::Actor& a, const royale::Outfit& outfit, int c
     using namespace royale;
     int pose = PoseIdle + (std::fmod(menuTime_, 0.9f) > 0.45f);
     if (!a.onGround && std::fabs(a.vel.y) > 30) pose = a.vel.y < 0 ? PoseJump : PoseFall;
-    else if (std::fabs(a.vel.x) > 12) pose = PoseRun + static_cast<int>(menuTime_ * 11) % 6;
+    else if (std::fabs(a.vel.x) > 12) pose = PoseRun + static_cast<int>(menuTime_ * 13) % royale::kRunFrames;
     coliseum_->art().DrawCharacter(outfit, color, pose, {std::round(a.pos.x + a.size.x * 0.5f), std::round(a.pos.y + a.size.y)}, left, tint);
 }
 

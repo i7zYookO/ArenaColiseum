@@ -24,13 +24,24 @@ add_library(enet STATIC ${enet_SOURCE_DIR}/callbacks.c ${enet_SOURCE_DIR}/compre
 target_include_directories(enet PUBLIC ${enet_SOURCE_DIR}/include)
 target_compile_definitions(enet PRIVATE HAS_FCNTL=1 HAS_POLL=1 HAS_GETADDRINFO=1 HAS_GETNAMEINFO=1 HAS_INET_PTON=1 HAS_INET_NTOP=1 HAS_MSGHDR_FLAGS=1 HAS_SOCKLEN_T=1)
 
+# The game keeps running while the field of the keyboard has the focus.
+file(READ "${RL}/platforms/rcore_android.c" GLUED)
+if(NOT GLUED MATCHES "ArenaKeepsRunning")
+  string(REPLACE "case APP_CMD_PAUSE: break;" "case APP_CMD_PAUSE: platform.appEnabled = false; break;" GLUED "${GLUED}")
+  string(REPLACE "platform.appEnabled = false;\n            CORE.Window.flags |= FLAG_WINDOW_UNFOCUSED;" "{ extern bool ArenaKeepsRunning(void); platform.appEnabled = platform.appEnabled && ArenaKeepsRunning(); }\n            CORE.Window.flags |= FLAG_WINDOW_UNFOCUSED;" GLUED "${GLUED}")
+  if(NOT GLUED MATCHES "ArenaKeepsRunning" OR NOT GLUED MATCHES "APP_CMD_PAUSE: platform")
+    message(FATAL_ERROR "raylib changed: the keyboard would stop the game")
+  endif()
+  file(WRITE "${RL}/platforms/rcore_android.c" "${GLUED}")
+endif()
+
 add_library(raylib STATIC ${RL}/raudio.c ${RL}/rcore.c ${RL}/rmodels.c ${RL}/rshapes.c ${RL}/rtext.c ${RL}/rtextures.c ${RL}/utils.c)
 target_include_directories(raylib PUBLIC ${RL})
 target_compile_definitions(raylib PUBLIC GRAPHICS_API_OPENGL_ES2)
 target_compile_options(raylib PRIVATE -w)
 
 include(${ROOT}/sources.cmake)
-list(APPEND ARENA_GAME_SOURCES src/core/Mobile.cpp)
+list(APPEND ARENA_GAME_SOURCES src/core/Mobile.cpp src/core/KeyboardAndroid.cpp)
 list(TRANSFORM ARENA_GAME_SOURCES PREPEND "${ROOT}/")
 
 set(GLUE ${ANDROID_NDK}/sources/android/native_app_glue)

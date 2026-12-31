@@ -38,6 +38,7 @@ public:
     void SendTo(int slot, const std::vector<uint8_t>& bytes, bool reliable);
     void Flush();
     int GetRtt(int slot) const;
+    int GetJitter(int slot) const;
     void BroadcastChat(const std::string& sender, const std::string& text);
 
     int GetPlayerCount() const { return (int)players_.size() + 1; }

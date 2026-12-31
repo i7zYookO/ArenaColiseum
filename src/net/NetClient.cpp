@@ -70,7 +70,7 @@ bool NetClient::Prepare() {
 
     lastError_.clear();
     lobbyInfo_ = {};
-    snapshot_.clear(); events_.clear(); starts_.clear();
+    snapshots_.clear(); events_.clear(); starts_.clear();
     lobbyReceived_ = false;
     pendingChats_.clear();
 
@@ -123,6 +123,7 @@ bool NetClient::BeginRoom(const std::string& code, const RendezvousServices& ser
     // Bound to any free port: that port is what the other PC must learn.
     ENetAddress bound{}; bound.host = ENET_HOST_ANY; bound.port = 0;
     client_ = enet_host_create(&bound, 1, NUM_CHANNELS, 0, 0);
+    if (client_) client_->mtu = MAX_DATAGRAM;
     if (!client_ || enet_socket_get_address(client_->socket, &bound) != 0) {
         lastError_ = "No se pudo crear el socket del cliente";
         DestroyTransport();
@@ -145,6 +146,7 @@ std::string NetClient::RoomProblem() const {
 
 bool NetClient::StartHandshake(uint32_t host) {
     if (!client_) client_ = enet_host_create(nullptr, 1, NUM_CHANNELS, 0, 0);
+    if (client_) client_->mtu = MAX_DATAGRAM;
     if (!client_) {
         lastError_ = "No se pudo crear el socket del cliente";
         DestroyTransport();
@@ -210,7 +212,7 @@ void NetClient::Disconnect(bool waitForAcknowledgement) {
     }
     DestroyTransport();
     state_ = ClientState::Disconnected;
-    snapshot_.clear(); events_.clear(); starts_.clear();
+    snapshots_.clear(); events_.clear(); starts_.clear();
     resolving_ = {};
     lobbyReceived_ = false;
     pendingChats_.clear();
@@ -277,11 +279,12 @@ void NetClient::Poll() {
                     NetGameStart gameStart{};
                     if (DecodePacket(event.packet, PacketType::GameStart, gameStart)) {
                         starts_.push_back(gameStart);
-                        snapshot_.clear(); events_.clear();
+                        snapshots_.clear(); events_.clear();
                         if (lobbyReceived_) state_ = ClientState::Playing;
                     }
                 } else if (header.type == PacketType::Snapshot) {
-                    snapshot_.assign(event.packet->data, event.packet->data + event.packet->dataLength);
+                    if (snapshots_.size() >= 32) snapshots_.pop_front();
+                    snapshots_.emplace_back(event.packet->data, event.packet->data + event.packet->dataLength);
                 } else if (header.type == PacketType::ArenaData) {
                     if (event.packet->dataLength > 1 && event.packet->dataLength < 65536) arenaData_.assign(event.packet->data + 1, event.packet->data + event.packet->dataLength);
                 } else if (header.type == PacketType::Events) {
@@ -328,8 +331,8 @@ bool NetClient::TakeGameStart(NetGameStart& start) {
     return true;
 }
 bool NetClient::TakeSnapshot(std::vector<uint8_t>& bytes) {
-    if (snapshot_.empty()) return false;
-    bytes.swap(snapshot_); snapshot_.clear();
+    if (snapshots_.empty()) return false;
+    bytes = std::move(snapshots_.front()); snapshots_.pop_front();
     return true;
 }
 bool NetClient::TakeArenaData(std::string& text) {

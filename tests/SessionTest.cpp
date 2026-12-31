@@ -5,6 +5,7 @@
 #include "royale/Session.h"
 #include "raymath.h"
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
@@ -109,17 +110,31 @@ void BadConnection(const std::vector<Arena>& arenas) {
     host.session.HostStart(config);
     Check(Run({&host, &guest}, &net, 5, 1, [&] { return guest.session.playing() && guest.session.snapshotsSeen > 2; }), "la partida empieza en las dos PCs");
     std::vector<float> gap, others; int resets = 0, falls = 0, creatures = 0; uint8_t epoch = host.session.match.fighters[1].epoch; const long upBefore = net.up, downBefore = net.down; const int seenBefore = guest.session.snapshotsSeen;
+    // How even the movement of the rivals looks: of the pictures where somebody
+    // near is running, how many show them stopped or jumping ahead.
+    std::array<int, 2> running{}, uneven{}; std::array<std::array<Vector2, kMaxFighters>, 2> was{}, pace{}; auto picture = Clock::now();
     const auto measure = Clock::now();
     Run({&host, &guest}, &net, 25, 1, {}, [&] {
         const Match &h = host.session.match, &g = guest.session.match;
+        if (Clock::now() >= picture) {
+            picture += std::chrono::microseconds(33333);
+            for (int side = 0; side < 2; ++side) for (int i = 2; i < kMaxFighters; ++i) {
+                const Fighter& f = (side ? g : h).fighters[i]; const float went = std::fabs(f.body.pos.x - was[side][i].x), due = std::fabs(f.body.vel.x) / 30;
+                                const float before = pace[side][i].x;
+                if (f.alive && due > 2.6f && before > 2.6f && went < 60 && Vector2Distance(f.body.pos, g.fighters[1].body.pos) < 220) { ++running[side]; uneven[side] += went < std::min(due, before) * .5f || went > std::max(due, before) * 1.7f; }
+                was[side][i] = f.body.pos; pace[side][i].x = due;
+            }
+        }
         if (h.fighters[1].epoch != epoch) { ++resets; epoch = h.fighters[1].epoch; }
         falls = std::max(falls, static_cast<int>(h.fighters[1].deaths));
         if (h.fighters[1].alive && g.fighters[1].alive) gap.push_back(Vector2Distance(h.fighters[1].body.pos, g.fighters[1].body.pos));
         creatures = std::max(creatures, static_cast<int>(std::count_if(g.fighters.begin() + kContestants, g.fighters.end(), [](const Fighter& f) { return f.active && f.kind && f.scale >= 1 && !f.name.empty(); })));
-        for (int i = 2; i < kMaxFighters; ++i) if (h.fighters[i].alive && g.fighters[i].alive) others.push_back(Vector2Distance(h.fighters[i].body.pos, g.fighters[i].body.pos));
+        for (int i = 2; i < kMaxFighters; ++i) if (h.fighters[i].alive && g.fighters[i].alive && Vector2Distance(h.fighters[i].body.pos, h.fighters[1].body.pos) < 300) others.push_back(Vector2Distance(h.fighters[i].body.pos, g.fighters[i].body.pos));
     });
     const float took = Seconds(Clock::now() - measure);
     auto at = [](std::vector<float>& v, float q) { if (v.empty()) return 9999.0f; std::sort(v.begin(), v.end()); return v[static_cast<size_t>((v.size() - 1) * q)]; };
+    const float choppy[2] = {100.0f * uneven[0] / std::max(1, running[0]), 100.0f * uneven[1] / std::max(1, running[1])};
+    std::cout << "  imagenes a saltos: anfitrion " << choppy[0] << "% de " << running[0] << ", invitada " << choppy[1] << "% de " << running[1] << "\n";
     std::cout << "  invitada: diferencia de posicion mediana " << at(gap, .5f) << " px, p95 " << at(gap, .95f) << "; rivales mediana " << at(others, .5f) << " px, p95 " << at(others, .95f)
               << "\n  estados recibidos " << (guest.session.snapshotsSeen - seenBefore) / took << "/s, disparos vistos " << guest.shots << " de " << host.shots << ", bajada " << (net.down - downBefore) / took / 1024 << " KB/s, subida " << (net.up - upBefore) / took / 1024
               << " KB/s, paquete mayor " << net.largest << " bytes, perdidos " << net.lost << ", ping " << guest.session.Ping() << " ms\n  reubicaciones " << resets << ", caidas " << falls << std::endl;
@@ -128,10 +143,13 @@ void BadConnection(const std::vector<Arena>& arenas) {
     Check(creatures >= 5, "la invitada ve jefes y guardias (" + std::to_string(creatures) + ")");
     Check(guest.session.snapshotsSeen - seenBefore > took * 20, "llegan suficientes estados");
     Check(guest.mine > 5, "la invitada dispara y lo ve (" + std::to_string(guest.mine) + ")");
-    Check(net.largest <= 1300, "los paquetes caben en una red normal");
+    Check(net.largest <= 1250, "los paquetes caben en una red normal");
     Check(resets <= falls + 1, "el anfitrion no corrige movimientos validos");
+    // An upgrade chosen this very moment is still on its way, so give it a little time.
+    const auto same = [&] { return host.session.match.fighters[1].perks == guest.session.match.fighters[1].perks; };
     Run({&host, &guest}, &net, 1, 1, {});
-    Check(host.session.match.fighters[1].perks == guest.session.match.fighters[1].perks || !host.session.match.fighters[1].offers.empty(), "mismas mejoras en las dos PCs");
+    for (int k = 0; k < 8 && !same(); ++k) Run({&host, &guest}, &net, 1, .25f, {});
+    Check(same(), "mismas mejoras en las dos PCs");
     host.session.match.StartHazard(HazardKind::Quake, .2f); host.session.match.Dig(Vector2Add(host.session.match.fighters[0].Center(), {0, 14}), 30);
     Run({&host, &guest}, &net, 4, 1, {});
     host.session.match.StartHazard(HazardKind::Lava, 5);

@@ -1,16 +1,57 @@
 #include "royale/Ui.h"
+#include "core/Keyboard.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 namespace ac::royale {
 namespace {
 float Spacing(int size) { return static_cast<float>(size / 10); }
-void Raw(const char* text, float x, float y, int size, Color c) { DrawTextEx(GetFontDefault(), text, {std::floor(x), std::floor(y)}, static_cast<float>(size), Spacing(size), c); }
+// The letters of raylib with the ones people confused drawn again: S against 5,
+// Z against 2, B against 8, O against 0, and I, l and 1.
+struct Glyph { int code; const char* rows; };
+constexpr Glyph kRedrawn[] = {
+    {'S', "......|.#####|#.....|#.....|.####.|.....#|.....#|#####.|......|......"},
+    {'5', ".....|#####|#....|####.|....#|....#|#...#|.###.|.....|....."},
+    {'2', ".....|.###.|#...#|....#|...#.|..#..|.#...|#####|.....|....."},
+    {'8', ".....|.###.|#...#|#...#|.###.|#...#|#...#|.###.|.....|....."},
+    {'O', "......|.####.|#....#|#....#|#....#|#....#|#....#|.####.|......|......"},
+    {'0', ".....|.###.|#...#|#..##|#.#.#|##..#|#...#|.###.|.....|....."},
+    {'6', ".....|..##.|.#...|#....|####.|#...#|#...#|.###.|.....|....."},
+    {'9', ".....|.###.|#...#|#...#|.####|....#|...#.|.##..|.....|....."},
+    {'3', ".....|####.|....#|....#|.###.|....#|....#|####.|.....|....."},
+};
+const Font& Letters() {
+    static Font font{};
+    if (font.texture.id && IsTextureValid(font.texture)) return font;
+    const Font base = GetFontDefault();
+    if (!base.glyphCount) return font = base;
+    font = base; font.recs = static_cast<Rectangle*>(MemAlloc(sizeof(Rectangle) * static_cast<unsigned>(base.glyphCount)));
+    Image sheet = GenImageColor(256, 256, BLANK); int x = 1, y = 1;
+    for (int i = 0; i < base.glyphCount; ++i) {
+        const char* rows = nullptr; for (const Glyph& g : kRedrawn) if (g.code == base.glyphs[i].value) rows = g.rows;
+        const int w = rows ? static_cast<int>(std::strchr(rows, '|') - rows) : static_cast<int>(base.recs[i].width), h = static_cast<int>(base.recs[i].height);
+        if (x + w + 1 >= 256) { x = 1; y += h + 2; }
+        for (int b = 0; b < h; ++b) for (int a = 0; a < w; ++a) if (rows ? rows[b * (w + 1) + a] == '#' : GetImageColor(base.glyphs[i].image, a, b).a > 100) ImageDrawPixel(&sheet, x + a, y + b, WHITE);
+        font.recs[i] = {static_cast<float>(x), static_cast<float>(y), static_cast<float>(w), static_cast<float>(h)}; x += w + 2;
+    }
+    font.texture = LoadTextureFromImage(sheet); UnloadImage(sheet); SetTextureFilter(font.texture, TEXTURE_FILTER_POINT);
+    return font;
+}
+void Raw(const char* text, float x, float y, int size, Color c) { DrawTextEx(Letters(), text, {std::floor(x), std::floor(y)}, static_cast<float>(size), Spacing(size), c); }
 Color Lighter(Color c, float t) { return {static_cast<unsigned char>(c.r + (255 - c.r) * t), static_cast<unsigned char>(c.g + (255 - c.g) * t), static_cast<unsigned char>(c.b + (255 - c.b) * t), c.a}; }
 float Aligned(const char* text, float x, int size, Align a) { return a == Align::Left ? x : x - TextWidth(text, size) * (a == Align::Center ? .5f : 1.0f); }
 size_t Utf8Pop(std::string& s) { size_t n = 0; while (!s.empty()) { const unsigned char c = static_cast<unsigned char>(s.back()); s.pop_back(); ++n; if ((c & 0xC0) != 0x80) break; } return n; }
 }
-float TextWidth(const char* text, int size) { return MeasureTextEx(GetFontDefault(), text, static_cast<float>(size), Spacing(size)).x; }
+std::string TidyCode(const std::string& text) {
+    std::string clean;
+    for (char c : text) {
+        if (c == '.' || c == ':') return text;
+        if (c != '-' && c != ' ') clean += c >= 'a' && c <= 'z' ? static_cast<char>(c - 32) : c;
+    }
+    if (clean.size() > 8) return text;
+    return clean.size() > 4 ? clean.substr(0, 4) + "-" + clean.substr(4) : clean;
+}
+float TextWidth(const char* text, int size) { return MeasureTextEx(Letters(), text, static_cast<float>(size), Spacing(size)).x; }
 void Text(const char* text, float x, float y, int size, Color color, Align align) {
     x = Aligned(text, x, size, align);
     Raw(text, x + size / 10, y + size / 10, size, ColorAlpha({10, 6, 22, 255}, .7f * color.a / 255.0f));
@@ -121,11 +162,20 @@ bool Ui::TextField(int id, Rectangle r, std::string& text, size_t max, const cha
             int n = 0; const char* utf = CodepointToUTF8(c, &n);
             if (text.size() + static_cast<size_t>(n) <= max) text.append(utf, static_cast<size_t>(n));
         };
+        if (kPhoneKeyboard && touch) {  // the text belongs to the keyboard while it is open
+            if (phone != id) { phone = id; OpenKeyboard(text, address, static_cast<int>(max), placeholder); }
+            std::string raw; const KeyboardState state = ReadKeyboard(raw);
+            text.clear(); for (int i = 0, size = 0; i < static_cast<int>(raw.size()); i += std::max(1, size)) accept(GetCodepointNext(raw.c_str() + i, &size));
+            if (address) text = TidyCode(text);
+            if (text != raw && state == KeyboardState::Open) SetKeyboardText(text);
+            if (state != KeyboardState::Open) { phone = -1; if (state == KeyboardState::Done) this->submit = true; else { focus = -1; cancelled = true; } }
+        }
         for (int c = GetCharPressed(); c > 0; c = GetCharPressed()) accept(c);
         if ((IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE))) Utf8Pop(text);
         if ((IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL)) && IsKeyPressed(KEY_V)) if (const char* clip = GetClipboardText()) for (int size = 0; *clip; clip += size) accept(GetCodepointNext(clip, &size));
         for (int c : typed) accept(c);
         if (erase) Utf8Pop(text);
+        if (address) text = TidyCode(text);
         if (IsKeyPressed(KEY_ENTER) || this->submit) { focus = -1; submit = true; }
         typed.clear(); erase = this->submit = false; live = 3; this->editing = text;
     }
@@ -157,7 +207,10 @@ int Upper(int c) { return c >= 'a' && c <= 'z' ? c - 32 : c == 0xF1 ? 0xD1 : c; 
 }  // namespace
 
 void Ui::Keys() {
+    cancelled = false;
+    if (phone >= 0 && focus != phone) { phone = -1; CloseKeyboard(); }
     if (live > 0) --live;
+    if (kPhoneKeyboard) return;
     if (!Typing()) { typed.clear(); erase = submit = false; keyDown = -1; return; }
     if (!down) keyDown = -1;
     if (down && mouse.y >= kKeysTop) {
@@ -173,7 +226,7 @@ void Ui::Keys() {
 }
 
 void Ui::DrawKeyboard() {
-    if (!Typing()) return;
+    if (!Typing() || kPhoneKeyboard) return;
     DrawRectangleRec({0, kKeysTop, kUiW, kUiH - kKeysTop}, {14, 11, 28, 250}); DrawRectangleRec({0, kKeysTop, kUiW, 1}, ink::Line);
     Text((editing + (std::fmod(time, 1.0f) < .5f ? "_" : "")).c_str(), kUiW * .5f, kKeysTop + 6, 10, ink::Gold, Align::Center);
     for (const Key& k : KeyList()) {

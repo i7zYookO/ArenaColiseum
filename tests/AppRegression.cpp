@@ -73,6 +73,7 @@ struct AppRegression {
             Save(all, name);
         };
 
+        for (const auto& [typed, shown] : {std::pair<const char*, const char*>{"k7qm3xta", "K7QM-3XTA"}, {"K7QM", "K7QM"}, {"k7qm3", "K7QM-3"}, {"K7QM-", "K7QM"}, {"100.64.0.1:7777", "100.64.0.1:7777"}, {"", ""}}) Require(royale::TidyCode(typed) == shown, std::string("guion automatico: ") + typed);
         std::string host; uint16_t port = 0;
         struct Case { const char* text; bool ok; const char* host; int port; };
         for (const Case& t : {Case{"192.168.1.25", true, "192.168.1.25", 7777}, Case{"100.101.102.103:7777", true, "100.101.102.103", 7777}, Case{"147.185.221.20:42001", true, "147.185.221.20", 42001}, Case{"sala.ejemplo-1.net:12345", true, "sala.ejemplo-1.net", 12345},
@@ -82,6 +83,11 @@ struct AppRegression {
             if (t.ok) Require(host == t.host && port == t.port, std::string("partes de la direccion: ") + t.text);
         }
 
+        // Every pose of a few characters, to look at how they move.
+        BeginTextureMode(all); ClearBackground({96, 92, 130, 255});
+        constexpr int cast[] = {0, 5, 8, 12, 13, royale::kBasePart};
+        for (int r = 0; r < 6; ++r) for (int f = 0; f < royale::PoseCount; ++f) c.art_.DrawCharacter(royale::Outfit::Set(cast[r]), r, f, {42 + f * 80.0f, 118 + r * 118.0f}, false, WHITE, 3.6f);
+        EndTextureMode(); Save(all, "personajes");
         shot("menu_inicio");
         app.updater_.state = UpdateService::State::Outdated; app.updater_.detail = "99.0.0"; frames(30); Require(c.updateT_ > 4, "la version nueva avisa sola"); shot("menu_version_nueva");
         click(398, 218); Require(c.updateT_ < 0 && c.page_ == Page::Home, "actualizar despues"); frames(30); Require(c.updateT_ < 0, "el aviso no insiste"); app.updater_.state = UpdateService::State::Current;
@@ -140,10 +146,21 @@ struct AppRegression {
         click(30, 211); Require(lab.fighters[0].weapons[0] == 40, "dar un arma"); click(300, 89); Require(lab.endlessAmmo, "balas sin gastar");
         click(120, 63); click(30, 134); click(30, 134); Require(lab.fighters[0].perks[0] >= 1, "dar un poder"); shot("prueba_poderes"); click(120, 89); click(30, 134); click(210, 89); Require(lab.fighters[0].perks == royale::PerkStacks{}, "quitar poderes");
         click(185, 110); shot("prueba_poderes_rareza"); Require(c.perkSort_ == royale::PerkSort::Rarity, "ordenar por rareza"); click(129, 110); shot("prueba_poderes_nombre"); click(49, 89); click(30, 134); Require(lab.fighters[0].perks[royale::PerkOrder(royale::PerkSort::Name)[0]] == 1, "poder en su lugar");
-        click(190, 63); click(90, 254); Require(lab.sleepers, "enemigos dormidos"); click(250, 254); Require(lab.god, "invencible");
-        click(238, 109); click(238, 136); click(238, 217); int living = 0; for (const auto& f : lab.fighters) living += f.active; Require(living == 4, "poner un rival, un guardia y un jefe"); frames(40); shot("prueba_enemigos");
-        click(295, 217); living = 0; for (const auto& f : lab.fighters) living += f.active; Require(living == 3, "quitar un jefe");
-        click(262, 63); shot("prueba_eventos"); click(92, 138); Require(lab.hazard.kind == royale::HazardKind::Tsunami, "empezar un evento"); c.panel_ = false; frames(60 * 6); shot("prueba_tsunami");
+        click(190, 63); click(90, 276); Require(lab.sleepers, "enemigos dormidos"); click(250, 276); Require(lab.god, "invencible");
+        click(238, 107); click(238, 134); click(238, 215); int living = 0; for (const auto& f : lab.fighters) living += f.active; Require(living == 4, "poner un rival, un guardia y un jefe"); frames(40); shot("prueba_enemigos");
+        click(295, 215); living = 0; for (const auto& f : lab.fighters) living += f.active; Require(living == 3, "quitar un jefe");
+        click(262, 63); shot("prueba_eventos"); click(280, 108); Require(lab.hazard.kind == royale::HazardKind::Tsunami, "empezar un evento"); c.panel_ = false; frames(60 * 6); shot("prueba_tsunami");
+        // Every event with rivals fighting, one picture each, and then the giant.
+        lab.sleepers = false; for (int i = 0; i < 7; ++i) lab.Spawn(royale::K_Contestant, {lab.fighters[0].Center().x + (i - 3) * 50.0f, lab.fighters[0].Center().y - 10});
+        for (int k = static_cast<int>(royale::HazardKind::Tornado); k < static_cast<int>(royale::HazardKind::Count); ++k) {
+            lab.StartHazard(static_cast<royale::HazardKind>(k), .1f);
+            if (k == static_cast<int>(royale::HazardKind::Tornado) || k == static_cast<int>(royale::HazardKind::BlackHole)) lab.hazard.at.x = lab.fighters[0].Center().x + (k == static_cast<int>(royale::HazardKind::Tornado) ? (lab.hazard.dir > 0 ? -430 : 430) : 120);
+            if (k == static_cast<int>(royale::HazardKind::BlackHole)) lab.hazard.at.y = lab.fighters[0].Center().y - 60;
+            frames(230); shot("evento_" + std::to_string(k)); lab.hazard = {};
+            Require(lab.fighters[0].alive, "sigo vivo en el evento " + std::to_string(k)); frames(60);
+        }
+        const int giant = lab.SummonColossus({lab.fighters[0].Center().x + 90, lab.fighters[0].Center().y - 30}); Require(giant >= royale::kContestants, "llega el jefe gigante"); frames(200); shot("gigante_1"); frames(75); shot("gigante_2"); frames(75); shot("gigante_3"); lab.Remove(giant);
+        c.panel_ = false;
         const int coins = c.profile_.coins; c.paused_ = true; click(320, 298); Require(c.page_ == Page::Home && c.profile_.coins == coins, "la prueba no da monedas"); c.admin_ = false; c.profile_.mode = 0;
 
         // No public services in this test: the room code has its own.
@@ -151,7 +168,7 @@ struct AppRegression {
         // Online: this app hosts and a second player joins over UDP.
         click(140, 197); Require(c.page_ == Page::Online, "en linea"); shot("menu_en_linea");
         c.address_ = "k7qm"; click(465, 188); Require(!c.session_.Online() && !c.notice_.empty(), "codigo incompleto explicado");
-        c.session_.services.mailbox = "http://127.0.0.1:9"; c.session_.services.stun.clear(); c.address_ = "k7qm 3xta"; click(465, 188); Require(c.session_.Connecting() && c.address_ == "K7QM-3XTA", "un codigo busca la sala"); click(50, 25); Require(!c.session_.Online(), "cancelar la busqueda");
+        c.session_.services.mailbox = "http://127.0.0.1:9"; c.session_.services.stun.clear(); c.address_ = "k7qm3xta"; click(465, 188); Require(c.session_.Connecting() && c.address_ == "K7QM-3XTA", "un codigo busca la sala"); click(50, 25); Require(!c.session_.Online(), "cancelar la busqueda");
         c.address_ = "192.168.1.25:0"; click(465, 188); Require(!c.session_.Online() && !c.notice_.empty(), "direccion mala explicada");
         Require(c.session_.Open(c.profile_.me, 0), "abrir sala: " + c.session_.error()); frames(5); Require(c.page_ == Page::Lobby, "la sala se abre");
         royale::Session guest(c.arenas_); guest.Join("127.0.0.1", c.session_.host()->GetPort(), {"Laptop", royale::Outfit::Set(4), 1});

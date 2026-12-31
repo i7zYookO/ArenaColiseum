@@ -192,6 +192,7 @@ bool NetHost::Start(uint16_t port) {
         return false;
     }
 
+    host_->mtu = MAX_DATAGRAM;
     port_ = host_->address.port;
     if (port_ == 0) port_ = port;
     localIP_ = FindBestLocalIPv4();
@@ -402,6 +403,11 @@ void NetHost::Flush() { if (host_) enet_host_flush(host_); }
 
 int NetHost::GetRtt(int slot) const {
     for (const auto& player : players_) if (player.slot == slot) return static_cast<int>(player.peer->roundTripTime);
+    return 0;
+}
+
+int NetHost::GetJitter(int slot) const {
+    for (const auto& player : players_) if (player.slot == slot) return static_cast<int>(player.peer->roundTripTimeVariance);
     return 0;
 }
 

@@ -24,7 +24,7 @@ set(ARENA_GAME_SOURCES
   src/royale/Art.cpp
   src/royale/Sfx.cpp
   src/royale/Ui.cpp
-  src/royale/View.cpp
+  src/royale/View.cpp src/royale/Weather.cpp
   src/net/NetRuntime.cpp
   src/net/NetHost.cpp
   src/net/NetClient.cpp src/net/Rendezvous.cpp

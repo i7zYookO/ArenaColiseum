@@ -15,7 +15,7 @@ namespace {
 constexpr float kStick = 44, kH = 360;
 struct Shape { const char *name, *key; float w, h; };  // round controls use w as the radius
 constexpr Shape kShapes[TouchPad::Count] = {
-    {"Caminar", "caminar", kStick, 0}, {"Apuntar y disparar", "apuntar", kStick, 0}, {"Escudo", "escudo", 78, 34}, {"Saltar (gatillo)", "gatillo", 78, 34},
+    {"Caminar", "caminar", kStick, 0}, {"Apuntar y disparar", "apuntar", kStick, 0}, {"Escudo", "escudo", 108, 50}, {"Saltar (gatillo)", "gatillo", 108, 50},
     {"Saltar", "saltar", 27, 0}, {"Dash", "dash", 21, 0}, {"Abrir o tomar", "usar", 20, 0}, {"Recargar", "recargar", 15, 0}, {"Pausa", "pausa", 13, 0},
     {"Tabla", "tabla", 13, 0}, {"Panel", "panel", 13, 0}, {"Chat", "chat", 13, 0}, {"Tu vida", "vida", 172, 40}, {"Tu arma", "arma", 172, 40}};
 Color Tint(Color c, float a) { c.a = static_cast<unsigned char>(c.a * std::clamp(a, 0.0f, 1.0f)); return c; }
@@ -36,7 +36,7 @@ const char* TouchPad::Name(int control) { return control >= 0 && control < Count
 
 void TouchPad::Reset() {
     using A = Anchor;
-    places = {{{A::Left, 80, 266, 1}, {A::Right, 80, 266, 1}, {A::Left, 45, 82, 1}, {A::Right, 45, 82, 1}, {A::Right, 66, 176, 1}, {A::Right, 126, 200, 1}, {A::Right, 152, 246, 1},
+    places = {{{A::Left, 80, 266, 1}, {A::Right, 80, 266, 1}, {A::Left, 62, 96, 1}, {A::Right, 62, 100, 1}, {A::Right, 66, 176, 1}, {A::Right, 126, 200, 1}, {A::Right, 152, 246, 1},
         {A::Right, 150, 288, 1}, {A::Center, -132, 18, 1}, {A::Center, 80, 18, 1}, {A::Center, -100, 18, 1}, {A::Center, 112, 18, 1}, {A::Center, -92, 334, 1}, {A::Center, 92, 334, 1}}};
     opacity = .6f; assist = true; lefty = stickJump = false; selected = -1;
 }

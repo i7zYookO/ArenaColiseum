@@ -14,9 +14,11 @@ net::NetOutfit ToWire(const Outfit& o);
 Outfit FromWire(const net::NetOutfit& o);
 
 // Compact, bounds-checked encoding shared by both ends.
+using Pings = std::array<int, net::MAX_PLAYERS>;  // milliseconds; the host has none
 std::vector<uint8_t> WriteSnapshot(const Match& m, int viewer, uint32_t tick);
-bool ReadSnapshot(Match& m, int me, const std::vector<uint8_t>& bytes, uint32_t& lastTick);
-std::vector<uint8_t> WriteEvents(const std::vector<Event>& events, int viewer);
+std::vector<uint8_t> WriteSnapshot(const Match& m, int viewer, uint32_t tick, Vector2 eye, const Pings& pings);
+bool ReadSnapshot(Match& m, int me, const std::vector<uint8_t>& bytes, uint32_t& lastTick, Pings* pings = nullptr);
+std::vector<uint8_t> WriteEvents(const std::vector<Event>& events, int viewer, Vector2 eye);
 bool ReadEvents(const std::vector<uint8_t>& bytes, std::vector<Event>& out);
 
 class Session {
@@ -49,6 +51,12 @@ public:
     int me() const { return me_; }
     net::NetLobbyUpdate Lobby() const;
     int Ping() const;
+    int PingOf(int slot) const;
+    int Quality(int slot) const;  // 0 = lost, 3 = good
+    // Around everything that draws or follows the match with the camera.
+    void BeginPicture();
+    void EndPicture();
+    int watch{-1};  // who an eliminated guest is looking at
     void Chat(const std::string& text);
     const std::string& error() const { return error_; }
     void ClearError() { error_.clear(); }
@@ -86,6 +94,13 @@ private:
     uint32_t tick_{0}, lastSnapshot_{0}, sequence_{0};
     std::array<uint8_t, 6> moves_{};
     uint8_t epoch_{0};
+    // Guests: this PC's clock, the host's clock being drawn, how far ahead the
+    // host is, and how irregularly its packets arrive.
+    double local_{0}, clock_{0}, ahead_{-1e9};
+    float late_{0}, sinceSnapshot_{0};
+    Pings pings_{};
+    std::array<Vector2, kMaxFighters> before_{}, real_{};
+    bool still_{true}, pictured_{false};
     std::string error_;
 };
 }  // namespace ac::royale

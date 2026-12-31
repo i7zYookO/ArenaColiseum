@@ -125,23 +125,44 @@ Color Key(char c, Color team) {
     }
 }
 
-struct Leg { int foot, lift; };  // foot offset from the hip and height above the floor
+struct Leg { float foot, lift; };  // foot offset from the hip and height above the floor
 struct FrameSpec { int bob, lean; Leg back, front; };
-const FrameSpec kFrames[PoseCount] = {
-    {0, 0, {-1, 0}, {1, 0}}, {1, 0, {-1, 0}, {1, 0}},
-    {0, 1, {-4, 1}, {4, 0}}, {1, 1, {-2, 2}, {2, 0}}, {0, 1, {1, 2}, {-1, 0}}, {0, 1, {4, 0}, {-4, 1}}, {1, 1, {2, 0}, {-2, 2}}, {0, 1, {-1, 0}, {1, 2}},
-    {-1, 0, {-2, 0}, {2, 2}}, {0, 0, {-3, 1}, {3, 1}}, {2, 2, {-5, 2}, {-2, 1}}, {1, -1, {-2, 0}, {3, 1}},
-    {0, 0, {-2, 0}, {2, 2}}, {0, 0, {-2, 2}, {2, 0}}};
-
-void DrawLeg(Image& img, int hipX, int hipY, int floorY, Leg leg, Color skin, Color boot) {
-    const int footY = floorY - leg.lift;
-    const int n = std::max(1, footY - hipY);
-    for (int i = 0; i <= n; ++i) {
-        const int x = hipX + static_cast<int>(std::lround(leg.foot * static_cast<float>(i) / n));
-        Box(img, x, hipY + i, 3, 1, i >= n - 2 ? boot : skin);
+// One stride: the foot lands ahead, the body passes over it, it pushes off
+// behind and comes back folded. Each leg does the same half a stride apart.
+constexpr Leg kStride[8] = {{5, 0}, {2.5f, 0}, {0, 0}, {-3, 0}, {-5, 1}, {-4, 3}, {0, 3}, {4, 2}};
+constexpr int kStrideBob[8] = {0, 1, 1, 0, 0, 1, 1, 0};
+FrameSpec FrameOf(int f) {
+    if (f >= PoseRun && f < PoseJump) { const int k = f - PoseRun; return {kStrideBob[k], 1, kStride[(k + 4) % 8], kStride[k]}; }
+    switch (f) {
+        case 1: return {1, 0, {-1, 0}, {1, 0}};
+        case PoseJump: return {-1, 0, {-3, 0}, {3, 3}};
+        case PoseFall: return {0, 0, {-3, 2}, {3, 1}};
+        case PoseDash: return {2, 2, {-6, 2}, {-3, 1}};
+        case PoseHurt: return {1, -1, {-2, 0}, {4, 1}};
+        case PoseClimb: return {0, 0, {-2, 0}, {2, 3}};
+        case PoseClimb + 1: return {0, 0, {-2, 3}, {2, 0}};
+        default: return {0, 0, {-1, 0}, {1, 0}};
     }
-    Box(img, hipX + leg.foot, footY, 4, 1, boot);
 }
+
+// Thigh and shin with a knee that bends forward.
+void DrawLeg(Image& img, int hipX, int hipY, int floorY, Leg leg, Color skin, Color boot) {
+    const float hx = static_cast<float>(hipX), hy = static_cast<float>(hipY), fx = hx + leg.foot, fy = floorY - leg.lift;
+    const float dx = fx - hx, dy = fy - hy, d = std::max(.5f, std::sqrt(dx * dx + dy * dy)), bone = std::max(leg.lift > 0 ? 3.4f : 2.7f, d * .5f + .01f);
+    const float out = std::sqrt(std::max(0.0f, bone * bone - d * d * .25f));
+    const float kx = (hx + fx) * .5f + dy / d * out, ky = (hy + fy) * .5f - dx / d * out;
+    auto limb = [&](float ax, float ay, float bx, float by, Color c) {
+        for (int i = 0; i <= 8; ++i) { const float t = i / 8.0f; Box(img, static_cast<int>(std::lround(ax + (bx - ax) * t)), static_cast<int>(std::lround(ay + (by - ay) * t)), 3, 1, c); }
+    };
+    limb(hx, hy, kx, ky, skin); limb(kx, ky, fx, fy, Shade(skin, -.1f));
+    limb((kx + fx) * .5f, (ky + fy) * .5f + .5f, fx, fy, boot);
+    const int footX = static_cast<int>(std::lround(fx)), footY = static_cast<int>(std::lround(fy));
+    Box(img, footX, footY - 1, 3, 1, Shade(boot, .12f)); Box(img, footX, footY, 4, 1, boot);
+}
+
+constexpr int kTorsoRows = 7, kTorsoW = 16;
+constexpr int kTorsoFrom[kTorsoRows] = {0, 0, 1, 1, 2, 2, 3};  // rows of the drawing, stretched
+int TopOf(int frame) { return kFrameSize - 23 + FrameOf(frame).bob; }
 
 Texture2D BuildCharacter(const Outfit& o, Color team, bool white) {
     Image img = GenImageColor(kFrameSize * PoseCount, kFrameSize, BLANK);
@@ -152,39 +173,113 @@ Texture2D BuildCharacter(const Outfit& o, Color team, bool white) {
     Color leg = legs.leg, boot = legs.boot;
     if (drawn && o.legs == kOwnPart) { const Color a = Key(o.sprite[kSpriteW * kSpriteH], team), b = Key(o.sprite[kSpriteW * kSpriteH + 1], team); if (a.a) leg = a; if (b.a) boot = b; }
     for (int f = 0; f < PoseCount; ++f) {
-        const FrameSpec& s = kFrames[f];
-        const int ox = f * kFrameSize, top = 7 + s.bob, floor = kFrameSize - 2;
-        const int hip = top + 13;
+        const FrameSpec s = FrameOf(f);
+        const int cell = f * kFrameSize, ox = cell + 2, top = TopOf(f), floor = kFrameSize - 2;
+        const int hip = top + kHeadRows + kTorsoRows, sway = f == 1 || (f >= PoseRun && f < PoseJump && f % 4 < 2) ? 1 : 0;
+        const bool flying = f >= PoseRun && f <= PoseDash;
         // Behind the body
         if (id == 7) {  // bushy tail
-            const int sway = f == 1 || f == 3 || f == 6 ? 1 : 0;
             for (int i = 0; i < 7; ++i) Box(img, ox + 5 - i + (i > 4 ? 1 : 0), hip - 1 - i / 2 - sway * (i > 3), 3, 4 - (i > 5), i > 4 ? Key('W', team) : Key('O', team));
         }
         if (id == 9 || id == 15) {  // long tail
             const Color tail = Key(id == 9 ? 'P' : 'R', team);
-            const int sway = f == 1 || f == 3 || f == 6 ? 1 : 0;
             for (int i = 0; i < 6; ++i) Box(img, ox + 7 - i, hip - 1 + (i < 4 ? i / 2 : 3 - i) - sway * (i > 2), 2, id == 9 ? 3 - i / 3 : 1 + (i == 5), tail);
         }
-        if (id == 8) for (int i = 0; i < 6; ++i) Box(img, ox + 7 - (f >= PoseRun && f <= PoseDash ? i / 2 : i / 6), hip - 3 + i, 4, 1, Shade(team, .1f - i * .07f));
-        if (id == 0 || id == 3 || id == 11) {  // cape
-            const bool flying = f >= PoseRun && f <= PoseDash;
-            for (int i = 0; i < 7; ++i) Box(img, ox + 7 - (flying ? i / 2 + (f % 2) : i / 5), hip - 3 + i - (flying ? i / 3 : 0), 5, 1, Shade(team, i % 3 == 2 ? -.45f : -.32f));
-        }
+        if (id == 8) for (int i = 0; i < 9; ++i) Box(img, ox + 6 - (flying ? i / 2 : i / 6), hip - 7 + i, 4, 1, Shade(team, .1f - i * .05f));
+        if (id == 0 || id == 3 || id == 11)  // cape
+            for (int i = 0; i < 11; ++i) Box(img, ox + 6 - (flying ? i / 2 + sway * (i > 5) : i / 5), hip - 7 + i - (flying ? i / 3 : 0), 5, 1, Shade(team, i % 3 == 2 ? -.45f : -.32f));
+        // The arm behind swings against its leg.
+        Color sleeve = BLANK, hand = BLANK;
+        auto pixel = [&](int x, int y) { const bool top9 = y < kHeadRows, own = drawn && (top9 ? o.head : o.chest) == kOwnPart; return Key(own ? o.sprite[y * kSpriteW + x] : (top9 ? head : chest).rows[y][x], team); };
+        for (int x = 1; x < 6 && !sleeve.a; ++x) sleeve = pixel(x, kHeadRows + 1);
+        hand = pixel(2, kHeadRows + 2); if (!hand.a) hand = sleeve;
+        const float swing = f >= PoseRun && f < PoseJump ? -s.back.foot * .9f : f == PoseJump ? 4 : f == PoseFall ? -4 : f == PoseDash ? -5 : -1;
+        if (sleeve.a) for (int i = 0; i < 6; ++i) Box(img, ox + 9 + static_cast<int>(std::lround(swing * i / 5.0f)), top + kHeadRows + 1 + i - (std::fabs(swing) > 3 && i > 3), 3, 1, Shade(i < 4 ? sleeve : hand, -.35f));
         DrawLeg(img, ox + 9, hip, floor, s.back, Shade(leg, -.3f), Shade(boot, -.3f));
         DrawLeg(img, ox + 14, hip, floor, s.front, leg, boot);
-        for (int y = 0; y < 13; ++y) for (int x = 0; x < 14; ++x) {
-            const bool top9 = y < kHeadRows, own = drawn && (top9 ? o.head : o.chest) == kOwnPart;
-            Color c = Key(own ? o.sprite[y * kSpriteW + x] : (top9 ? head : chest).rows[y][x], team);
-            if (!c.a) continue;
-            const int shift = y < 9 ? s.lean : 0;
-            Put(img, ox + 7 + x + shift, top + y, c);
+        for (int y = 0; y < kTorsoRows; ++y) for (int x = 0; x < kTorsoW; ++x) {
+            Color c = pixel((x * (kSpriteW - 1) + (kTorsoW - 1) / 2) / (kTorsoW - 1), kHeadRows + kTorsoFrom[y]);
+            if (!c.a || (y == 0 && (x < 2 || x > kTorsoW - 3) && !pixel(x < 2 ? 0 : kSpriteW - 1, kHeadRows).a)) continue;
+            // Shadow of the head, light on the chest and a darker back: volume.
+            const float light = (y == 0 ? -.2f : y == 1 || y == 2 ? .07f : y > 4 ? -.1f : 0) + (x < 5 ? -.14f : x > 9 && x < 13 ? .07f : 0);
+            Put(img, ox + 6 + x + (y < 3 && s.lean > 0 ? 1 : 0), top + kHeadRows + y, Shade(c, light));
+        }
+        for (int y = 0; y < kHeadRows; ++y) for (int x = 0; x < kSpriteW; ++x) {
+            const Color c = pixel(x, y);
+            if (c.a) Put(img, ox + 7 + x + s.lean, top + y, Shade(c, (y == 0 || !pixel(x, y - 1).a ? .12f : 0) + (x < 4 ? -.1f : 0) + (y == kHeadRows - 1 ? -.1f : 0)));
         }
         if (f == PoseHurt)  // closed eyes read as pain at this size
             for (int x = 10; x < 20; ++x) if (Get(img, ox + x, top + 6).r > 230 && Get(img, ox + x, top + 6).b > 230 && o.head != 5 && o.head != kOwnPart) Put(img, ox + x, top + 6, Key('K', team));
-        Outline(img, ox, 0, kFrameSize, kFrameSize);
+        Outline(img, cell, 0, kFrameSize, kFrameSize);
     }
     if (white) for (int i = 0; i < img.width * img.height; ++i) { Color& c = static_cast<Color*>(img.data)[i]; if (c.a) c = WHITE; }
     return Upload(img);
+}
+
+// Old stone: rounded blocks lit from above, moss, and cracks where the fire inside shows.
+float StoneNoise(int x, int y) { uint32_t h = static_cast<uint32_t>(x * 374761393 + y * 668265263); h = (h ^ (h >> 13)) * 1274126177u; return ((h ^ (h >> 16)) & 1023) / 1023.0f; }
+void Boulder(Image& img, float cx, float cy, float rx, float ry, float square, Color base, int seed) {
+    for (int y = static_cast<int>(cy - ry); y <= cy + ry; ++y) for (int x = static_cast<int>(cx - rx); x <= cx + rx; ++x) {
+        const float u = (x - cx) / rx, v = (y - cy) / ry, d = std::pow(std::fabs(u), square) + std::pow(std::fabs(v), square);
+        if (d > 1) continue;
+        // Cells of an irregular grid are the slabs; their borders are the joints.
+        float best = 1e9f, second = 1e9f; int slab = 0;
+        const int gx = x / 17, gy = y / 14;
+        for (int b = gy - 1; b <= gy + 1; ++b) for (int a = gx - 1; a <= gx + 1; ++a) {
+            const float px = (a + .2f + .6f * StoneNoise(a + seed, b)) * 17, py = (b + .2f + .6f * StoneNoise(a, b + seed)) * 14, e = (px - x) * (px - x) + (py - y) * (py - y);
+            if (e < best) { second = best; best = e; slab = a * 7 + b * 13; } else if (e < second) second = e;
+        }
+        const float joint = std::sqrt(second) - std::sqrt(best);
+        float light = -.28f * v - .16f * u - .3f * d * d * d + .1f * (StoneNoise(slab, seed) - .5f) + (StoneNoise(x / 2, y / 2) - .5f) * .09f;
+        light = std::floor(light * 9) / 9;  // few tones, like the rest of the art
+        Color c = Shade(base, std::clamp(light, -.75f, .5f));
+        if (joint < 1.3f) c = Shade(base, -.68f);
+        else if (joint < 2.4f && light > -.2f) c = Shade(c, .16f);
+        if (joint < 1.0f && StoneNoise(slab + 5, seed + 2) > .68f) c = {255, 122, 44, 255};
+        if (v < -.35f && joint > 1.2f && StoneNoise(x / 3, y / 2) > .5f + .5f * (v + 1)) c = Shade({86, 138, 74, 255}, light);
+        Put(img, x, y, c);
+    }
+}
+Image BuildGiant() {
+    Image img = GenImageColor(150, 240, BLANK);
+    const Color stone{122, 116, 142, 255}, dark{92, 86, 116, 255}, gold{236, 180, 74, 255}, fire{255, 122, 44, 255};
+    // Loose rocks that follow it instead of legs.
+    Boulder(img, 75, 188, 34, 15, 2.6f, dark, 3); Boulder(img, 60, 211, 16, 11, 2.4f, dark, 9); Boulder(img, 92, 210, 13, 9, 2.4f, dark, 4); Boulder(img, 76, 229, 9, 7, 2.2f, dark, 6);
+    Boulder(img, 75, 152, 44, 26, 3, dark, 2);                                                   // belly
+    Boulder(img, 75, 116, 60, 36, 3.2f, stone, 1);                                               // chest
+    Boulder(img, 22, 96, 21, 24, 2.6f, stone, 7); Boulder(img, 128, 96, 21, 24, 2.6f, stone, 8);  // shoulders
+    for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 3; ++k) for (int y = 0; y < 14 - k * 2; ++y) Box(img, 75 + s * (46 + k * 9) - (6 - y / 3) / 2, 74 + k * 4 - y + 2, std::max(1, 6 - y / 2), 1, y > 9 ? Shade(gold, .3f) : Shade(gold, -.1f * k));  // spikes
+    Boulder(img, 75, 52, 32, 33, 3.4f, stone, 5);                                                // head
+    for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 40; ++k) {                              // horns
+        const float t = k / 39.0f, x = 75 + s * (28 + 26 * std::sin(t * 1.9f)), y = 40 - 34 * t - 4 * std::sin(t * 3), r = 7.5f * (1 - t) + 1;
+        for (int b = static_cast<int>(-r); b <= r; ++b) for (int a = static_cast<int>(-r); a <= r; ++a) if (a * a + b * b <= r * r) Put(img, static_cast<int>(x) + a, static_cast<int>(y) + b, Shade({226, 214, 186, 255}, (k / 5 % 2 ? -.22f : 0) - b * .05f + t * .1f));
+    }
+    // Brow, burning eyes, nose and teeth.
+    for (int s = -1; s <= 1; s += 2) {
+        for (int k = 0; k < 22; ++k) Box(img, 75 + s * (5 + k) - (s < 0), 46 - k / 4, 1, 7, Shade(stone, k % 6 == 5 ? -.6f : -.42f));
+        for (int y = 0; y < 9; ++y) for (int x = 0; x < 16 - y; ++x) Put(img, 75 + s * (7 + x + y / 3) - (s < 0), 52 + y - x / 5, y == 0 ? Color{60, 24, 30, 255} : x > 4 && x < 10 && y > 2 && y < 6 ? Color{255, 250, 200, 255} : y < 7 ? Color{255, 196, 70, 255} : fire);
+    }
+    Box(img, 72, 54, 6, 11, Shade(stone, -.2f)); Box(img, 72, 54, 2, 11, Shade(stone, .15f)); Box(img, 71, 64, 8, 2, Shade(stone, -.6f));
+    Box(img, 54, 69, 42, 11, {44, 20, 30, 255}); Box(img, 56, 72, 38, 5, fire); Box(img, 58, 73, 34, 2, {255, 214, 100, 255});
+    for (int k = 0; k < 7; ++k) { Box(img, 55 + k * 6, 69, 4, k % 3 == 1 ? 6 : 4, {236, 226, 198, 255}); Box(img, 57 + k * 6, 76, 4, 4, {206, 192, 164, 255}); }
+    // Collar and the core it shoots from.
+    for (int k = -34; k <= 34; ++k) { const int y = 84 + static_cast<int>(8 * (1 - (k * k) / 1156.0f)); Box(img, 75 + k, y, 1, 6, k % 8 == 0 ? Shade(gold, -.45f) : gold); Put(img, 75 + k, y, Shade(gold, .4f)); Put(img, 75 + k, y + 5, Shade(gold, -.4f)); }
+    for (int y = -21; y <= 21; ++y) for (int x = -21; x <= 21; ++x) {
+        const float d = std::sqrt(static_cast<float>(x * x + y * y)); if (d > 21) continue;
+        const Color c = d > 18 ? Shade(gold, y < 0 ? .1f : -.35f) : d > 15.5f ? Color{48, 24, 34, 255} : Mix({255, 250, 210, 255}, {238, 82, 40, 255}, std::floor(d / 3) / 5);
+        Put(img, 75 + x, 120 + y, c);
+    }
+    Outline(img, 0, 0, 150, 240);
+    return img;
+}
+Image BuildFist() {
+    Image img = GenImageColor(64, 60, BLANK);
+    const Color stone{128, 122, 148, 255};
+    Boulder(img, 32, 30, 28, 23, 3.4f, stone, 11);
+    for (int k = 0; k < 4; ++k) Boulder(img, 12 + k * 13.5f, 43, 7.5f, 13, 2.8f, Shade(stone, .06f), 13 + k);
+    for (int x = 7; x < 58; ++x) { Box(img, x, 10, 1, 7, x % 9 == 0 ? Color{150, 104, 44, 255} : Color{236, 180, 74, 255}); Put(img, x, 10, {255, 226, 150, 255}); }
+    Outline(img, 0, 0, 64, 60);
+    return img;
 }
 
 // Weapon silhouettes, pointing right. M/m main, A/a accent, K dark, G grey, W shine, C glow.
@@ -621,6 +716,8 @@ void Art::Load() {
     for (int i = 0; i < kWeaponCount; ++i) weapons_[i] = BuildWeapon(Weapon(i));
     Image p = BuildPerkSheet(); perks_ = Upload(p);
     Image c = BuildChestSheet(); chests_ = Upload(c);
+    Image giant = BuildGiant(); giant_ = Upload(giant);
+    Image fist = BuildFist(); fist_ = Upload(fist);
     Image g = GenImageColor(64, 64, BLANK);
     for (int y = 0; y < 64; ++y) for (int x = 0; x < 64; ++x) {
         const float d = std::sqrt((x - 31.5f) * (x - 31.5f) + (y - 31.5f) * (y - 31.5f)) / 32;
@@ -638,7 +735,7 @@ void Art::Unload() {
     skins_.clear();
     for (auto& t : weapons_) { if (t.id) UnloadTexture(t); t = {}; }
     for (int i = 0; i < kThemeCount; ++i) if (themeReady_[i]) { UnloadTexture(themes_[i].tiles); for (auto& l : themes_[i].layers) UnloadTexture(l); themeReady_[i] = false; }
-    for (Texture2D* t : {&perks_, &chests_, &glow_}) { if (t->id) UnloadTexture(*t); *t = {}; }
+    for (Texture2D* t : {&perks_, &chests_, &glow_, &giant_, &fist_}) { if (t->id) UnloadTexture(*t); *t = {}; }
 }
 
 namespace {
@@ -681,6 +778,28 @@ void Art::DrawCharacter(const Outfit& outfit, int color, int frame, Vector2 feet
     } else t = Character(outfit, color);
     const float s = static_cast<float>(kFrameSize);
     DrawTexturePro(t, {frame * s, 0, left ? -s : s, s}, {feet.x - s * scale * .5f, feet.y - (s - 1) * scale, s * scale, s * scale}, {}, 0, tint);
+}
+
+int NeckRow(int frame) { return TopOf(std::clamp(frame, 0, PoseCount - 1)) + kHeadRows; }
+
+void Art::DrawArm(const Outfit& o, int color, Vector2 shoulder, Vector2 hand, float scale, Color tint) {
+    const bool own = o.chest == kOwnPart && o.sprite.size() == static_cast<size_t>(kSpriteLetters);
+    const Look& chest = kLooks[o.chest < static_cast<int>(std::size(kLooks)) ? o.chest : kBasePart];
+    const Color team = kTeamColors[std::clamp(color, 0, kColorCount - 1)];
+    auto pixel = [&](int x, int y) { return Key(own ? o.sprite[y * kSpriteW + x] : chest.rows[y][x], team); };
+    Color sleeve = BLANK; for (int x = 1; x < 6 && !sleeve.a; ++x) sleeve = pixel(x, kHeadRows + 1);
+    Color palm = pixel(2, kHeadRows + 2); if (!palm.a) palm = sleeve;
+    if (!sleeve.a) return;
+    sleeve = Shade(sleeve, .1f);
+    auto tinted = [&](Color c) { return ColorTint(c, tint); };
+    // The elbow hangs a little below the straight line.
+    const Vector2 elbow{(shoulder.x + hand.x) * .5f, (shoulder.y + hand.y) * .5f + 2 * scale};
+    const float w = 3 * scale;
+    for (int pass = 0; pass < 2; ++pass) {
+        const float t = pass ? w : w + 2; const Color a = pass ? sleeve : kOutline, b = pass ? Shade(sleeve, -.12f) : kOutline;
+        DrawLineEx(shoulder, elbow, t, tinted(a)); DrawLineEx(elbow, hand, t, tinted(b)); DrawRectangleRec({elbow.x - t * .5f, elbow.y - t * .5f, t, t}, tinted(b));
+        DrawRectangleRec({hand.x - t * .5f, hand.y - t * .5f, t, t}, tinted(pass ? palm : kOutline));
+    }
 }
 
 Texture2D Art::WeaponTexture(int weapon, int skin) {

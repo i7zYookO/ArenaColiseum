@@ -139,6 +139,8 @@ struct Stats {
     // World around the fighter, filled by the match while an event lasts.
     float gravity{1}, lavaY{1e9f}, waveX{0}, waveTop{1e9f};
     int waveDir{0};
+    Vector2 carry{};         // speed that wind and water force on the body
+    float carryRate{0};      // how strongly, 0 = nothing
     uint32_t combos{0};
     bool Has(Combo c) const { return (combos >> c) & 1u; }
 };

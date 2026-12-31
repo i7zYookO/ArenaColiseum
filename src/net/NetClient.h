@@ -45,13 +45,14 @@ public:
                state_ == ClientState::InLobby || state_ == ClientState::Playing;
     }
     const NetLobbyUpdate& GetLobbyInfo() const { return lobbyInfo_; }
-    // Each returns true once per message; snapshots keep only the newest.
+    // Each returns true once per message, in order.
     bool TakeGameStart(NetGameStart& start);
     bool TakeSnapshot(std::vector<uint8_t>& bytes);
     bool TakeEvents(std::vector<uint8_t>& bytes);
     bool TakeArenaData(std::string& text);
     std::string Route() const;  // address of the host as this PC reaches it
     int GetRtt() const { return server_ ? static_cast<int>(server_->roundTripTime) : 0; }
+    int GetJitter() const { return server_ ? static_cast<int>(server_->roundTripTimeVariance) : 0; }
     bool HasLobbyInfo() const { return lobbyReceived_; }
     uint8_t GetMySlot() const { return lobbyInfo_.yourSlot; }
     const std::string& GetLastError() const { return lastError_; }
@@ -70,7 +71,7 @@ private:
     ENetPeer* server_{nullptr};
     ClientState state_{ClientState::Disconnected};
     NetLobbyUpdate lobbyInfo_{};
-    std::vector<uint8_t> snapshot_;
+    std::deque<std::vector<uint8_t>> snapshots_;
     std::string arenaData_;
     std::deque<std::vector<uint8_t>> events_;
     std::deque<NetGameStart> starts_;

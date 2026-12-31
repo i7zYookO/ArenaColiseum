@@ -29,6 +29,9 @@ public:
     Vector2 healthAt{8, 314}, weaponAt{460, 314};  // corners of the two panels below, on the canvas
     float lean{0};     // moves the picture to the right when a panel covers the left
     int watching{-1};  // who the camera follows after being eliminated
+    // The corner that tells how good the connection is: one line per person.
+    struct Link { std::string name; int ping; int quality; };
+    std::vector<Link> links;
     float shakeAmount{1};
     void Say(const std::string& title, const std::string& detail, Color color, float seconds = 2.6f);
 private:
@@ -55,8 +58,19 @@ private:
     std::array<Anim, kMaxFighters> anim_{};
     size_t offersSeen_{0};
     struct Beam { Vector2 a, b; float width, life; Color color; };
-    struct Warning { int slot, kind; Vector2 aim; float time, max; };
-    struct Rock { Vector2 at; float time, max; };
+    struct Warning { int slot, kind; Vector2 aim; float time, max; bool giant; };
+    struct Rock { Vector2 at; float time, max; bool bolt; };
+    struct Strike { Vector2 at; float life; int seed; };
+    std::vector<Strike> strikes_;
+    Vector2 fists_[2]{}; float slam_{0};  // hands of the giant and how long the blow lasts
+    Texture2D veil_{};                    // darkness or fog, one pixel for each 4 of the picture
+    float sky_{0}, veilT_{0};             // flash of lightning; how thick the veil is
+    HazardKind veilKind_{HazardKind::None};
+    void DrawGiant(const Fighter& f);
+    void DrawWeather(const Match& m, Vector2 corner);  // inside the world
+    void DrawVeil(const Match& m, int me, Vector2 corner);
+    void DrawLinks();
+    float linksBottom_{78};
     std::vector<Beam> beams_; std::vector<Warning> warnings_; std::vector<Rock> rocks_;
     void DrawArenaEvent(const Match& m, int me, Vector2 corner);
     void Repaint(const Match& m, Vector2 at);

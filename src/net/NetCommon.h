@@ -6,15 +6,16 @@
 
 namespace ac::net {
 
-static constexpr uint32_t PROTOCOL_VERSION = 6;
+static constexpr uint32_t PROTOCOL_VERSION = 7;
 static constexpr int CUSTOM_ARENA = 255;
 static constexpr uint16_t DEFAULT_PORT = 7777;
-static constexpr int MAX_PLAYERS = 4;
+static constexpr int MAX_PLAYERS = 8;
 static constexpr uint8_t CHANNEL_RELIABLE = 0;
 static constexpr uint8_t CHANNEL_UNRELIABLE = 1;
 static constexpr int NUM_CHANNELS = 2;
 // Snapshots stay below one UDP datagram even inside a VPN tunnel.
-static constexpr size_t MAX_SNAPSHOT_BYTES = 1200;
+static constexpr size_t MAX_SNAPSHOT_BYTES = 1180;
+static constexpr uint32_t MAX_DATAGRAM = 1240;
 
 enum class PacketType : uint8_t {
     PlayerInput = 1,    // Client -> Host, unreliable

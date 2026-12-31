@@ -31,7 +31,9 @@ namespace ac::net {
 namespace {
 using namespace std::chrono_literals;
 constexpr char kAlphabet[] = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";  // no 0/O, 1/I/L
-constexpr size_t kLetters = sizeof(kAlphabet) - 1;
+// New codes also leave out the pairs that look alike: S and 5, Z and 2, B and 8, U and V.
+constexpr char kClear[] = "ACDEFGHJKMNPQRTVWXY34679";
+constexpr size_t kLetters = sizeof(kClear) - 1;
 constexpr uint8_t kPunch[4] = {0xAC, 'R', 'P', '1'};
 constexpr uint32_t kCookie = 0x2112A442;
 constexpr size_t kMaxTargets = 12;
@@ -226,7 +228,7 @@ std::string Rendezvous::NewCode() {
     while (code.size() < 9) {
         if (code.size() == 4) code += '-';
         uint8_t byte = 0; Random(&byte, 1);
-        if (byte < 256 / kLetters * kLetters) code += kAlphabet[byte % kLetters];
+        if (byte < 256 / kLetters * kLetters) code += kClear[byte % kLetters];
     }
     return code;
 }
