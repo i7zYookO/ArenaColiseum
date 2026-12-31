@@ -68,7 +68,7 @@ void Public(const std::vector<Arena>& arenas) {
     p[0].session.Chat("hola"); Check(Run(s, all, 3, [&] { return !p[1].session.chat.empty() && p[1].session.chat.back().text == "hola" && p[1].session.chat.back().sender == Name(0); }), "chat");
     // Somebody who says to be gone away is sent back.
     { Person& cheat = p[2]; cheat.corrected = 0; auto& f = cheat.session.match.fighters[static_cast<size_t>(cheat.session.me())];
-      Run(s, all, 6, [&] { if (f.alive) f.body.pos.x += f.body.pos.x > 1500 ? -90.0f : 90.0f; return cheat.corrected > 2; }); Check(cheat.corrected > 2, "volar por el mapa no funciona"); }
+      auto next = Clock::now(); Run(s, all, 12, [&] { if (f.alive && Clock::now() > next) { next = Clock::now() + std::chrono::milliseconds(700); f.body.pos.x += f.body.pos.x > 1500 ? -500.0f : 500.0f; } return cheat.corrected > 2; }); Check(cheat.corrected > 2, "volar por el mapa no funciona"); }
     p[3].session.Leave(); all.pop_back();
     Check(Run(s, all, 5, [&] { return s.Rooms() == 1; }), "la sala vacia se cierra");
     p[0].session.Leave(); all.erase(all.begin());

@@ -466,8 +466,8 @@ void Coliseum::LobbyPage() {
         const std::string code = lobby.code;
         Panel({22, 306, 397, 42}, Alpha(ink::Night, .9f), ink::Gold);
         Text("Código de la sala", 32, 312, 10, ink::Dim); Text(code.c_str(), 32, 324, 20, ink::Gold);
-        if (ui_.Button(58, {150, 316, 84, 22}, "Copiar", Look::Primary)) { SetClipboardText(code.c_str()); notice_ = "¡Copiado! Mándalo a tus amigos"; status_ = 2.5f; }
-        Text(status_ > 0 ? notice_.c_str() : "Sala en el servidor", 242, 313, 10, ink::Good); Text("Sigue abierta aunque alguien se vaya", 242, 329, 10, {112, 104, 150, 255});
+        if (ui_.Button(58, {176, 316, 76, 22}, "Copiar", Look::Primary)) { SetClipboardText(code.c_str()); notice_ = "¡Copiado! Mándalo a tus amigos"; status_ = 2.5f; }
+        Text(status_ > 0 ? "¡Copiado! Mándalo" : "Sala en el servidor", 262, 313, 10, ink::Good); Text("No depende de tu equipo", 262, 329, 10, {112, 104, 150, 255});
     }
     if (open) {
         const float wait = session_.Wait();

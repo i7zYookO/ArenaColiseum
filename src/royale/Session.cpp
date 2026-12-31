@@ -447,7 +447,7 @@ int Session::PingOf(int slot) const {
 int Session::Quality(int slot) const {
     const float rough = host_ ? static_cast<float>(host_->GetJitter(slot)) : slot == me_ ? std::max(client_ ? static_cast<float>(client_->GetJitter()) : 0.0f, late_ * 1000) : 0;
     const float bad = static_cast<float>(PingOf(slot)) + rough * 2;
-    return client_ && slot == me_ && sinceSnapshot_ > .6f ? 0 : bad < 90 ? 3 : bad < 190 ? 2 : 1;
+    return client_ && playing_ && slot == me_ && sinceSnapshot_ > .6f ? 0 : bad < 90 ? 3 : bad < 190 ? 2 : 1;
 }
 
 net::NetLobbyUpdate Session::Lobby() const {
@@ -489,6 +489,7 @@ void Session::Poll() {
     if (client_->GetState() == net::ClientState::AwaitingLobby && !joined_) { client_->SendJoinInfo(identity_.name, identity_.color, ToWire(identity_.outfit), want_, static_cast<uint8_t>(wantMode_), wantCode_); joined_ = true; }
     for (const auto& line : client_->GetPendingChats()) if (!muted.count(line.sender)) chat.push_back(line);
     client_->ClearPendingChats();
+    if (InLobby() && !playing_) me_ = client_->GetLobbyInfo().yourSlot;
     std::string text;
     if (client_->TakeArenaData(text) && DecodeArena(text, custom_)) { hasCustom_ = true; ++hostArenaVersion; }
     net::NetGameStart start;
@@ -571,7 +572,7 @@ void ReadInput(const net::NetPlayerInput& n, FighterInput& f) {
     f.move = n.move / 100.0f; f.jump = n.flags & net::IN_JUMP; f.down = (n.flags & net::IN_DOWN) != 0; f.dash = (n.flags & net::IN_DASH) != 0;
     f.fire = (n.flags & net::IN_FIRE) != 0; f.shield = (n.flags & net::IN_SHIELD) != 0; f.ground = (n.flags & net::IN_GROUND) != 0; f.dashing = (n.flags & net::IN_DASHING) != 0; f.climbing = (n.flags & net::IN_CLIMB) != 0;
     f.aim = {n.aimX, n.aimY}; f.interact = n.interact; f.swap = n.swap; f.reload = n.reload; f.choose = n.choose; f.choice = n.choice; f.use = n.use; f.pocket = n.extra & 3; f.choiceHand = n.extra >> 2 & 1;
-    f.epoch = n.epoch; f.pos = {n.posX, n.posY}; f.vel = {n.velX, n.velY};
+    f.sequence = n.sequence; f.epoch = n.epoch; f.pos = {n.posX, n.posY}; f.vel = {n.velX, n.velY};
     std::copy(std::begin(n.moves), std::end(n.moves), f.moves.begin());
 }
 

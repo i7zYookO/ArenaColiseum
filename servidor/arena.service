@@ -1,0 +1,22 @@
+[Unit]
+Description=Arena Coliseum, servidor publico
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/arena/ArenaServidor --puerto 7777 --personas 96 --salas 12
+Restart=always
+RestartSec=3
+# It has no reason to touch anything of the machine.
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=700M
+
+[Install]
+WantedBy=multi-user.target

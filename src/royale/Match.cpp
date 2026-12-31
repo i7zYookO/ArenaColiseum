@@ -1077,7 +1077,9 @@ void Match::EndReplicaShot(uint16_t id) {
 uint32_t Match::AcceptRemoteBody(Fighter& f, const FighterInput& in, float dt) {
     // Dash charges and jumps only matter to the HUD of that player; the host
     // checks that the reported path is possible and derives what happened.
-    f.leash = std::min(f.leash + 1000 * dt, kLeash);  // silence lets it grow, moving spends it
+    // Lost packets hide movement, so silence allows a longer jump; standing still does not.
+    f.leash = std::min(f.leash + 1000 * dt, kLeash + 1000 * std::min(f.silence, 1.0f));
+    if (in.sequence != f.heard) { f.heard = in.sequence; f.silence = 0; } else f.silence += dt;
     if (in.epoch != f.epoch) return 0;  // still describes the body before a respawn
     const float moved = Vector2Distance(in.pos, f.body.pos);
     const auto rock = [&](Vector2 p) { return TileUnder(map, {p.x + kBodySize.x * .5f, p.y + kBodySize.y * .5f}) == '#'; };

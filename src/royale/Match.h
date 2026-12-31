@@ -22,6 +22,7 @@ inline constexpr Vector2 kBodySize{10, 16};
 inline constexpr float kDashRefill = 6.0f;  // seconds per charge without any power
 
 struct FighterInput {
+    uint32_t sequence{0};  // of the packet this came in
     float move{0};
     bool jump{false}, down{false}, dash{false}, fire{false}, shield{false};
     Vector2 aim{};
@@ -99,7 +100,7 @@ struct CreatureDef {
 };
 const CreatureDef& Creature(int kind);
 
-constexpr float kLeash = 1040;  // pixels: what a second of bad connection may hide
+constexpr float kLeash = 200;  // pixels a person can move at once
 struct Fighter {
     bool active{false}, alive{false}, human{false};
     std::string name;
@@ -137,7 +138,8 @@ struct Fighter {
     int8_t burnOwner{-1}, poisonOwner{-1}, lastHitBy{-1};
     float burnPower{1}, poisonPower{1};
     uint8_t epoch{0};  // changes whenever the host moves the body by itself
-    float leash{kLeash};              // how far a person can still have moved: people move their own body
+    float leash{kLeash}, silence{0};  // how far a person can still have moved, and seconds without news of them
+    uint32_t heard{0};
     Vector2 net{};  // last position the host reported, on guests
     bool hidden{false};  // guests: too far away for the host to tell where exactly
     std::array<uint8_t, 6> moves{};
