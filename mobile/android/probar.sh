@@ -2,6 +2,7 @@
 # Opens the app in a virtual phone and plays with real touches: probar.sh APP.apk FOLDER
 set -uo pipefail
 APK=$1; OUT=$2; mkdir -p "$OUT"; SDK=$ANDROID_HOME; PATH=$PATH:$SDK/platform-tools:$SDK/emulator:$SDK/cmdline-tools/latest/bin
+export ANDROID_AVD_HOME=$HOME/avd; mkdir -p "$ANDROID_AVD_HOME"
 IMAGE="system-images;android-34;google_apis;x86_64"
 yes | sdkmanager --install "$IMAGE" emulator platform-tools >/dev/null 2>&1
 echo no | avdmanager create avd -n prueba -k "$IMAGE" -d pixel_6 --force >/dev/null
