@@ -10,7 +10,10 @@ emulator -list-avds; ls -l /dev/kvm; date; emulator -avd prueba -no-window -no-a
 timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { echo "no arranco"; tail "$OUT/emulador.txt"; exit 1; }
 adb install -r "$APK" || exit 1
 adb shell settings put secure immersive_mode_confirmations confirmed  # that notice of Android covers the game and eats the touches
-APP=com.yooko.arenacoliseum; adb logcat -c; adb shell am start -W -n $APP/.Juego; sleep 12
+APP=com.yooko.arenacoliseum; adb logcat -c
+# Whatever happens, the log stays.
+trap 'adb logcat -d | grep -iE "raylib|arenacoliseum|DEBUG  *:|AndroidRuntime|ANR in" | tail -400 > "$OUT/android-registro.txt"' EXIT
+adb shell am start -W -n $APP/.Juego; sleep 12
 foto() { adb exec-out screencap -p > "$OUT/android-$1.png"; }
 foto 1-inicio
 # Canvas of 640x360 centred on the landscape screen.
@@ -43,5 +46,4 @@ if [ -n "$SALA" ]; then
   adb shell input keyevent 66; sleep 2; foto 6-codigo; toca 465 188 12; foto 7-sala; sleep 14; foto 8-partida
   adb shell input swipe $((W / 2 - 320 * H / 360)) $((266 * H / 360)) $((W / 2 - 270 * H / 360)) $((266 * H / 360)) 4000; foto 9-partida
 fi
-adb logcat -d | grep -iE 'raylib|arenacoliseum|DEBUG  *:|AndroidRuntime' | tail -300 > "$OUT/android-registro.txt"
-adb shell pidof $APP || { echo "la app se cerro"; tail -60 "$OUT/android-registro.txt"; exit 1; }
+adb shell pidof $APP || { echo "la app se cerro"; exit 1; }

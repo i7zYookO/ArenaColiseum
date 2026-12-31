@@ -369,7 +369,7 @@ void View::Update(const Match& m, int me, Vector2 mouse, float dt) {
     if (star >= 0) focus = star;
     if (focus >= 0) {
         Vector2 want = m.fighters[focus].Center(); want.x -= lean;
-        if (star >= 0) want.y -= vh_ * .24f;  // the logo goes above
+        if (star >= 0) want.y -= vh_ * .31f;  // the logo goes above
         if (focus == me && star < 0 && m.fighters[me].alive) want = Vector2Add(want, {(mouse.x / kViewW - .5f) * vw_ * .24f, (mouse.y / kViewH - .5f) * vh_ * .24f});
         const Fighter& eyes = m.fighters[focus];
         // The picture opens a little when an event boss is close, so it fits.
