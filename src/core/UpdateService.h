@@ -15,13 +15,14 @@ private:
 #endif
 class UpdateService {
 public:
-    enum class State { Checking, Current, Outdated, Error, Ahead };
+    enum class State { Checking, Current, Outdated, Error, Ahead, Installing, Failed, Off };  // the last three: only phones
     ~UpdateService();
     void Check();
     void Poll(float dt);
     bool LaunchUpdater();
     State state{State::Error};
     std::string detail{"Sin comprobar"};
+    int progress{0};  // of the download, on a phone
 private:
     bool Start(bool check);
     void* process_{nullptr};

@@ -67,8 +67,8 @@ const char* HazardHint(HazardKind kind) { return Info(kind).hint; }
 const char* HazardGroupName(HazardGroup g) { constexpr const char* names[] = {"Clima", "Buenos", "Malos"}; return names[static_cast<int>(g)]; }
 
 const char* ModeName(GameMode mode) {
-    constexpr const char* names[] = {"Chaos", "Deathmatch", "Gun Game", "Modo de prueba"};
-    return names[std::clamp(static_cast<int>(mode), 0, 3)];
+    constexpr const char* names[] = {"Chaos", "Deathmatch", "Equipos", "Gun Game", "Modo de prueba"};
+    return names[std::clamp(static_cast<int>(mode), 0, 4)];
 }
 
 const char* HazardName(HazardKind kind) { return Info(kind).name; }
@@ -184,7 +184,7 @@ void Match::SetWeapon(int slot, int hand, int weapon) {
 }
 
 void Match::DropAmmo(Vector2 at) {
-    if (config.mode == GameMode::Deathmatch || config.mode == GameMode::GunGame) return;
+    if (Crossfire()) return;
     if (drops.size() < 120) drops.push_back({nextId_++, -2, 0, 0, at, {rng.Signed() * 70, -140}, 0});
 }
 
@@ -193,6 +193,8 @@ void Match::AddReserve(int slot, float mags) {
     for (int k = 0; k < 2; ++k) if (f.weapons[k] > 0) f.reserve[k] = static_cast<int16_t>(std::min(9999, f.reserve[k] + std::max(2, static_cast<int>(MagSize(f, f.weapons[k]) * mags))));
 }
 
+// Only the solid blocks break: platforms always hold, and what broke grows back,
+// so there is always somewhere to stand.
 int Match::Dig(Vector2 at, float radius) {
     const int w = world::MapWidth(map), h = world::MapHeight(map);
     const int cx = static_cast<int>(std::floor(at.x / kTile)), cy = static_cast<int>(std::floor(at.y / kTile));
@@ -201,9 +203,9 @@ int Match::Dig(Vector2 at, float radius) {
         const int x = cx + dx, y = cy + dy;
         if (x < 2 || y < 2 || x >= w - 2 || y >= h - 2) continue;  // the arena keeps its frame
         const char t = map.rows[y][x];
-        if (t != '#' && t != '=') continue;
+        if (t != '#') continue;
         const Vector2 near{std::clamp(at.x, x * kTile, x * kTile + kTile), std::clamp(at.y, y * kTile, y * kTile + kTile)};
-        if (Vector2Distance(near, at) > radius * .8f) continue;
+        if (Vector2Distance(near, at) > radius * .62f) continue;
         if (map.rows[y - 1][x] == 'J') continue;
         const bool chest = std::any_of(chests.begin(), chests.end(), [&](const Chest& c) { return !c.open && static_cast<int>(std::floor(c.pos.y / kTile)) + 1 == y && std::fabs(c.pos.x - (x * kTile + 8)) < 14; });
         if (chest) continue;
@@ -214,15 +216,36 @@ int Match::Dig(Vector2 at, float radius) {
     BreakTiles(middle, mask);
     Emit(EventType::Dig, 0, 0, middle, {}, static_cast<float>(count), 0, static_cast<uint16_t>(mask & 0xffff));
     events.back().extra = static_cast<uint16_t>(mask >> 16);
+    holes_.push_back({middle, mask, 9});
     return count;
 }
 
-void Match::BreakTiles(Vector2 at, uint32_t mask) {
+void Match::StepHoles(float dt) {
+    for (size_t i = 0; i < holes_.size();) {
+        Hole& hole = holes_[i];
+        if ((hole.left -= dt) > 0) { ++i; continue; }
+        // Never on top of somebody, nor of something on the ground.
+        uint32_t free = 0;
+        for (int k = 0; k < 25; ++k) if ((hole.mask >> k) & 1u) {
+            const Vector2 c{hole.at.x + (k % 5 - 2) * kTile, hole.at.y + (k / 5 - 2) * kTile};
+            const bool busy = std::any_of(fighters.begin(), fighters.end(), [&](const Fighter& f) { return f.active && f.alive && !IsGiant(f.kind) && std::fabs(f.Heart().x - c.x) < 22 + 6 * f.scale && std::fabs(f.Heart().y - c.y) < 26 + 10 * f.scale; })
+                || std::any_of(drops.begin(), drops.end(), [&](const Drop& d) { return Vector2Distance(d.pos, c) < 16; }) || std::any_of(chests.begin(), chests.end(), [&](const Chest& d) { return Vector2Distance(d.pos, c) < 18; });
+            if (!busy) free |= 1u << k;
+        }
+        if (free) {
+            BreakTiles(hole.at, free, true); hole.mask &= ~free;
+            Emit(EventType::Dig, 1, 0, hole.at, {}, 0, 0, static_cast<uint16_t>(free & 0xffff)); events.back().extra = static_cast<uint16_t>(free >> 16);
+        }
+        if (hole.mask) { hole.left = 1; ++i; } else { hole = holes_.back(); holes_.pop_back(); }
+    }
+}
+
+void Match::BreakTiles(Vector2 at, uint32_t mask, bool back) {
     const int w = world::MapWidth(map), h = world::MapHeight(map);
     const int cx = static_cast<int>(std::floor(at.x / kTile)), cy = static_cast<int>(std::floor(at.y / kTile));
     for (int k = 0; k < 25; ++k) {
         const int x = cx + k % 5 - 2, y = cy + k / 5 - 2;
-        if (((mask >> k) & 1u) && x > 0 && y > 0 && x < w - 1 && y < h - 1) map.rows[y][x] = '.';
+        if (((mask >> k) & 1u) && x > 0 && y > 0 && x < w - 1 && y < h - 1) map.rows[y][x] = back ? '#' : '.';
     }
     if (navOld_ <= 0) navOld_ = 1.2f;
 }
@@ -507,6 +530,7 @@ void Match::StepHazard(float dt) {
 void Match::StepRules(float dt) {
     const bool chaos = config.mode == GameMode::Chaos;
     if (TimeLimit() > 0 && time >= TimeLimit()) { Finish(Leader()); return; }
+    StepHoles(dt);
     if (navOld_ > 0 && (navOld_ -= dt) <= 0) { nav.Build(map); brain_->Replan(); }
     if (chaos) {
         const int before = zone.phase;

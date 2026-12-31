@@ -384,7 +384,7 @@ void Session::SetLobby(const MatchConfig& c) {
     lobby_ = c;
     if (!host_) return;
     SendArena();
-    host_->SetLobbyOptions(static_cast<uint8_t>(c.arena < kArenaCount ? c.arena : net::CUSTOM_ARENA), static_cast<uint8_t>(c.skill), static_cast<uint8_t>(c.totalFighters), static_cast<uint8_t>(c.mode), playing_);
+    host_->SetLobbyOptions(static_cast<uint8_t>(c.arena < kArenaCount ? c.arena : net::CUSTOM_ARENA), static_cast<uint8_t>(c.skill), static_cast<uint8_t>(c.totalFighters), ModeByte(c), playing_);
     host_->BroadcastLobbyUpdate();
 }
 
@@ -397,7 +397,7 @@ void Session::HostStart(const MatchConfig& config) {
     for (const auto& p : host_->GetPlayers()) { people[p.slot] = {p.name, FromWire(p.outfit), p.colorIdx, true}; inMatch_[p.slot] = true; }
     match.Start(arenas_[config.arena], config, people);
     net::NetGameStart start;
-    start.arena = static_cast<uint8_t>(config.arena < kArenaCount ? config.arena : net::CUSTOM_ARENA); start.skill = static_cast<uint8_t>(config.skill); start.fighters = static_cast<uint8_t>(config.totalFighters); start.mode = static_cast<uint8_t>(config.mode); start.seed = config.seed;
+    start.arena = static_cast<uint8_t>(config.arena < kArenaCount ? config.arena : net::CUSTOM_ARENA); start.skill = static_cast<uint8_t>(config.skill); start.fighters = static_cast<uint8_t>(config.totalFighters); start.mode = ModeByte(config); start.seed = config.seed;
     me_ = 0; playing_ = started = true; accumulator_ = 0; events.clear();
     SetLobby(config);  // names and slots arrive before the start
     host_->BroadcastGameStart(start);
@@ -428,7 +428,7 @@ net::NetLobbyUpdate Session::Lobby() const {
     if (!host_) return u;
     auto copy = [](char (&dest)[24], const std::string& s) { std::memset(dest, 0, sizeof(dest)); std::strncpy(dest, s.c_str(), sizeof(dest) - 1); };
     u.playerCount = static_cast<uint8_t>(host_->GetPlayerCount()); u.activePlayerMask = 1; u.inMatch = playing_;
-    u.arena = static_cast<uint8_t>(lobby_.arena); u.skill = static_cast<uint8_t>(lobby_.skill); u.fighters = static_cast<uint8_t>(lobby_.totalFighters); u.mode = static_cast<uint8_t>(lobby_.mode);
+    u.arena = static_cast<uint8_t>(lobby_.arena); u.skill = static_cast<uint8_t>(lobby_.skill); u.fighters = static_cast<uint8_t>(lobby_.totalFighters); u.mode = ModeByte(lobby_);
     copy(u.names[0], identity_.name); u.colors[0] = identity_.color; u.outfits[0] = ToWire(identity_.outfit);
     for (const auto& p : host_->GetPlayers()) { u.activePlayerMask |= static_cast<uint8_t>(1u << p.slot); copy(u.names[p.slot], p.name); u.colors[p.slot] = p.colorIdx; u.outfits[p.slot] = p.outfit; }
     return u;
@@ -468,7 +468,7 @@ void Session::Poll() {
         const bool own = start.arena == net::CUSTOM_ARENA;
         if (own ? !hasCustom_ : start.arena >= kArenaCount) { error_ = "No llegó el mapa del anfitrión. Vuelve a entrar"; Leave(); return; }
         const Arena& arena = own ? custom_ : arenas_[start.arena];
-        MatchConfig config; config.arena = start.arena; config.seed = start.seed; config.skill = static_cast<BotSkill>(std::min<int>(start.skill, 2)); config.totalFighters = start.fighters; config.mode = static_cast<GameMode>(std::min<int>(start.mode, kModeCount - 1));
+        MatchConfig config; config.arena = start.arena; config.seed = start.seed; config.skill = static_cast<BotSkill>(std::min<int>(start.skill, 2)); config.totalFighters = start.fighters; ReadMode(start.mode, config);
         std::vector<PlayerEntry> people(net::MAX_PLAYERS);
         for (int i = 0; i < net::MAX_PLAYERS; ++i) if ((lobby.activePlayerMask >> i) & 1) people[i] = {lobby.names[i], FromWire(lobby.outfits[i]), lobby.colors[i], true};
         match.Start(arena, config, people, true);
@@ -488,7 +488,7 @@ void Session::Poll() {
             const Event& e = events[i]; Body& mine = match.fighters[me_].body;
             if (e.type == EventType::ShotSpawn) { match.SpawnReplicaShot(e); match.fighters[e.a].muzzle = (e.c & 3) ? 0 : .06f; }
             else if (e.type == EventType::ShotEnd) match.EndReplicaShot(e.id);
-            else if (e.type == EventType::Dig) match.BreakTiles(e.pos, e.id | (static_cast<uint32_t>(e.extra) << 16));
+            else if (e.type == EventType::Dig) match.BreakTiles(e.pos, e.id | (static_cast<uint32_t>(e.extra) << 16), e.a != 0);
             else if (e.type == EventType::Hit) match.fighters[e.a].hurt = .16f;
             else if (e.type == EventType::Impulse) { if (e.b == 1) mine.vel.y = e.vel.y; else mine.vel = Vector2Add(mine.vel, e.vel); }
             else if (e.type == EventType::ChestOpen && e.b < match.chests.size()) match.chests[e.b].openTime = 0;

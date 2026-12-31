@@ -21,6 +21,17 @@ toca 140 155 2; foto 3-arenas; toca 520 312 4; foto 4-juego
 cmp -s "$OUT/android-1-inicio.png" "$OUT/android-4-juego.png" && { echo "los toques no llegan al juego"; exit 1; }
 # Both sticks: walk to the right, then aim up and shoot.
 adb shell input swipe $((W / 2 - 320 * H / 360)) $((266 * H / 360)) $((W / 2 - 270 * H / 360)) $((266 * H / 360)) 1500 & sleep 1; foto 5-caminar; wait $!
+# A newer version appears: the game has to download it and install it by itself.
+if [ -f "${3:-}" ]; then
+  WEB=$(mktemp -d); cp "$3" "$WEB/nueva.apk"; echo '{"tag_name":"v99.0.0","assets":[{"name":"nueva.apk","browser_download_url":"http://10.0.2.2:8123/nueva.apk"}]}' > "$WEB/ultima.json"
+  (cd "$WEB" && exec python3 -m http.server 8123 >/dev/null 2>&1) & SERVIDOR=$!
+  adb shell appops set $APP REQUEST_INSTALL_PACKAGES allow
+  adb shell am force-stop $APP; adb shell am start -W -n $APP/.Juego; sleep 7; foto 10-version-nueva; sleep 6; foto 11-bajando
+  for K in $(seq 20); do adb shell dumpsys package $APP | grep -q 'versionName=99.0.0' && break; sleep 3; done
+  foto 12-actualizada; adb shell dumpsys package $APP | grep -m1 versionName; kill $SERVIDOR
+  adb shell dumpsys package $APP | grep -q 'versionName=99.0.0' || { echo "no se actualizo sola"; adb logcat -d | grep -i arenacoliseum | tail -40; exit 1; }
+  adb shell am start -W -n $APP/.Juego; sleep 8; foto 13-abierta-otra-vez
+fi
 SALA=$(tr -d ' \r\n' < mobile/prueba/sala.txt 2>/dev/null)
 if [ -n "$SALA" ]; then
   # Join, with the keyboard of the phone, a room open on a real PC far from here.

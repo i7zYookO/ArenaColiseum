@@ -13,12 +13,16 @@ enum Slot { SlotHead, SlotChest, SlotLegs, SlotBack, SlotTrail, kSlotCount };
 constexpr bool IsGarment(int slot) { return slot <= SlotLegs; }
 struct Profile {
     royale::Identity me{};
-    int arena{0}, skill{1}, fighters{12}, crowd{kMobile ? 60 : 100}, shake{100}, mode{0};
+    int arena{0}, skill{1}, fighters{12}, crowd{royale::kCrowd}, shake{100}, mode{0};
     // Chaos is played by a crowd; the other modes keep their own number.
     static bool IsCrowd(int mode) { return mode == static_cast<int>(royale::GameMode::Chaos); }
     int& Fighters(int mode) { return IsCrowd(mode) ? crowd : fighters; }
-    static int Step(int mode) { return IsCrowd(mode) ? 10 : 1; }
-    static int Least(int mode) { return IsCrowd(mode) ? 10 : 2; }
+    static bool IsTeams(int mode) { return mode == static_cast<int>(royale::GameMode::Teams); }
+    static int Step(int mode) { return IsCrowd(mode) ? 5 : IsTeams(mode) ? 2 : 1; }
+    static int Least(int mode) { return IsCrowd(mode) ? 10 : IsTeams(mode) ? 4 : 2; }
+    // Both teams have the same size.
+    void Even(int mode) { if (IsTeams(mode)) fighters = std::clamp(fighters + fighters % 2, 4, royale::MostFighters(royale::GameMode::Teams)); }
+    bool together{true};                // friends on the same team
     int matches{0}, wins{0}, kills{0}, best{0}, bosses{0};
     int coins{250};                     // earned by playing; there is no other way to get them
     bool announcers{true};
@@ -67,7 +71,8 @@ struct Profile {
             else if (key == "arena") arena = within(0, 999);
             else if (key == "dificultad") skill = within(0, 2);
             else if (key == "luchadores") fighters = within(2, royale::MostFighters(royale::GameMode::Deathmatch));
-            else if (key == "multitud") crowd = within(10, royale::kContestants) / 10 * 10;
+            else if (key == "gentio") crowd = within(10, royale::kContestants) / 5 * 5;  // until 4.0 it was "multitud", with 100 for everybody
+            else if (key == "juntos") together = n != 0;
             else if (key == "sacudida") shake = within(0, 100);
             else if (key == "partidas") matches = within(0, 9999999);
             else if (key == "victorias") wins = within(0, 9999999);
@@ -91,7 +96,7 @@ struct Profile {
         {
             std::ofstream out(temp);
             out << "nombre " << me.name << "\nropa " << int(me.outfit.head) << ' ' << int(me.outfit.chest) << ' ' << int(me.outfit.legs) << " 0\nextras " << int(me.outfit.back) << ' ' << int(me.outfit.trail) << "\nlocutores " << announcers << "\nmonedas " << coins << "\njefes " << bosses << "\nmodo " << mode << "\narmas " << loadout[0] << ' ' << loadout[1] << "\ncolor " << int(me.color) << "\narena " << arena << "\ndificultad " << skill
-                << "\nluchadores " << fighters << "\nmultitud " << crowd << "\nsacudida " << shake << "\npartidas " << matches << "\nvictorias " << wins << "\nkills " << kills << "\nrecord " << best << '\n';
+                << "\nluchadores " << fighters << "\ngentio " << crowd << "\njuntos " << together << "\nsacudida " << shake << "\npartidas " << matches << "\nvictorias " << wins << "\nkills " << kills << "\nrecord " << best << '\n';
             for (int k = 0; k < kSlotCount; ++k) if (owned[k].any()) { out << "tengo " << k; for (int i = 0; i < Count(k); ++i) if (owned[k][static_cast<size_t>(i)]) out << ' ' << i; out << '\n'; }
             if (!drawing.empty()) out << "dibujo " << drawing << '\n';
             if (!address.empty()) out << "direccion " << address << '\n';

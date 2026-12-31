@@ -14,7 +14,8 @@ enum class Snd : uint8_t { Pistol, Smg, Rifle, Shotgun, Sniper, Heavy, Launcher,
     Chest, Pickup, Perk, Combo, Kill, Death, Heal, Reload, Zap, Zone, Click, Hover, Win,
     Step, StepSoft, Splash, Swap, Heart, Tick, Crit, Streak, Start, Cheer, Whoosh, Last,
     Laser, Roar, Alarm, Wave, Crumble, Ammo, Coin,
-    Laser2, Throw, Ice, Portal, Fanfare, Gong, Applause, Count };
+    Laser2, Throw, Ice, Portal, Fanfare, Gong, Applause,
+    Goal, Wow, Ooh, Chant, Count };  // the whole stadium: media/publico
 class Sfx {
 public:
     void Load();

@@ -28,7 +28,7 @@ constexpr Tone kTones[] = {
     {.7f, 262, 262, .04f, .6f, 1.1f, 4, 1.335f, .55f}, {1.5f, 900, 700, .96f, 0, .9f, 1, 1, .5f}, {.3f, 300, 1300, .85f, 0, 1.2f, 1, 1, .35f}, {1.0f, 220, 208, .04f, .8f, 1.0f, 4, 1.06f, .55f},
     {.55f, 1500, 90, .25f, .75f, 1.1f, 1, 1, .7f}, {.9f, 95, 46, .4f, .9f, 1.0f, 2, .82f, .85f}, {.9f, 520, 520, 0, .8f, .7f, 4, 1.12f, .5f}, {2.2f, 260, 120, .97f, 0, .6f, 1, 1, .75f},
     {.35f, 170, 60, .9f, .2f, 1.6f, 3, .85f, .6f}, {.18f, 300, 420, .35f, .7f, 1.6f, 3, 1.3f, .42f}, {.26f, 988, 988, 0, .4f, 1.5f, 2, 1.33f, .42f},
-    {}, {}, {}, {}, {}, {}, {}};  // the last ones are made apart
+    {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}};  // the last ones are made apart
 static_assert(sizeof(kTones) / sizeof(kTones[0]) == static_cast<size_t>(Snd::Count), "one tone per sound");
 Wave Build(const Tone& t, uint32_t seed) {
     const int n = static_cast<int>(t.seconds * kRate);
@@ -129,6 +129,12 @@ Wave BuildAmbient() {
     for (int pass = 0; pass < 2; ++pass) for (int i = 0; i < n; ++i) { const float t = static_cast<float>(i) / n * 2 * PI; a += (x[static_cast<size_t>(i)] - a) * (.1f + .03f * std::sin(t * 3)); b += (a - b) * .03f; v[static_cast<size_t>(i)] = (a - b) * (.75f + .25f * std::sin(t * 2 + 1)); }
     return Pack(std::move(v), .7f);
 }
+// Recorded by a crowd of AI voices (tools/voces_ia.py); without the file, a synthetic one.
+Wave FromStadium(const char* name, float seconds, int people, int pace) {
+    const std::string file = std::string("media/publico/") + name + ".ogg"; Wave w{};
+    w = LoadWave(file.c_str());
+    return w.frameCount ? w : BuildCrowd(seconds, people, pace, .1f, 700 + people);
+}
 Wave Make(Snd s) {
     const auto seed = static_cast<uint32_t>(s) + 5;
     switch (s) {
@@ -142,6 +148,10 @@ Wave Make(Snd s) {
         case Snd::Blast: return BuildGun({1.0f, .9f, 1.5f, 150, 30, 1.9f, .16f, 0}, seed);
         case Snd::Cheer: return BuildCrowd(2.0f, 60, 26, .12f, 515);
         case Snd::Applause: return BuildCrowd(2.6f, 420, 9, .1f, 919);
+        case Snd::Goal: return FromStadium("rugido", 4.5f, 260, 16);
+        case Snd::Wow: return FromStadium("guau", 2.4f, 160, 20);
+        case Snd::Ooh: return FromStadium("uuh", 2.0f, 120, 14);
+        case Snd::Chant: return FromStadium("campeon", 3.5f, 200, 18);
         case Snd::Fanfare: return BuildBrass({{0, 392, .13f}, {.14f, 392, .13f}, {.28f, 523, .16f}, {.45f, 659, .75f}, {.45f, 523, .75f}, {.45f, 392, .75f}}, 1.35f);
         case Snd::Win: return BuildBrass({{0, 392, .18f}, {.2f, 523, .18f}, {.4f, 659, .18f}, {.6f, 784, .4f}, {1.02f, 659, .16f}, {1.2f, 784, 1.3f}, {1.2f, 659, 1.3f}, {1.2f, 523, 1.3f}, {1.2f, 1046, 1.3f}}, 2.7f);
         case Snd::Combo: return BuildBrass({{0, 523, .1f}, {.1f, 659, .1f}, {.2f, 784, .1f}, {.3f, 1046, .6f}, {.3f, 784, .6f}}, 1.05f);
@@ -202,7 +212,7 @@ void Sfx::Music(int theme, float volume, float fight, float boss) {
         for (size_t s = 0; s < song.size(); ++s) { files_[s] = AsFile(song[s]); stems_[s] = LoadMusicStreamFromMemory(".wav", files_[s].data(), static_cast<int>(files_[s].size())); stems_[s].looping = true; level_[s] = s ? 0.0f : 1.0f; SetMusicVolume(stems_[s], 0); }
         SetAudioStreamBufferSizeDefault(0);
         for (::Music& m : stems_) PlayMusicStream(m);
-        if (!crowd_.frameCount) { Wave w = BuildAmbient(); crowd_ = LoadSoundFromWave(w); UnloadWave(w); }
+        if (!crowd_.frameCount) { Wave w = LoadWave("media/publico/ambiente.ogg"); if (!w.frameCount) w = BuildAmbient(); crowd_ = LoadSoundFromWave(w); UnloadWave(w); }
     }
     const float dt = std::min(.1f, GetFrameTime());
     duck_ += ((speaking_ ? .42f : 1.0f) - duck_) * std::min(1.0f, dt * 7);
@@ -234,7 +244,7 @@ void Sfx::Update() {
     if (speaking_) { SetSoundVolume(voice_, std::clamp(master * 1.25f, 0.0f, 1.0f)); return; }
     while (!queue_.empty() && GetTime() - queue_.front().when > 3 + 3 * queue_.front().weight) queue_.pop_front();
     if (queue_.empty()) return;
-    const std::string file = "media/voz/" + queue_.front().clip + ".qoa"; queue_.pop_front();
+    const std::string file = "media/voz/" + queue_.front().clip + ".ogg"; queue_.pop_front();
     Wave w = LoadWave(file.c_str()); if (!w.frameCount) return;
     voice_ = LoadSoundFromWave(w); UnloadWave(w); SetSoundVolume(voice_, std::clamp(master * 1.25f, 0.0f, 1.0f)); PlaySound(voice_); speaking_ = true;
 }

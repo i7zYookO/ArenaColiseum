@@ -64,5 +64,6 @@ Arena Finish(Builder& b, const char* name, const char* tagline, Theme theme, int
 Arena Grow(const Builder& core, int side, int up, int ground, Place place, uint32_t seed, const char* name, const char* tagline, Theme theme, int spawnX);
 void AddWorlds(std::vector<Arena>& arenas);
 void AddLedges(std::vector<Arena>& arenas);
+void AddRests(std::vector<Arena>& arenas);
 
 }  // namespace ac::royale

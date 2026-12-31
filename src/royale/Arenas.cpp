@@ -358,7 +358,7 @@ std::vector<Arena> BuildArenas() {
     arenas.push_back(CandyKingdom());
     arenas.push_back(Mothership());
     AddWorlds(arenas);
-    AddLedges(arenas);
+    AddLedges(arenas); AddRests(arenas);
     return arenas;
 }
 

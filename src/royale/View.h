@@ -35,6 +35,8 @@ public:
     static Rectangle OfferCard(int i) { return {99 + i * 150.0f, 242, 142, 66}; }
     bool touch{false};  // played with fingers: no keys on screen
     Vector2 healthAt{8, 314}, weaponAt{460, 314};  // corners of the two panels below, on the canvas
+    int star{-1};      // the winner, while the victory is shown: the camera goes there
+    float hurry{1};    // the camera does not slow down with the match
     float lean{0};     // moves the picture to the right when a panel covers the left
     int watching{-1};  // who the camera follows after being eliminated
     // The corner that tells how good the connection is: one line per person.
@@ -55,6 +57,7 @@ private:
     void DrawFighter(const Match& m, int i, int me);
     void DrawShot(const Match& m, const Shot& s);
     void DrawOffers(const Match& m, const Fighter& f);
+    bool DrawFound(const Match& m, int me);  // large card of what E would take
     void DrawStats(const Fighter& f, float x, float y);
     static void DrawShape(const Particle& p);
     void LeaveTrail(const Fighter& f, Anim& a, float dt);

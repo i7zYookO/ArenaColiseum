@@ -126,22 +126,35 @@ struct AppRegression {
         click(140, 155); c.profile_.mode = 0; click(520, 312); Require(c.page_ == Page::Playing && c.session_.playing(), "A pelear inicia la partida");
         mouse = {420, 170}; frames(60 * 6); shot("juego");
         c.paused_ = true; const float t = c.session_.match.time; shot("juego_pausa"); Require(c.session_.match.time == t, "la pausa detiene la partida"); click(320, 122); Require(!c.paused_, "seguir");
-        for (int i = 0; i < 60 * 260 && !c.session_.match.over; i += 60) frames(60);
-        Require(c.session_.match.over, "la partida termina"); frames(200); shot("juego_resultados");
-        Require(c.profile_.matches == 1 && c.coinsWon_ >= 20 && c.profile_.coins == 90 + c.coinsWon_, "la partida cuenta en el perfil y da monedas");
+        for (int i = 0; i < 60 * 720 && !c.session_.match.over; i += 60) frames(60);
+        Require(c.session_.match.over, "la partida termina"); for (int k = 0; k < 9; ++k) { frames(k ? 20 : 4); shot("victoria_" + std::to_string(k)); } frames(60); shot("juego_resultados");
+        Require(c.profile_.matches == 1 && c.coinsWon_ >= 40 && c.profile_.coins == 90 + c.coinsWon_, "la partida cuenta en el perfil y da monedas");
         click(300, 328); Require(c.page_ == Page::Playing && !c.session_.match.over && c.session_.match.time < 2, "otra partida"); frames(30);
         c.paused_ = true; click(320, 306); Require(c.page_ == Page::Home && !c.session_.playing(), "salir de la partida");
 
         // The quick modes, and the weapons of Deathmatch.
-        click(140, 155); click(160, 57); Require(c.profile_.mode == 1, "elegir Deathmatch"); click(520, 312); Require(c.session_.match.config.mode == royale::GameMode::Deathmatch, "Deathmatch inicia"); frames(60);
+        click(140, 155); click(130, 57); Require(c.profile_.mode == 1, "elegir Deathmatch"); click(520, 312); Require(c.session_.match.config.mode == royale::GameMode::Deathmatch, "Deathmatch inicia"); frames(60);
         Require(c.session_.match.fighters[0].weapons[0] == c.profile_.loadout[0] && c.session_.match.fighters[0].weapons[1] == c.profile_.loadout[1], "empiezas con tus armas");
         c.panel_ = true; const int gun = royale::WeaponOrder()[2]; shot("juego_elegir_arma"); click(344, 94); Require(c.profile_.loadout[0] == gun, "elegir arma"); frames(60); Require(c.session_.match.fighters[0].weapons[0] == gun || !c.session_.match.fighters[0].alive, "el arma elegida llega"); c.panel_ = false;
         frames(60 * 20); shot("juego_deathmatch"); c.paused_ = true; click(320, 306);
-        click(140, 155); click(254, 57); click(520, 312); Require(c.session_.match.config.mode == royale::GameMode::GunGame, "Gun Game inicia"); frames(60 * 20); shot("juego_gungame"); c.paused_ = true; click(320, 306);
+        click(140, 155); click(280, 57); click(520, 312); Require(c.session_.match.config.mode == royale::GameMode::GunGame, "Gun Game inicia"); frames(60 * 20); shot("juego_gungame"); c.paused_ = true; click(320, 306);
+
+        // Two teams: nobody hurts a friend, and the end shows who won.
+        click(140, 155); click(204, 57); Require(c.profile_.mode == static_cast<int>(royale::GameMode::Teams), "elegir equipos"); shot("menu_equipos"); click(520, 312); frames(60 * 8);
+        { royale::Match& m = c.session_.match; int red = 0, blue = 0; for (const auto& f : m.fighters) if (f.active) ++(f.team ? blue : red); Require(red == blue && red > 1, "equipos parejos"); shot("juego_equipos");
+          const int had = c.profile_.coins; for (int i = 0; i < royale::kContestants; ++i) if (m.fighters[i].active && m.fighters[i].team == m.fighters[0].team) { m.fighters[i].kills = 200; break; }
+          m.fighters[0].kills = 3; m.time = 9999; frames(100); shot("victoria_equipos"); frames(300); shot("resultados_equipos"); Require(c.profile_.coins > had, "ganar en equipo da monedas"); }
+        click(110, 330); Require(c.page_ == Page::Home, "salir de los resultados");
+        // The large card of what is about to be taken.
+        click(140, 155); c.profile_.mode = 0; click(520, 312); frames(200);
+        { royale::Match& m = c.session_.match; m.drops.clear(); const Vector2 at = m.fighters[0].Center(); int n = 0;
+          for (int what : {static_cast<int>(royale::P_COUNT), 40, -static_cast<int>(royale::I_Hook)}) { m.drops.clear(); m.chests[0].pos = {0, 0}; if (what == royale::P_COUNT) { m.chests[0] = {m.fighters[0].Center(), royale::Rarity::Epic, false, 0, false, 20}; }
+              else m.drops.push_back({static_cast<uint16_t>(9000 + n), what > 0 ? static_cast<int16_t>(what) : royale::Drop::OfItem(-what), 5, 5, {at.x + 12, at.y}, {}, 1}); m.fighters[0].hp = 100; frames(6); shot("recuadro_" + std::to_string(n++)); } }
+        c.paused_ = true; click(320, 306);
 
         // The admin edition: the test mode gives and removes anything.
         click(140, 329); Require(c.page_ == Page::Home, "el modo de prueba no existe en la version normal");
-        c.admin_ = true; frames(5); shot("admin_inicio"); click(140, 329); Require(c.page_ == Page::Setup && c.profile_.mode == 3, "modo de prueba"); shot("admin_preparar"); click(520, 312);
+        c.admin_ = true; frames(5); shot("admin_inicio"); click(140, 329); Require(c.page_ == Page::Setup && c.profile_.mode == royale::kModeCount, "modo de prueba"); shot("admin_preparar"); click(520, 312);
         royale::Match& lab = c.session_.match; Require(lab.config.mode == royale::GameMode::Test && c.panel_, "la prueba inicia con su panel"); frames(90); shot("prueba_armas");
         click(164, 111); Require(lab.fighters[0].weapons[0] == royale::WeaponOrder()[1], "dar un arma"); click(292, 86); Require(lab.endlessAmmo, "balas sin gastar");
         const int first = royale::PerkOrder(royale::PerkSort::Kind)[0];

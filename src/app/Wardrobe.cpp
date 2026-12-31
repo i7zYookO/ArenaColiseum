@@ -24,17 +24,34 @@ const char* PartName(int slot, int id) {
 }
 
 void Coliseum::Coins(float x, float y, Align align) {
-    const std::string text = profile_.all ? "Admin: todo desbloqueado" : TextFormat("%d monedas", profile_.coins);
+    const std::string text = TextFormat(profile_.all ? "%d monedas  (admin: todo es tuyo)" : "%d monedas", profile_.coins);
     const float w = TextWidth(text.c_str()) + 12, left = align == Align::Center ? x - w * .5f : align == Align::Right ? x - w : x;
     Coin(std::floor(left), y + 1); Text(text.c_str(), std::floor(left) + 12, y, 10, ink::Gold);
 }
 
-// After each match. Winning also unlocks one garment the player does not have.
-void Coliseum::EarnCoins(const royale::Match& m, int me) {
-    const Fighter& f = m.fighters[me];
-    coinsWon_ = 20 + f.kills * 10 + bossKills_ * 40 + (m.winner == me ? 120 : f.place && f.place <= 3 ? 40 : 0);
+// Paid once per match, as soon as it is over for the player: at the end, on being
+// eliminated for good, or on leaving (then only what was fought for). Winning
+// also unlocks one garment the player does not have.
+void Coliseum::Collect(const royale::Match& m, int me, bool played) {
+    if (recorded_) return;
+    recorded_ = true; coinLines_.clear();
+    if (testing_ || m.config.mode == GameMode::Test) return;
+    const Fighter& f = m.fighters[me]; const bool won = m.over && m.Won(me);
+    auto pay = [&](int n, const std::string& why) { if (n > 0) { coinLines_.push_back({why, n}); coinsWon_ += n; } };
+    coinsWon_ = 0;
+    if (played) pay(kPay.play, "Por jugar");
+    pay(f.kills * kPay.kill, TextFormat(f.kills == 1 ? "%d kill" : "%d kills", f.kills));
+    pay(bossKills_ * kPay.boss, TextFormat(bossKills_ == 1 ? "%d jefe" : "%d jefes", bossKills_));
+    if (won) pay(kPay.win, "¡Victoria!");
+    else if (played && f.place > 0) { if (f.place <= 3) pay(kPay.top3, "Entre los 3 primeros"); else if (f.place <= 10 && m.config.totalFighters > 20) pay(kPay.top10, "Entre los 10 primeros"); }
+    if (played || f.kills) ++profile_.matches;
+    profile_.kills += f.kills; profile_.wins += won; newRecord_ = f.kills > profile_.best && f.kills > 0; profile_.best = std::max(profile_.best, f.kills);
     profile_.coins = std::min(9999999, profile_.coins + coinsWon_); profile_.bosses += bossKills_;
-    if (m.winner != me) return;
+    if (won) Gift();
+    profile_.Save();
+}
+
+void Coliseum::Gift() {
     std::vector<std::pair<int, int>> missing;
     for (int s = 0; s < kSlotCount; ++s) for (int i = 0; i < Profile::Count(s); ++i) if (!profile_.Owns(s, i)) missing.push_back({s, i});
     if (missing.empty()) return;
@@ -68,7 +85,7 @@ void Coliseum::CharacterPage() {
     else {
         const int price = Profile::Price(slot_, worn); const bool enough = profile_.coins >= price;
         if (ui_.Button(73, {47, 274, 160, 26}, TextFormat("Comprar: %d monedas", price), Look::Primary, false, enough)) { if (profile_.Buy(slot_, worn)) { Wear(slot_, worn); sfx_.Play(Snd::Coin); profile_.Save(); } }
-        Text(enough ? "Te lo estás probando" : TextFormat("Te faltan %d. Gánalas jugando", price - profile_.coins), 127, 318, 10, enough ? ink::Dim : ink::Gold, Align::Center);
+        Text(enough ? "Te lo estás probando" : TextFormat("Te faltan %d. Se ganan jugando", price - profile_.coins), 127, 318, 10, enough ? ink::Dim : ink::Gold, Align::Center);
     }
 
     for (int i = 0; i < kSlotCount; ++i) if (ui_.Button(74 + i, {246 + i * 60.0f, 52, 57, 20}, kSlots[i], Look::Tab, slot_ == i)) { slot_ = i; wardrobePage_ = 0; trial_ = me.outfit; }
@@ -111,6 +128,7 @@ void Coliseum::CharacterPage() {
         if (ui_.Button(82, {510, 233, 26, 16}, ">", Look::Normal, false, wardrobePage_ + 1 < pages)) ++wardrobePage_;
     }
     Text("Color de tu nombre", 246, 256, 10, ink::Dim);
+    Coin(376, 257); Text(TextFormat("Jugar +%d, kill +%d, jefe +%d, ganar +%d", kPay.play, kPay.kill, kPay.boss, kPay.win), 387, 256, 10, ink::Gold);
     for (int i = 0; i < kColorCount; ++i) {
         const Rectangle r{246 + i * 46.0f, 270, 38, 14}; const bool sel = i == me.color;
         DrawRectangleRec({r.x - 2, r.y - 2, r.width + 4, r.height + 4}, sel ? WHITE : ui_.Hover(r) ? ink::Sky : Color{12, 9, 24, 255});

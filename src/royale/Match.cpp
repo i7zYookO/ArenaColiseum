@@ -28,7 +28,7 @@ char TileUnder(const world::Map& map, Vector2 p) {
 
 uint32_t MoveBody(const world::Map& map, Body& b, const FighterInput& in, const Stats& s, float slow, float dt) {
     // About 7 tiles up and 10 across without any upgrade.
-    constexpr float kSpeed = 130, kAir = 1.25f, kFall = 1.3f, kMaxFall = 470, kJump = 412;
+    constexpr float kSpeed = 140, kAir = 1.25f, kFall = 1.3f, kMaxFall = 470, kJump = 412;
     const float kGravity = 740 * s.gravity;
     uint32_t events = 0;
     const float wish = std::clamp(in.move, -1.0f, 1.0f);
@@ -191,7 +191,7 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
     rng = Rng(cfgIn.seed * 2654435761u + 77u);
     fighters = {}; shots.clear(); chests.clear(); drops.clear(); events.clear();
     time = 0; over = false; winner = -1; nextId_ = 1; zone = {}; hazard = {};
-    toldLeft_ = 1000; potato_ = 0; wake.clear();
+    toldLeft_ = 1000; potato_ = 0; wake.clear(); holes_.clear();
     meteors_.clear(); nextHazard_ = 34; hazardTick_ = navOld_ = 0; creatureT_ = 20; lastHazard_ = colossi_ = 0; pastHazards_.clear();
     tracks.assign(replica ? kMaxFighters : 0, Track{});
     god = endlessAmmo = sleepers = false; lag = {};
@@ -246,11 +246,20 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
         f.weapons = {0, -1};
         f.ammo[0] = static_cast<int16_t>(MagSize(f, 0));
         f.invulnerable = 2;
-        if (mode == GameMode::Deathmatch) {
+        if (PickWeapons()) {
             f.weapons = {static_cast<int16_t>(rng.Range(1, kWeaponCount - 1)), static_cast<int16_t>(rng.Range(1, kWeaponCount - 1))};
             for (int k = 0; k < 2; ++k) f.ammo[k] = static_cast<int16_t>(Weapon(f.weapons[k]).mag);
         }
         if (Crossfire()) { f.items[0] = I_Hook; f.itemCount[0] = 1; }  // always there, to move faster
+    }
+    if (mode == GameMode::Teams) {
+        // People first, all together or shared out; the bots complete both sides.
+        std::array<int, 2> size{}; int turn = 0;
+        for (bool people : {true, false}) for (int i = 0; i < kContestants; ++i) {
+            Fighter& f = fighters[i]; if (!f.active || f.human != people) continue;
+            f.team = static_cast<uint8_t>(!people ? size[1] < size[0] : config.together ? 0 : turn++ % 2);
+            ++size[f.team]; f.color = kTeamInk[f.team];
+        }
     }
     if (mode == GameMode::Chaos) {  // bosses first, the strongest at the centre
         // A different cast every time: the bigger the arena, the more of them.
@@ -268,7 +277,7 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
     }
     zone.center = zone.fromCenter = zone.nextCenter = {w * .5f, h * .5f};
     zone.radius = zone.fromRadius = zone.nextRadius = std::sqrt(w * w + h * h) * .5f;
-    zone.timer = zone.duration = 48;  // time to look for something better than a pistol
+    zone.timer = zone.duration = 60;  // time to look for something better than a pistol
     if (mode != GameMode::Chaos) { zone.radius = zone.fromRadius = zone.nextRadius = 9000; zone.timer = zone.duration = 1e6f; }
 }
 
@@ -476,10 +485,10 @@ void Match::Hurt(int victim, float amount, int attacker, Vector2 from, float kno
         const float crowd = std::clamp((InPlay() - 8) / 60.0f, 0.0f, 1.0f);
         if (!fighters[attacker].human && v.human) amount *= 1 - .4f * crowd;
         else if (!fighters[attacker].human) {  // the arena empties little by little, neither at once nor at the very end
-            constexpr float moment[] = {0, 45, 75, 105, 135, 165, 200, 240}, left[] = {1, .92f, .74f, .52f, .34f, .2f, .09f, .02f};
+            constexpr float moment[] = {0, 60, 130, 210, 290, 370, 440, 510}, left[] = {1, .93f, .76f, .56f, .38f, .22f, .1f, .02f};
             float share = left[7];
             for (int k = 0; k < 7; ++k) if (time < moment[k + 1]) { share = Lerp(left[k], left[k + 1], (time - moment[k]) / (moment[k + 1] - moment[k])); break; }
-            amount *= std::clamp(1 + (InPlay() - config.totalFighters * share) / 14.0f, .22f, 2.6f);
+            amount *= std::clamp(1 + (InPlay() - config.totalFighters * share) / 12.0f, .08f, 2.6f);
         }
     }
     if (v.stats.sevenLives && v.sevenT <= 0 && v.hp - amount <= 0) {  // not today
@@ -565,6 +574,7 @@ void Match::Die(int slot, int killer, int weapon) {
             Emit(EventType::Step, killer, ladder[k.kills], k.Center(), {}, 0, k.kills);
         }
         if (config.mode == GameMode::Deathmatch && k.kills >= kDeathmatchKills) { Finish(killer); return; }
+        if (config.mode == GameMode::Teams && !k.kind && TeamScore(k.team) >= TeamGoal()) { Finish(Leader()); return; }
         if (k.alive && !k.kind) {
             ++k.streakKills;
             if (k.kills == 1 && chaos && std::none_of(fighters.begin(), fighters.begin() + kContestants, [&](const Fighter& o) { return &o != &k && o.kills > 0; })) Tell(News::FirstBlood, killer);
@@ -609,15 +619,28 @@ void Match::Finish(int winnerSlot) {
     if (config.mode != GameMode::Chaos) {  // places by kills
         std::vector<int> order;
         for (int i = 0; i < kContestants; ++i) if (fighters[i].active) order.push_back(i);
-        std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return a == winner || (b != winner && fighters[a].kills > fighters[b].kills); });
+        std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
+            if (Won(a) != Won(b)) return Won(a);
+            return a == winner || (b != winner && fighters[a].kills > fighters[b].kills);
+        });
         for (size_t k = 0; k < order.size(); ++k) fighters[order[k]].place = static_cast<int>(k) + 1;
     }
     if (winner >= 0) { fighters[winner].place = 1; Tell(News::Champion, winner); }
 }
 
+int Match::TeamScore(int team) const {
+    int n = 0;
+    for (int i = 0; i < kContestants; ++i) if (fighters[i].active && fighters[i].team == team) n += fighters[i].kills;
+    return n;
+}
+
 int Match::Leader() const {
-    int best = -1;
-    for (int i = 0; i < kContestants; ++i) if (fighters[i].active && (best < 0 || fighters[i].kills > fighters[best].kills || (fighters[i].kills == fighters[best].kills && fighters[i].damageDone > fighters[best].damageDone))) best = i;
+    int best = -1, side = -1;
+    if (config.mode == GameMode::Teams) {  // the best one of the side that goes ahead
+        std::array<float, 2> damage{}; for (int i = 0; i < kContestants; ++i) if (fighters[i].active) damage[fighters[i].team] += fighters[i].damageDone;
+        const int a = TeamScore(0), b = TeamScore(1); side = a != b ? b > a : damage[1] > damage[0];
+    }
+    for (int i = 0; i < kContestants; ++i) if (fighters[i].active && (side < 0 || fighters[i].team == side) && (best < 0 || fighters[i].kills > fighters[best].kills || (fighters[i].kills == fighters[best].kills && fighters[i].damageDone > fighters[best].damageDone))) best = i;
     return best;
 }
 
@@ -702,7 +725,7 @@ void Match::Shoot(int slot) {
     f.muzzle = .06f;
     if (w.flags & WF_Kick) Push(slot, Vector2Scale(dir, -std::min(230.0f, w.damage * w.pellets * 2.1f) * (w.cooldown < .1f ? .25f : 1.0f)));
     if (f.stats.beam && ++f.beamCount >= f.stats.beam) { f.beamCount = 0; Beam(slot, dir, 520, 42 * f.stats.damage * scale, 7 * f.stats.size); }
-    if (config.mode != GameMode::Deathmatch && !(endlessAmmo && slot == 0) && !During(HazardKind::EndlessAmmo) && !(f.stats.Has(C_LeadStorm) && rng.Chance(.3f)) && !(f.stats.freeShot > 0 && rng.Chance(f.stats.freeShot))) --f.ammo[f.hand];
+    if (!PickWeapons() && !(endlessAmmo && slot == 0) && !During(HazardKind::EndlessAmmo) && !(f.stats.Has(C_LeadStorm) && rng.Chance(.3f)) && !(f.stats.freeShot > 0 && rng.Chance(f.stats.freeShot))) --f.ammo[f.hand];
 }
 
 void Match::ApplyElement(int victim, Element element, int owner, float damage) {
@@ -1152,8 +1175,8 @@ void Match::StepFighter(int slot, const FighterInput& in, float dt) {
 
     // Actions
     if (in.choose != f.last.choose) {
-        // Deathmatch: the same button picks any weapon, with the hand in the top bit.
-        if (config.mode == GameMode::Deathmatch) { if (in.choice < kWeaponCount) SetWeapon(slot, in.choiceHand & 1, in.choice); }
+        // Deathmatch, alone or in teams: the same button picks any weapon, with the hand in the top bit.
+        if (PickWeapons()) { if (in.choice < kWeaponCount) SetWeapon(slot, in.choiceHand & 1, in.choice); }
         else Choose(slot, in.choice);
     }
     if (in.swap != f.last.swap && f.weapons[1 - f.hand] >= 0) {
@@ -1251,7 +1274,8 @@ void Match::StepZone(float dt) {
         zone.center = Vector2Lerp(zone.fromCenter, zone.nextCenter, t);
         if (zone.timer > 0) return;
         zone.shrinking = false; ++zone.phase;
-        zone.timer = zone.duration = zone.phase >= 6 ? 1e6f : zone.phase < 3 ? 24.0f : 16.0f;
+        zone.timer = zone.duration = zone.phase >= 6 ? 1e6f : 60.0f;  // a minute of calm between circles
+        if (zone.phase < 6) Emit(EventType::ZonePhase, zone.phase, 1, zone.center, {}, zone.radius);
         return;
     }
     if (zone.timer > 0 || zone.phase >= 6) return;

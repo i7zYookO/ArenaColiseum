@@ -38,7 +38,7 @@ FighterInput BotBrain::Think(Match& m, int slot, float dt) {
     s.replan -= dt; s.wobbleT -= dt; s.jumpRelease -= dt; s.strafeT -= dt; s.linkTime += dt; s.shieldT -= dt; s.roamT -= dt; s.itemT -= dt;
 
     // Perks: prefer whatever completes or feeds a combo.
-    if (!f.offers.empty() && in.choose == f.last.choose && m.config.mode != GameMode::Deathmatch) {
+    if (!f.offers.empty() && in.choose == f.last.choose && !m.PickWeapons()) {
         int best = 0; float bestScore = -1;
         for (int i = 0; i < 3; ++i) {
             const int p = f.offers.front().perks[i];

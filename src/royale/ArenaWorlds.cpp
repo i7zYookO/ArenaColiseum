@@ -524,6 +524,15 @@ void AddLedges(std::vector<Arena>& arenas) {
     }
 }
 
+// Solid blocks in the middle of the big falls, found by "ArenaRoyaleTest apoyos".
+void AddRests(std::vector<Arena>& arenas) {
+    struct Rest { uint8_t arena, len; int16_t x, y; };
+    static constexpr Rest rests[] = {
+#include "royale/ArenaRests.inc"
+        {255, 0, 0, 0}};
+    for (const Rest& r : rests) if (r.arena < arenas.size()) for (int x = r.x; x < r.x + r.len; ++x) arenas[r.arena].map.rows[r.y][x] = '#';
+}
+
 void AddWorlds(std::vector<Arena>& arenas) {
     arenas.push_back(Make({"Puerto Pirata", "Muelles, grúas y un galeón gigante", Theme::Harbor, Place::Harbor, 392, 128, 0, 5011}, HarborHeart));
     arenas.push_back(Make({"Torre del Reloj", "Engranes que nunca se detienen", Theme::Clock, Place::Clock, 368, 140, 0, 5023}, ClockHeart));

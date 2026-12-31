@@ -52,7 +52,18 @@ private:
     void DrawPage();
     void Coins(float x, float y, royale::Align align = royale::Align::Left);
     void Wear(int slot, int id);
-    void EarnCoins(const royale::Match& m, int me);
+    // What a match pays.
+    struct Pay { int play, kill, boss, win, top3, top10; };
+    static constexpr Pay kPay{40, 15, 60, 200, 100, 50};
+    void Collect(const royale::Match& m, int me, bool played);
+    void Gift();
+    std::vector<std::pair<std::string, int>> coinLines_;
+    // The end: slow motion, the logo, a curtain and then the table.
+    static constexpr float kResultsAt = 4.8f, kCurtain = .45f;
+    bool Finished() const { return session_.match.over && overTime_ > kResultsAt; }
+    void Victory();
+    void Curtain();
+    int victoryStep_{0};
     std::string GiftText() const;
     // TestPanel.cpp: the panel of the test mode and the weapons of Deathmatch.
     void TestPanel();

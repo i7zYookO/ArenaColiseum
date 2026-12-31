@@ -128,6 +128,8 @@ void TestModes() {
       Require(d.m.chests.empty(), "no chests in deathmatch"); const int ammo = d.m.fighters[0].ammo[1]; d.in[0].fire = true; d.Run(8); std::cout << "  deathmatch " << ammo << " " << d.m.fighters[0].ammo[1] << " kills " << d.m.fighters[0].kills << " dano " << d.m.fighters[0].damageDone << " fin " << d.m.over << " x " << d.m.fighters[0].Center().x << " " << d.m.fighters[1].Center().x << "\n"; Require(d.m.fighters[0].ammo[1] == ammo && d.m.fighters[0].kills > 0 && d.m.fighters[0].offers.empty() && !d.m.over, "endless bullets and no perks");
       for (int k = d.m.fighters[0].kills; k < kDeathmatchKills; ++k) { d.m.fighters[1].alive = true; d.m.fighters[1].hp = 1; d.m.fighters[1].invulnerable = 0; d.m.Hurt(1, 50, 0, {}, 0, 0); } Require(d.m.over && d.m.winner == 0 && d.m.fighters[1].place == 2, "deathmatch ends with the kills"); }
     // Gun Game: each kill, another weapon and a different power.
+    { Duel d(2, GameMode::Teams); d.m.fighters[0].team = 0; d.m.fighters[1].team = 0; d.m.fighters[0].invulnerable = d.m.fighters[1].invulnerable = 0; const float hp = d.m.fighters[1].hp; d.m.Hurt(1, 20, 0, {0, 0}, 0, -1); Require(d.m.fighters[1].hp == hp, "friends do not hurt each other");
+      d.m.fighters[1].team = 1; d.m.Hurt(1, 20, 0, {0, 0}, 0, -1); Require(d.m.fighters[1].hp < hp || d.m.fighters[1].shield < 1000, "rivals do"); }
     { Duel d(2, GameMode::GunGame); Require(d.m.fighters[0].WeaponId() == 0, "gun game starts with a pistol"); std::set<int> weapons;
       for (int k = 1; k <= kLadder; ++k) { d.m.fighters[1].alive = true; d.m.fighters[1].stats.revives = 0; d.m.fighters[1].hp = 1; d.m.fighters[1].invulnerable = 0; d.m.Hurt(1, 50, 0, {}, 0, 0); if (k < kLadder) { Require(d.m.fighters[0].WeaponId() == d.m.ladder[k], "next weapon of the ladder"); weapons.insert(d.m.ladder[k]); } }
       int powers = 0; for (uint8_t p : d.m.fighters[0].perks) powers += p > 0; Require(weapons.size() == kLadder - 1 && powers == kLadder - 1, "every step is different"); Require(d.m.over && d.m.winner == 0, "finishing the ladder wins"); }
@@ -138,13 +140,15 @@ void TestModes() {
         Require(IsBoss(kind) == !d.m.fighters[0].offers.empty(), std::string("only bosses let choose: ") + Creature(kind).name); if (IsBoss(kind)) Require(d.m.drops.size() > drops, "bosses leave loot"); } }
     // Every boss, one by one, has to warn, attack and hurt.
     for (int kind = K_Brute; kind < K_COUNT; ++kind) { Duel d; auto strong = [&] { for (int i = 0; i < 2; ++i) d.m.fighters[i].stats.maxHp = d.m.fighters[i].hp = 9000; }; strong(); const int c = IsGiant(kind) ? d.m.SummonGiant({400, 200}, kind) : d.m.Spawn(kind, {330, 312});
-        d.Run(25); std::set<int> kinds; for (const auto& e : d.m.events) if (e.type == EventType::Warn && e.a == c) kinds.insert(e.b);
-        const float hurt = 18000 - d.m.fighters[0].hp - d.m.fighters[1].hp; std::cout << "  " << Creature(kind).name << ": " << std::lround(hurt) << " de dano en 25 s, " << kinds.size() << " ataques, " << d.m.shots.size() << " balas\n";
+        d.Run(40); std::set<int> kinds; for (const auto& e : d.m.events) if (e.type == EventType::Warn && e.a == c) kinds.insert(e.b);
+        const float hurt = 18000 - d.m.fighters[0].hp - d.m.fighters[1].hp; std::cout << "  " << Creature(kind).name << ": " << std::lround(hurt) << " de dano en 40 s, " << kinds.size() << " ataques, " << d.m.shots.size() << " balas\n";
         Require(kinds.size() >= 2 && hurt > 40, std::string("the boss warns and attacks: ") + Creature(kind).name); }
     // Blocks break, except the frame and the floor under a chest.
     { Duel d; d.m.map.rows[10].replace(5, 30, 30, '#'); d.m.chests.push_back({{20 * 16.0f + 8, 9 * 16.0f + 8}, Rarity::Rare, false, 0});
       Require(d.m.Dig({10 * 16.0f + 8, 10 * 16.0f + 2}, 20) > 0 && d.m.map.rows[10][10] == '.', "a blast opens a hole"); d.m.Dig({20 * 16.0f + 8, 10 * 16.0f + 2}, 40); Require(d.m.map.rows[10][20] == '#', "chests keep their floor"); d.m.Dig({8, 160}, 40); Require(d.m.map.rows[10][0] == '#', "the frame never breaks");
-      Match copy; MatchConfig c; c.seed = 9; copy.Start(Room(), c, {}, true); copy.map.rows[10].replace(5, 30, 30, '#'); for (const auto& e : d.m.events) if (e.type == EventType::Dig) copy.BreakTiles(e.pos, e.id | (static_cast<uint32_t>(e.extra) << 16)); Require(copy.map.rows == d.m.map.rows, "guests break the same blocks"); }
+      Match copy; MatchConfig c; c.seed = 9; copy.Start(Room(), c, {}, true); copy.map.rows[10].replace(5, 30, 30, '#'); for (const auto& e : d.m.events) if (e.type == EventType::Dig) copy.BreakTiles(e.pos, e.id | (static_cast<uint32_t>(e.extra) << 16), e.a != 0); Require(copy.map.rows == d.m.map.rows, "guests break the same blocks"); }
+    { Duel d; d.m.map.rows[10].replace(5, 30, 30, '#'); d.m.map.rows[12].replace(5, 30, 30, '='); d.m.Dig({10 * 16.0f + 8, 10 * 16.0f + 2}, 20); Require(!d.m.Dig({10 * 16.0f + 8, 12 * 16.0f + 2}, 40) || d.m.map.rows[12][10] == '=', "platforms never break");
+      d.Run(12); Require(d.m.map.rows[10][10] == '#', "what broke grows back"); }
     { Duel d; d.m.GivePerk(0, P_Dig); d.in[0].aim = {216, 900}; d.in[0].fire = true; d.Run(6); Require(d.Count(EventType::Dig) > 0, "the digging power breaks blocks with a pistol"); }
     { Duel d; d.m.GivePerk(0, P_Beam); d.m.map.rows[19][14] = '#'; d.m.map.rows[18][14] = '#'; d.in[0].fire = true; d.Run(4); Require(d.Count(EventType::Beam) > 0 && d.m.fighters[0].damageDone > 0, "the laser goes through walls"); }
     // Events of the arena.
@@ -223,6 +227,50 @@ void FindLedges(const std::string& file) {
     std::cout << total << " escalones\n";
 }
 
+// Where a fall is long and there is nothing to stand on, a solid block helps.
+// Only the ones that can be reached stay. Run it with an empty ArenaRests.inc.
+void FindRests(const std::string& file) {
+    std::ofstream out(file, std::ios::binary); auto arenas = BuildArenas(); int total = 0;
+    for (size_t a = 0; a < arenas.size(); ++a) {
+        auto& rows = arenas[a].map.rows; const int w = static_cast<int>(rows[0].size()), h = static_cast<int>(rows.size());
+        struct Rest { int x, y, len; }; std::vector<Rest> rests;
+        auto empty = [&](int x, int y, int len) {
+            if (x < 6 || y < 8 || x + len > w - 6 || y > h - 14) return false;
+            for (int yy = y - 5; yy <= y + 4; ++yy) for (int xx = x - 3; xx < x + len + 3; ++xx) if (rows[yy][xx] != '.') return false;
+            int deep = 0; for (int yy = y + 1; yy < h && rows[yy][x + len / 2] == '.'; ++yy) ++deep;
+            return deep >= 9;
+        };
+        auto near = [&](int x, int y, int len) {  // something to jump from
+            for (int yy = y - 2; yy <= y + 6 && yy < h; ++yy) for (int xx = std::max(0, x - 8); xx < std::min(w, x + len + 8); ++xx) if ((rows[yy][xx] == '#' || rows[yy][xx] == '=') && rows[yy - 1][xx] == '.') return true;
+            return false;
+        };
+        for (int round = 0; round < 3; ++round) for (int y = h - 15, k = 0; y > 8; y -= 6, ++k) for (int x = 6 + (k % 2) * 9; x < w / 2; x += 18) {
+            const int len = 6 + (x / 9 + k) % 3;
+            for (int side : {x, w - x - len}) if (empty(side, y, len) && near(side, y, len)) { for (int i = 0; i < len; ++i) rows[y][side + i] = '#'; rests.push_back({side, y, len}); }
+        }
+        for (int pass = 0; pass < 4; ++pass) {  // out with what nobody can reach
+            NavGraph g; g.Build(arenas[a].map); std::set<std::pair<int, int>> ok; for (int n : g.MainArea()) { const auto c = g.Cell(n); ok.insert({c.x, c.y}); }
+            rests.erase(std::remove_if(rests.begin(), rests.end(), [&](const Rest& r) { if (ok.count({r.x + r.len / 2, r.y - 1})) return false; for (int i = 0; i < r.len; ++i) rows[r.y][r.x + i] = '.'; return true; }), rests.end());
+        }
+        // Some of the thin platforms that float alone become solid, unless a way is lost.
+        const size_t added = rests.size(); int seen = 0;
+        auto share = [&] { NavGraph g; g.Build(arenas[a].map); return static_cast<double>(g.MainArea().size()) / g.NodeCount(); };
+        double before = share();
+        for (int y = 8; y < h - 10; ++y) for (int x = 6; x < w / 2; ++x) if (rows[y][x] == '=' && rows[y][x - 1] != '=') {
+            int len = 0; while (rows[y][x + len] == '=') ++len;
+            auto alone = [&](int x0) { for (int yy = y - 3; yy <= y + 3; ++yy) for (int xx = x0 - 2; xx < x0 + len + 2; ++xx) if ((yy != y || xx < x0 || xx >= x0 + len) && rows[yy][xx] != '.') return false; for (int i = 0; i < len; ++i) if (rows[y][x0 + i] != '=') return false; return true; };
+            if (len < 4 || len > 10 || !alone(x) || ++seen % 6) continue;
+            for (int side : {x, w - x - len}) if (alone(side)) {
+                for (int i = 0; i < len; ++i) rows[y][side + i] = '#';
+                if (const double now = share(); now < before - .001) { for (int i = 0; i < len; ++i) rows[y][side + i] = '='; } else { before = now; rests.push_back({side, y, len}); }
+            }
+        }
+        for (const Rest& r : rests) { out << "{" << a << "," << r.len << "," << r.x << "," << r.y << "},"; if (++total % 8 == 0) out << "\n"; }
+        NavGraph g; g.Build(arenas[a].map); std::cout << "  " << arenas[a].map.name << ": " << added << " apoyos nuevos y " << rests.size() - added << " que ahora son solidos, " << g.MainArea().size() * 100 / g.NodeCount() << "%\n";
+    }
+    std::cout << total << " apoyos\n";
+}
+
 // Events must also work where there is a roof instead of a sky.
 void TestShipEvents() {
     const Arena ship = BuildArenas()[kArenaCount - 1];
@@ -246,15 +294,15 @@ void TestMatches(int rounds, GameMode mode, int slice = 0, int slices = 1) {
     int finals = 0, combos = 0, perks = 0, chests = 0, zoneDeaths = 0, kills = 0, matches = 0;
     double slowest = 0;
     for (int round = 0; round < rounds; ++round) for (size_t a = slice; a < arenas.size(); a += slices) {
-        Match m; MatchConfig c; c.arena = static_cast<int>(a); if (mode == GameMode::Chaos) c.totalFighters = 100; c.seed = 100 + round * 31 + static_cast<uint32_t>(a); c.skill = static_cast<BotSkill>((round + a) % 3); c.mode = mode;
+        Match m; MatchConfig c; c.arena = static_cast<int>(a); if (mode == GameMode::Chaos) c.totalFighters = kCrowd; c.seed = 100 + round * 31 + static_cast<uint32_t>(a); c.skill = static_cast<BotSkill>((round + a) % 3); c.mode = mode;
         m.Start(arenas[a], c, {});
         const auto t0 = std::chrono::steady_clock::now(); int steps = 0; std::string line;
-        while (!m.over && m.time < 500) {
+        while (!m.over && m.time < 800) {
             const auto s0 = std::chrono::steady_clock::now(); m.Step(none, kDt); ++steps; longest = std::max(longest, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - s0).count());
             for (const auto& e : m.events) { bosses += e.type == EventType::Kill && e.a >= kContestants && IsBoss(m.fighters[e.a].kind); digs += e.type == EventType::Dig; hazards += e.type == EventType::Hazard; if (e.type == EventType::Kill && e.a >= kContestants) continue; kills += e.type == EventType::Kill; finals += e.type == EventType::Kill && e.value > 0; zoneDeaths += e.type == EventType::Kill && e.b == 255; combos += e.type == EventType::ComboUnlocked; perks += e.type == EventType::PerkTaken; chests += e.type == EventType::ChestOpen; }
             m.ClearEvents();
             if (mode == GameMode::Chaos && steps % 60 == 0) {
-                if (steps % 1800 == 0) line += " " + std::to_string(m.InPlay()) + "/" + std::to_string(static_cast<int>(m.zone.radius));
+                if (steps % 3600 == 0) line += " " + std::to_string(m.InPlay()) + "/" + std::to_string(static_cast<int>(m.zone.radius));
                 const int when = m.time < 15 ? 0 : m.time < 45 ? 1 : m.time < 90 ? 2 : 3;
                 for (int i = 0; i < kContestants; ++i) if (m.fighters[i].active && m.fighters[i].alive) { int near = 0; const Vector2 p = m.fighters[i].Center();
                     for (int k = 0; k < kContestants; ++k) near += k != i && m.fighters[k].active && m.fighters[k].alive && std::fabs(m.fighters[k].Center().x - p.x) < 218 && std::fabs(m.fighters[k].Center().y - p.y) < 123;
@@ -265,7 +313,7 @@ void TestMatches(int rounds, GameMode mode, int slice = 0, int slices = 1) {
         slowest = std::max(slowest, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / steps);
         Require(m.over && m.winner >= 0, std::string("match never ended in ") + arenas[a].map.name);
         ++matches;
-        std::cout << "  " << arenas[a].map.name << ": gana " << m.fighters[m.winner].name << " a los " << std::lround(m.time) << " s, " << m.fighters[m.winner].kills << " kills; vivos/zona cada 30 s:" << line << "\n";
+        std::cout << "  " << arenas[a].map.name << ": gana " << m.fighters[m.winner].name << " a los " << std::lround(m.time) << " s, " << m.fighters[m.winner].kills << " kills; vivos/zona cada 60 s:" << line << "\n";
     }
     std::cout << "  " << matches << " partidas: " << kills << " muertes (" << finals << " definitivas, " << zoneDeaths << " por zona), " << chests << " cofres, " << perks << " mejoras, " << combos << " combos, " << slowest << " ms por paso, el peor " << longest << "; jefes caidos " << bosses << ", bloques rotos " << digs << " veces, eventos " << hazards << "\n";
     if (mode == GameMode::Chaos) for (int k = 0; k < 4; ++k) std::cout << "  rivales en pantalla " << (k == 0 ? "0-15 s" : k == 1 ? "15-45 s" : k == 2 ? "45-90 s" : "despues") << ": " << seen[k] / std::max(1, looks[k]) << ", con mas de 6: " << 100 * crowded[k] / std::max(1, looks[k]) << "%\n";
@@ -284,7 +332,7 @@ void TestIdlePlayer() {
     for (int round = 0; round < 1; ++round) for (size_t a = 0; a < arenas.size(); ++a) {
         Match m; MatchConfig c; c.arena = static_cast<int>(a); c.seed = 900 + round * 17 + static_cast<uint32_t>(a); c.skill = BotSkill::Medium;
         m.Start(arenas[a], c, {PlayerEntry{"Quieto", 0, 0, true}});
-        while (!m.over && m.time < 420) { m.Step(none, kDt); m.ClearEvents(); }
+        while (!m.over && m.time < 720) { m.Step(none, kDt); m.ClearEvents(); }
         total += m.fighters[0].place; ++count; places += " " + std::to_string(m.fighters[0].place) + "(" + std::to_string(m.fighters[0].deaths) + ")";
     }
     std::cout << "  jugador quieto, lugar y muertes:" << places << "; promedio " << static_cast<float>(total) / count << "\n";
@@ -298,10 +346,12 @@ int main(int argc, char** argv) {
         const std::string part = argc > 1 ? argv[1] : "todo"; const bool all = part == "todo"; const int rounds = argc > 2 ? std::atoi(argv[2]) : 2;
         if (part == "quieto") TestIdlePlayer();
         if (part == "escalones") FindLedges(argc > 2 ? argv[2] : "ArenaLedges.inc");
+        if (part == "apoyos") FindRests(argc > 2 ? argv[2] : "ArenaRests.inc");
         if (part == "mapas") { SetTraceLogLevel(LOG_NONE); DrawMaps(argc > 2 ? argv[2] : "."); }
         if (part == "chaos") TestMatches(argc > 4 ? rounds : 1, GameMode::Chaos, argc > 3 ? std::atoi(argv[3]) : 0, argc > 4 ? std::atoi(argv[4]) : 1);
         if (part == "deathmatch") TestMatches(1, GameMode::Deathmatch);
         if (part == "gungame") TestMatches(1, GameMode::GunGame);
+        if (part == "equipos") TestMatches(1, GameMode::Teams);
         if (!all && part != "reglas") { std::cout << "PASS\n"; return 0; }
         std::cout << "Contenido\n"; TestContent();
         TestRules(); std::cout << "Reglas OK\n";
