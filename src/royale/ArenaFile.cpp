@@ -4,7 +4,7 @@
 #include <fstream>
 #include <sstream>
 namespace ac::royale {
-const char* const kThemeNames[kThemeCount] = {"Coliseo", "Neón", "Selva", "Volcán", "Hielo", "Espacio", "Desierto", "Cielo", "Embrujado", "Dulce", "Nave"};
+const char* const kThemeNames[kThemeCount] = {"Coliseo", "Neón", "Selva", "Volcán", "Hielo", "Espacio", "Desierto", "Cielo", "Embrujado", "Dulce", "Nave", "Puerto", "Reloj", "Granja", "Cristal", "Circo", "Castillo", "Tren", "Lab", "Arrecife", "Dojo"};
 namespace {
 constexpr const char* kHeader = "ARENA COLISEUM 1";
 constexpr size_t kMaxName = 24, kMaxCustom = 200;
@@ -78,7 +78,7 @@ std::string EncodeArena(const Arena& a) {
 }
 
 bool DecodeArena(const std::string& text, Arena& arena) {
-    if (text.size() > 64 * 1024) return false;
+    if (text.size() > 96 * 1024) return false;
     std::istringstream in(text);
     auto line = [&](std::string& s) { if (!std::getline(in, s)) return false; if (!s.empty() && s.back() == '\r') s.pop_back(); return true; };
     std::string s; Arena a;

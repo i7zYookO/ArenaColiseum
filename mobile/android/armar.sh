@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Builds an APK without Gradle: armar.sh OUTPUT.apk KEYSTORE ABI...
+#   TIENDA=1   for a store: without the updater, which Google Play does not allow
+#   PRUEBA=URL looks for new versions there, to test the updater; NUMERO=x.y.z: its version
 set -euo pipefail
 OUT=$(realpath -m "$1"); KEY=$(realpath "$2"); shift 2
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../.." && pwd)
@@ -12,9 +14,12 @@ for ABI in "$@"; do
   mkdir -p "$STAGE/lib/$ABI"; cp "$WORK/$ABI/libarena.so" "$STAGE/lib/$ABI/"
 done
 cp -r "$ROOT/media" "$STAGE/assets/"; (cd "$STAGE/assets" && find media -type f > lista.txt)
-VERSION=$(head -1 "$ROOT/version.txt" | tr -d '\r'); CODE=$(( $(date +%s) / 60 ))
+VERSION=${NUMERO:-$(head -1 "$ROOT/version.txt" | tr -d '\r')}; CODE=$(( $(date +%s) / 60 ))
+cp "$HERE/AndroidManifest.xml" "$STAGE/AndroidManifest.xml"
+[ -z "${TIENDA:-}" ] || sed -i '/<!-- actualizador -->/d' "$STAGE/AndroidManifest.xml"
+[ -z "${PRUEBA:-}" ] || { sed -i -e "s#https://api.github.com[^\"]*#$PRUEBA#" -e 's#<application #<application android:usesCleartextTraffic="true" #' "$STAGE/AndroidManifest.xml"; [ -z "${NUMERO:-}" ] || CODE=$((CODE + 100)); }
 "$TOOLS/aapt2" compile --dir "$HERE/res" -o "$STAGE/res.zip"
-"$TOOLS/aapt2" link -o "$STAGE/base.apk" -I "$JAR" --manifest "$HERE/AndroidManifest.xml" -A "$STAGE/assets" --min-sdk-version 24 --target-sdk-version 35 --version-code "$CODE" --version-name "$VERSION" "$STAGE/res.zip"
+"$TOOLS/aapt2" link -o "$STAGE/base.apk" -I "$JAR" --manifest "$STAGE/AndroidManifest.xml" -A "$STAGE/assets" --min-sdk-version 24 --target-sdk-version 35 --version-code "$CODE" --version-name "$VERSION" "$STAGE/res.zip"
 javac -source 8 -target 8 -nowarn -classpath "$JAR" -d "$STAGE/classes" $(find "$HERE/java" -name '*.java')
 "$TOOLS/d8" --release --min-api 24 --lib "$JAR" --output "$STAGE" $(find "$STAGE/classes" -name '*.class')
 (cd "$STAGE" && zip -q base.apk classes.dex && zip -q -r base.apk lib)

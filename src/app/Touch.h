@@ -4,6 +4,7 @@
 // controls can use the black bars that wide phones leave beside the picture.
 #include "raylib.h"
 #include <array>
+#include <functional>
 #include <string>
 #include <vector>
 namespace ac::app {
@@ -18,7 +19,7 @@ struct Finger { int id{0}; Vector2 at{}; };  // in units, from the top left of t
 
 class TouchPad {
 public:
-    enum Control { Move, Aim, Shield, JumpTrigger, Jump, Dash, Use, Reload, Pause, Scores, Panel, Chat, Health, Weapon, Count };
+    enum Control { Move, Aim, Shield, JumpTrigger, Jump, Dash, Use, Reload, Extra1, Extra2, Extra3, Pause, Scores, Panel, Chat, Health, Weapon, Count };
     enum class Anchor { Left, Center, Right };
     struct Place { Anchor anchor; float x, y, size; };  // x from its edge (or the centre); size 1 = as designed
     // What each moment of the match allows.
@@ -26,13 +27,15 @@ public:
         bool playing{true}, dash{false}, use{false}, chest{false}, panel{false}, chat{false}, dead{false}; float dashFill{1}; int dashes{0};
         std::vector<Rectangle> cards;  // upgrades to choose from, in units
         Rectangle covered{};           // a panel over the match: touches there are not for the controls
+        std::array<int, 3> extras{};   // how many of each pocket
+        std::function<void(int, Vector2, float)> paint;  // draws what a pocket holds
     };
     struct State {
         Vector2 move{}, aim{};  // sticks, length up to 1
         bool aiming{false}, fire{false}, quick{false};  // quick: a tap on the right stick shoots at the nearest rival
         bool jump{false}, down{false}, dash{false}, shield{false}, scores{false};
         bool use{false}, reload{false}, swap{false}, pause{false}, panel{false}, chat{false};  // only on the frame of the touch
-        int card{-1};
+        int card{-1}, extra{-1};
         bool free{false}, freePressed{false}; Vector2 freeAt{}; float freeTime{0};  // the first finger that is not on a control
     };
 

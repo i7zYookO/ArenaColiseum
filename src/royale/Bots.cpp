@@ -9,7 +9,7 @@
 
 namespace ac::royale {
 
-void BotBrain::Reset() { states_ = {}; known_.clear(); for (size_t i = 0; i < states_.size(); ++i) { states_[i].look = static_cast<float>(i % 7) * .02f; states_[i].replan = static_cast<float>(i % 24) * .02f; } }
+void BotBrain::Reset() { states_ = {}; known_.clear(); for (size_t i = 0; i < states_.size(); ++i) { states_[i].look = static_cast<float>(i % 7) * .02f; states_[i].replan = static_cast<float>(i % 24) * .02f; states_[i].lootAfter = -1; } }
 
 std::shared_ptr<const BotBrain::Route> BotBrain::RouteFor(const Match& m, int goal) {
     known_.erase(std::remove_if(known_.begin(), known_.end(), [&](const Known& k) { return m.time - k.time > 2; }), known_.end());
@@ -23,20 +23,22 @@ std::shared_ptr<const BotBrain::Route> BotBrain::RouteFor(const Match& m, int go
 void BotBrain::Replan() { known_.clear(); for (size_t i = 0; i < states_.size(); ++i) { State& s = states_[i]; s.route.reset(); s.goalNode = s.fromNode = s.toNode = -1; s.replan = static_cast<float>(i) * .02f; } }
 
 FighterInput BotBrain::Think(Match& m, int slot, float dt) {
-    struct Skill { float aimError, react, range, shieldChance; };
-    constexpr Skill skills[] = {{.21f, .60f, 230, .05f}, {.115f, .36f, 280, .25f}, {.055f, .18f, 340, .55f}};
+    // duty: part of the time that they remember to pull the trigger.
+    struct Skill { float aimError, react, range, shieldChance, duty, lootAfter; };
+    constexpr Skill skills[] = {{.40f, 1.15f, 190, .02f, .42f, 26}, {.22f, .62f, 235, .12f, .72f, 18}, {.115f, .36f, 280, .25f, 1, 12}};
     const Skill skill = skills[static_cast<int>(m.config.skill)];
     State& s = states_[slot];
     Fighter& f = m.fighters[slot];
     FighterInput& in = s.in;
     const Vector2 c = f.Center();
     in.move = 0; in.jump = in.down = in.dash = in.fire = false;
-    if (f.kind && f.windup > 0) return in;
+    if (f.kind && (f.windup > 0 || (f.going != 255 && f.going != S_Guard && f.going != S_Storm))) return in;
+    if (s.lootAfter < 0) s.lootAfter = skill.lootAfter * (.35f + m.rng.Unit());  // nobody has a good weapon at the first second
     const bool chaos = m.config.mode == GameMode::Chaos || m.config.mode == GameMode::Test;
-    s.replan -= dt; s.wobbleT -= dt; s.jumpRelease -= dt; s.strafeT -= dt; s.linkTime += dt; s.shieldT -= dt;
+    s.replan -= dt; s.wobbleT -= dt; s.jumpRelease -= dt; s.strafeT -= dt; s.linkTime += dt; s.shieldT -= dt; s.roamT -= dt; s.itemT -= dt;
 
     // Perks: prefer whatever completes or feeds a combo.
-    if (!f.offers.empty() && in.choose == f.last.choose && m.config.mode != GameMode::Deathmatch) {
+    if (!f.offers.empty() && in.choose == f.last.choose && !m.PickWeapons()) {
         int best = 0; float bestScore = -1;
         for (int i = 0; i < 3; ++i) {
             const int p = f.offers.front().perks[i];
@@ -56,10 +58,33 @@ FighterInput BotBrain::Think(Match& m, int slot, float dt) {
         const int drop = m.NearDrop(slot);
         int worst = f.weapons[1] < 0 ? -1 : 9;
         for (int8_t w : f.weapons) if (w >= 0) worst = std::min(worst, static_cast<int>(Weapon(w).rarity));
-        if (m.NearChest(slot) >= 0) ++in.interact;
+        const bool curious = m.config.mode != GameMode::Chaos || m.time > s.lootAfter;
+        const bool pocket = f.items[0] == 0 || f.items[1] == 0 || f.items[2] == 0;
+        if (curious && m.NearChest(slot) >= 0) ++in.interact;
+        else if (drop >= 0 && m.drops[drop].Extra()) { if (pocket) ++in.interact; }
         else if (drop >= 0 && static_cast<int>(Weapon(m.drops[drop].weapon).rarity) > worst) {
             if (f.weapons[1] >= 0 && Weapon(f.weapons[f.hand]).rarity > Weapon(f.weapons[1 - f.hand]).rarity) ++in.swap;
             else ++in.interact;
+        }
+    }
+
+    // Extras: heal when it is needed, throw when somebody is at the right distance.
+    if (!f.kind && s.itemT <= 0 && in.use == f.last.use && !m.Crossfire()) {
+        s.itemT = .5f;
+        const float away = s.target >= 0 ? Vector2Distance(c, m.fighters[s.target].Center()) : 1e9f;
+        for (int k = 0; k < kPockets; ++k) {
+            const int item = f.items[k]; if (!item) continue;
+            const ItemGroup group = ItemInfo(item).group;
+            bool want = false;
+            if (item == I_Bandage || item == I_Medkit) want = f.hp < f.stats.maxHp * (item == I_Medkit ? .4f : .6f);
+            else if (item == I_Battery) want = f.shieldBroken > 0;
+            else if (item == I_Bubble) want = f.hp < f.stats.maxHp * .35f && s.target >= 0;
+            else if (group == ItemGroup::Grenade) want = away > 70 && away < 230 && m.rng.Chance(.35f);
+            else if (group == ItemGroup::Support) want = s.target >= 0;
+            else want = m.rng.Chance(.04f);
+            if (!want) continue;
+            in.pocket = static_cast<uint8_t>(k); ++in.use; s.itemT = 4 + m.rng.Unit() * 6;
+            break;
         }
     }
 
@@ -85,7 +110,7 @@ FighterInput BotBrain::Think(Match& m, int slot, float dt) {
         aim.y -= .5f * w.gravity * flight * flight;
         in.aim = aim;
         fighting = d < reach;
-        in.fire = s.react <= 0 && fighting;
+        in.fire = s.react <= 0 && fighting && (f.kind || std::fmod(m.time + slot * .37f, 1.7f) < 1.7f * skill.duty);
         // Raise the shield while reloading or against incoming fire.
         if (s.shieldT <= 0 && f.shield > 15) {
             s.shieldT = .5f;
@@ -116,7 +141,7 @@ FighterInput BotBrain::Think(Match& m, int slot, float dt) {
         } else if (outside) { goal = safeCenter; found = true; }
         else {
             for (const Chest& chest : m.chests) {
-                if (chest.open || Vector2Distance(chest.pos, safeCenter) > safeRadius) continue;
+                if (chest.open || (m.config.mode == GameMode::Chaos && m.time < s.lootAfter) || Vector2Distance(chest.pos, safeCenter) > safeRadius) continue;
                 const float d = Vector2Distance(chest.pos, c) / (1 + .5f * static_cast<float>(chest.rarity));
                 if (d < best && d < 520) { best = d; goal = chest.pos; found = true; }
             }
@@ -125,14 +150,33 @@ FighterInput BotBrain::Think(Match& m, int slot, float dt) {
                 const float d = Vector2Distance(drop.pos, c);
                 if (wantsHeal && d < 240 && d < best) { best = d * .6f; goal = drop.pos; found = true; }
             }
-            const int enemy = m.NearestEnemy(c, slot, 5000, false);
-            if (enemy >= 0 && (!found || (s.target >= 0 && best > 130))) { goal = m.fighters[enemy].Center(); found = true; }
+            // People close by are a fight; the rest of the time each one takes its
+            // own way, so that the arena does not become one single crowd.
+            const bool roams = m.config.mode == GameMode::Chaos && m.InPlay() > 8;
+            const int enemy = m.NearestEnemy(c, slot, roams ? 300.0f : 9000.0f, false);
+            int around = 0;
+            if (roams) for (int i = 0; i < kContestants; ++i) if (i != slot && m.fighters[i].active && m.fighters[i].alive && std::fabs(m.fighters[i].Center().x - c.x) < 230 && std::fabs(m.fighters[i].Center().y - c.y) < 130) ++around;
+            if (enemy >= 0 && around < 3 && (!found || (s.target >= 0 && best > 130))) { goal = m.fighters[enemy].Center(); found = true; }
+            else if (roams && (!found || around >= 3)) {
+                if (s.roamT <= 0 || Vector2Distance(c, s.roam) < 60 || Vector2Distance(s.roam, safeCenter) > safeRadius) {
+                    const auto& area = m.nav.MainArea(); float quiet = -1e9f;
+                    for (int t = 0; t < 7 && !area.empty(); ++t) {
+                        const auto cell = m.nav.Cell(area[m.rng.Range(0, static_cast<int>(area.size()) - 1)]); const Vector2 p{cell.x * 16.0f + 8, cell.y * 16.0f + 8};
+                        if (Vector2Distance(p, safeCenter) > safeRadius) continue;
+                        const int close = m.NearestEnemy(p, slot, 420, false);
+                        const float score = (close < 0 ? 420.0f : Vector2Distance(p, m.fighters[close].Center())) - Vector2Distance(p, c) * .25f;
+                        if (score > quiet) { quiet = score; s.roam = p; }
+                    }
+                    s.roamT = 9 + m.rng.Unit() * 8;
+                }
+                goal = s.roam; found = true;
+            }
         }
         if (found) { s.goalNode = m.nav.NodeAt(m.map, goal); s.route = RouteFor(m, s.goalNode); s.heading = goal; }
     }
-    if (event == HazardKind::ZeroGravity && !f.body.onGround) {  // swim straight to the goal
+    if ((event == HazardKind::ZeroGravity && !f.body.onGround) || (f.kind && Creature(f.kind).flies)) {  // swim straight to the goal
         const Vector2 to = s.target >= 0 ? m.fighters[s.target].Center() : s.heading;
-        const float gap = s.target >= 0 ? 90.0f : 10.0f;
+        const float gap = s.target >= 0 ? (f.kind == K_Bat ? 20.0f : 90.0f) : 10.0f;
         in.move = std::fabs(to.x - c.x) < gap ? 0.0f : to.x > c.x ? 1.0f : -1.0f;
         in.jump = to.y < c.y - 24; in.down = to.y > c.y + 24;
         s.fromNode = -1;

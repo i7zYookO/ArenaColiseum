@@ -13,6 +13,10 @@ struct Identity { std::string name{"Jugador"}; Outfit outfit; uint8_t color{0}; 
 net::NetOutfit ToWire(const Outfit& o);
 Outfit FromWire(const net::NetOutfit& o);
 
+// The mode of a match, and in the high bit whether the friends are shared out between the teams.
+inline uint8_t ModeByte(const MatchConfig& c) { return static_cast<uint8_t>(static_cast<int>(c.mode) | (c.together ? 0 : 0x80)); }
+inline void ReadMode(uint8_t b, MatchConfig& c) { c.together = !(b & 0x80); c.mode = static_cast<GameMode>(std::min<int>(b & 0x7f, kModeCount - 1)); }
+
 // Compact, bounds-checked encoding shared by both ends.
 using Pings = std::array<int, net::MAX_PLAYERS>;  // milliseconds; the host has none
 std::vector<uint8_t> WriteSnapshot(const Match& m, int viewer, uint32_t tick);

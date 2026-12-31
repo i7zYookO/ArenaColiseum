@@ -39,32 +39,32 @@ public:
     void DrawCharacter(const Outfit& outfit, int color, int frame, Vector2 feet, bool left, Color tint = WHITE, float scale = 1, bool silhouette = false);
     // The arm that holds the weapon, from the shoulder to the hand.
     void DrawArm(const Outfit& outfit, int color, Vector2 shoulder, Vector2 hand, float scale, Color tint = WHITE);
-    // The giant boss: its trunk, 150x240 with the core in the middle, and one fist.
-    Texture2D GiantBody() const { return giant_; }
-    Texture2D GiantFist() const { return fist_; }
+    // A boss of an event: its body, or what it moves apart (a fist, a wing...).
+    Texture2D Giant(int kind, bool part);
     // The grip of the weapon is placed at `hand` and it points along `angle`.
     void DrawWeapon(int weapon, Vector2 hand, float angle, float scale = 1, Color tint = WHITE, int skin = 0);
     void DrawWeaponIcon(int weapon, Rectangle box, Color tint = WHITE, int skin = 0);
     float WeaponLength(int weapon) const { return static_cast<float>(weapons_[weapon].width - 6); }
     void DrawPerkIcon(int perk, Vector2 at, float scale, Color main, Color second);
+    void DrawItem(int item, Vector2 at, float scale, Color tint = WHITE);  // 11x11
     const ThemeArt& Theme(royale::Theme theme);
     void DrawChest(Rarity rarity, bool open, Vector2 ground, float scale = 1, Color tint = WHITE);
     void DrawGlow(Vector2 at, float radius, Color color);  // call inside additive blending
-    // The whole static map in one texture; the caller owns it.
-    RenderTexture2D BakeMap(const world::Map& map, royale::Theme theme);
-    // Repaints only the surroundings of a tile that changed.
-    void RepaintMap(RenderTexture2D& baked, const world::Map& map, royale::Theme theme, int tileX, int tileY);
+    // A piece of the static map, measured in tiles; the caller owns it.
+    RenderTexture2D BakeMap(const world::Map& map, royale::Theme theme, int x, int y, int w, int h);
+    // Repaints only the surroundings of a tile that changed, in a piece that starts at left, top.
+    void RepaintMap(const RenderTexture2D& baked, int left, int top, const world::Map& map, royale::Theme theme, int tileX, int tileY);
     Texture2D Heart() const { return heart_; }
 
 private:
-    void PaintMap(const RenderTexture2D& rt, const world::Map& map, royale::Theme theme, int x0, int y0, int x1, int y1);
+    void PaintMap(const RenderTexture2D& rt, int left, int top, const world::Map& map, royale::Theme theme, int x0, int y0, int x1, int y1);
     Texture2D WeaponTexture(int weapon, int skin);
     std::map<std::string, Texture2D> characters_, silhouettes_;
-    std::map<int, Texture2D> skins_;
+    std::map<int, Texture2D> skins_, giants_;
     std::array<Texture2D, kWeaponCount> weapons_{};
     std::array<ThemeArt, kThemeCount> themes_{};
     std::array<bool, kThemeCount> themeReady_{};
-    Texture2D perks_{}, chests_{}, glow_{}, heart_{}, whiteCharacters_{}, giant_{}, fist_{};
+    Texture2D perks_{}, items_{}, chests_{}, glow_{}, heart_{}, whiteCharacters_{};
 };
 const char* SkinName(int skin);
 Color InkColor(char letter, int color);     // of a drawing; '.' is transparent

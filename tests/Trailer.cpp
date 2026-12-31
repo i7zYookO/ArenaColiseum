@@ -52,7 +52,7 @@ struct AppRegression {  // same friend as the menu test
         GameApp app; app.Init(); SetTargetFPS(0); ClearWindowState(FLAG_VSYNC_HINT); SetMasterVolume(0);
         Coliseum& c = *app.coliseum_;
         if (argc > 2) Icon(c.art_, argv[2]);
-        RenderTexture2D all = LoadRenderTexture(W, H), world = LoadRenderTexture(kViewW, kViewH), ui = LoadRenderTexture(kUiW, kUiH);
+        RenderTexture2D all = LoadRenderTexture(W, H), world = LoadRenderTexture(kMaxViewW, kMaxViewH), ui = LoadRenderTexture(kUiW, kUiH);
         VideoWriter video(out, W, H, kFps, kRate); if (!video.ok()) { std::cerr << "sin codificador\n"; return 1; }
         Mixer mixer; for (int i = 0; i < static_cast<int>(Snd::Count); ++i) mixer.bank.push_back(Mixer::Mono(Sfx::Render(static_cast<Snd>(i))));
         double now = 0; c.sfx_.listener = [&](Snd s, float v, float p, float pan) { mixer.Put(mixer.bank[static_cast<size_t>(s)], now, v * .5f, p, pan); };
@@ -64,8 +64,8 @@ struct AppRegression {  // same friend as the menu test
             for (size_t i = 0; i < kBlock; ++i) { const float b = bed.empty() ? 0 : bed[bedAt++ % bed.size()] * bedVolume * (1 - fade); for (size_t s = 0; s < 2; ++s) pcm[i * 2 + s] = static_cast<int16_t>(std::tanh(mixer.mix[(at + i) * 2 + s] + b) * 32000); }
             video.Sound(pcm);
         };
-        auto put = [&](const RenderTexture2D& w, const RenderTexture2D& u, const std::string& caption) {
-            BeginTextureMode(all); ClearBackground(BLACK); PresentLayer(w, {0, 0, W, H}, false); PresentLayer(u, {0, 0, W, H}, true);
+        auto put = [&](const RenderTexture2D& w, const RenderTexture2D& u, const std::string& caption, Vector2 used = {kViewW, kViewH}) {
+            BeginTextureMode(all); ClearBackground(BLACK); PresentLayer(w, {0, 0, W, H}, false, 1, used); PresentLayer(u, {0, 0, W, H}, true);
             if (!caption.empty()) { const float tw = TextWidth(caption.c_str(), 30); DrawRectangleRec({W / 2 - tw / 2 - 24, 540, tw + 48, 50}, {20, 12, 40, 225}); DrawRectangleRec({W / 2 - tw / 2 - 24, 587, tw + 48, 3}, ink::Gold); Text(caption.c_str(), W / 2, 549, 30, WHITE, Align::Center); }
             if (fade > 0) DrawRectangle(0, 0, W, H, ColorAlpha(BLACK, fade));
             EndTextureMode();
@@ -116,7 +116,7 @@ struct AppRegression {  // same friend as the menu test
                 sim(); sim(); fade = std::max({0.0f, 1 - i / 6.0f, 1 - (frames - i) / 6.0f});
                 const Vector2 at = aim();
                 BeginLayer(world, false); view.DrawWorld(m, 0); EndLayer(false); BeginLayer(ui, true); view.DrawHud(m, 0, {at.x * kUiW / kViewW, at.y * kUiH / kViewH}, false); EndLayer(true);
-                put(world, ui, i < 80 ? scene.text : "");
+                put(world, ui, i < 80 ? scene.text : "", {static_cast<float>(view.Width()), static_cast<float>(view.Height())});
             }
             std::cout << arenas[a].map.name << " puntaje " << bestScore << '\n';
         }

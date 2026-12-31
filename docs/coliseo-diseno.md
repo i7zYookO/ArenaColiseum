@@ -4,7 +4,7 @@ Pedido de YookO (30 dic 2026): battle royale 2D de sinergias, multijugador desde
 arenas grandes con altura y anchura, cofres, personajes pixel art animados y menús renovados.
 
 ## Reglas
-- Chaos: hasta 100 luchadores, hasta 8 personas y el resto bots. Una sola vida extra y gana el último en pie. Los otros modos llegan a 30.
+- Chaos: 75 luchadores de base (hasta 100), hasta 8 personas y el resto bots. Una sola vida extra y gana el último en pie. Los otros modos llegan a 30.
 - Todos empiezan con una pistola común y un salto. Dos ranuras de arma.
 - Un cofre suelta un arma y ofrece 3 mejoras; una kill ofrece 3 mejoras de mejor rareza. Se elige con 1/2/3 sin pausar.
 - Las mejoras se acumulan. Una pareja concreta activa un combo con un efecto nuevo, no solo más números.

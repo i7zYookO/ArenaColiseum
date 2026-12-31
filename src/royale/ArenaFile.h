@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 namespace ac::royale {
-inline constexpr int kMinArenaW = 60, kMaxArenaW = 250, kMinArenaH = 34, kMaxArenaH = 130;
+inline constexpr int kMinArenaW = 60, kMaxArenaW = 420, kMinArenaH = 34, kMaxArenaH = 150;
 extern const char* const kThemeNames[kThemeCount];
 
 Arena BlankArena(int w, int h, Theme theme);

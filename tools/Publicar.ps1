@@ -49,7 +49,7 @@ if ($Repository) {
 foreach($folder in @('media','assets')) {
     if (Test-Path -LiteralPath (Join-Path $root $folder)) {
         foreach($file in Get-ChildItem -LiteralPath (Join-Path $root $folder) -File -Recurse) {
-            if ($file.Extension -notmatch '^\.(png|wav|mp3|ogg|txt|md)$') { continue }
+            if ($file.Extension -notmatch '^\.(png|wav|mp3|ogg|qoa|txt|md)$') { continue }
             $relative=$file.FullName.Substring($root.Length+1)
             $dest=Join-Path $stage $relative
             [IO.Directory]::CreateDirectory((Split-Path $dest)) | Out-Null

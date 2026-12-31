@@ -286,7 +286,7 @@ void NetClient::Poll() {
                     if (snapshots_.size() >= 32) snapshots_.pop_front();
                     snapshots_.emplace_back(event.packet->data, event.packet->data + event.packet->dataLength);
                 } else if (header.type == PacketType::ArenaData) {
-                    if (event.packet->dataLength > 1 && event.packet->dataLength < 65536) arenaData_.assign(event.packet->data + 1, event.packet->data + event.packet->dataLength);
+                    if (event.packet->dataLength > 1 && event.packet->dataLength < 100 * 1024) arenaData_.assign(event.packet->data + 1, event.packet->data + event.packet->dataLength);
                 } else if (header.type == PacketType::Events) {
                     events_.emplace_back(event.packet->data, event.packet->data + event.packet->dataLength);
                 } else if (header.type == PacketType::ChatMessage) {

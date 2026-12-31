@@ -1,0 +1,51 @@
+# Announcers and crowd with free AI voices (tools/voces_ia.py). Leaves the sounds in media/.
+name: Voces
+on:
+  push:
+    branches: [celular]
+    paths: [tools/voces.txt, tools/voces_ia.py, .github/workflows/voces.yml]
+permissions:
+  contents: write
+concurrency: { group: voces, cancel-in-progress: true }
+jobs:
+  base:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq; sudo apt-get install -y espeak-ng >/dev/null; pip install -q torch --index-url https://download.pytorch.org/whl/cpu; pip install -q kokoro==0.9.4 soundfile scipy
+      - run: python tools/voces_ia.py base
+      - uses: actions/upload-artifact@v4
+        with: { name: base, path: crudo }
+  decir:
+    needs: base
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy: { matrix: { parte: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/download-artifact@v4
+        with: { name: base, path: crudo }
+      - run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu; pip install -q "setuptools<81" chatterbox-tts==0.1.7 faster-whisper soundfile scipy
+      - run: python tools/voces_ia.py decir ${{ matrix.parte }} 12
+      - run: rm -f crudo/ref_* crudo/*.npz
+      - uses: actions/upload-artifact@v4
+        with: { name: "voz-${{ matrix.parte }}", path: crudo }
+  mezclar:
+    needs: decir
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/download-artifact@v4
+        with: { path: crudo, merge-multiple: true }
+      - run: pip install -q numpy soundfile scipy; python tools/voces_ia.py mezclar
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A media; git commit -qm "Voces y público hechos con IA"
+          for T in 1 2 3 4 5; do git pull -q --rebase origin celular && git push -q origin HEAD:celular && exit 0; sleep $((T * 4)); done; exit 1

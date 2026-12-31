@@ -1,0 +1,110 @@
+# Lo que dicen los locutores: nombre | voz | tono % | velocidad % | texto
+bienvenida_1|Pablo|12|112|¡Bienvenidos al coliseo! ¡Que empiece el show!
+bienvenida_2|Laura|10|112|¡Setenta y cinco luchadores, un solo campeón! ¡Arrancamos!
+bienvenida_3|Pablo|12|114|¡Damas y caballeros! ¡Esto es Arena Coliseum!
+duelo_libre|Laura|10|114|¡Deathmatch! ¡El primero en llegar a veinte gana!
+escalera|Pablo|12|114|¡Gun Game! ¡Cada víctima, un arma nueva!
+primera|Pablo|14|114|¡Primera eliminación de la noche!
+doble|Laura|14|112|¡Doble!
+triple|Laura|18|112|¡Triple!
+cuadruple|Laura|22|112|¡Cuádruple! ¡Qué barbaridad!
+imparable|Pablo|18|112|¡Imparable! ¡Nadie lo detiene!
+racha_5|Laura|12|114|¡Cinco seguidos! ¡Está en llamas!
+racha_10|Pablo|16|114|¡Diez seguidos! ¡Es una leyenda!
+racha_15|Laura|16|114|¡Quince seguidos! ¡No lo puedo creer!
+racha_20|Pablo|18|114|¡Veinte seguidos! ¡Esto es historia!
+racha_25|Laura|20|114|¡Veinticinco seguidos! ¡Es de otro planeta!
+quedan_50|Laura|12|112|¡Quedan cincuenta! ¡La mitad ya está fuera!
+quedan_25|Pablo|12|112|¡Quedan veinticinco! ¡Esto se pone bueno!
+quedan_10|Pablo|16|112|¡Quedan diez! ¡Diez, señoras y señores!
+quedan_3|Laura|18|110|¡Quedan tres! ¡Que nadie parpadee!
+duelo|Pablo|18|110|¡Duelo final! ¡Solo uno saldrá de pie!
+zona|Laura|10|116|¡La zona se cierra! ¡Y los cofres se llenan otra vez!
+circulo_final|Pablo|16|112|¡Círculo final! ¡Ya no hay a dónde correr!
+cofres|Laura|12|114|¡Los cofres se cerraron! ¡A abrirlos otra vez!
+campeon|Pablo|18|108|¡Tenemos campeón! ¡Qué final, señoras y señores!
+ganaste|Laura|18|108|¡Victoria! ¡Eres la leyenda del coliseo!
+ultima_arma|Pablo|14|114|¡Va por la última arma!
+llega|Pablo|14|108|¡Atención! ¡Llega un jefe de evento!
+aparece|Laura|10|116|¡Aparece un jefe!
+cayo|Pablo|16|112|¡Increíble! ¡Ha caído!
+derrotaste|Laura|16|112|¡Lo lograste! ¡Derrotaste a!
+evento_1|Pablo|14|114|¡Lluvia de meteoritos! ¡Cuidado con la cabeza!
+evento_2|Pablo|14|116|¡Sube la lava! ¡Todos arriba!
+evento_3|Laura|16|116|¡Tsunami! ¡Busquen un lugar alto!
+evento_4|Laura|12|112|¡Gravedad baja! ¡A volar!
+evento_5|Laura|14|114|¡Lluvia de botín! ¡Todo es gratis!
+evento_6|Pablo|14|112|¡Terremoto! ¡El suelo se rompe!
+evento_7|Pablo|16|114|¡Tornado! ¡Agárrense de donde puedan!
+evento_8|Laura|14|114|¡Tormenta eléctrica! ¡Busquen techo!
+evento_9|Laura|12|112|¡Tormenta de nieve! ¡Qué frío!
+evento_10|Pablo|8|106|¡Cae la noche! ¡Apaguen las luces!
+evento_11|Laura|10|110|¡Neblina! ¡Nadie ve nada!
+evento_12|Pablo|14|112|¡Gravedad cero! ¡Todos a nadar!
+evento_13|Laura|20|112|¡Cabezones! ¡Mira esas cabezotas!
+evento_14|Pablo|12|112|¡Agujero negro! ¡Corran, corran!
+evento_15|Laura|18|126|¡Turbo! ¡Rápido, rápido, rápido!
+evento_16|Pablo|14|112|¡Lluvia ácida! ¡Todos bajo techo!
+evento_17|Laura|12|110|¡Ola de calor! ¡No se queden quietos!
+evento_18|Pablo|14|116|¡Ventarrón! ¡Que se los lleva el viento!
+evento_19|Pablo|4|104|¡Gravedad pesada! ¡Cómo pesan esos pies!
+evento_20|Laura|16|114|¡Todo es hielo! ¡Cuidado, que resbala!
+evento_21|Pablo|14|114|¡Géiseres! ¡El suelo escupe vapor!
+evento_22|Pablo|18|110|¡Doble de daño! ¡Aquí nadie dura!
+evento_23|Laura|14|110|¡Lluvia de vida! ¡Aprovechen!
+evento_24|Pablo|18|114|¡Balas infinitas! ¡No suelten el gatillo!
+evento_25|Laura|14|112|¡Escudos de oro para todos!
+evento_26|Laura|18|116|¡Fiebre de cofres! ¡Todos llenos otra vez!
+evento_27|Pablo|6|106|¡Hora de vampiros! ¡Pegar te cura!
+evento_28|Laura|18|122|¡Fiebre de dash! ¡Sin descanso!
+evento_29|Laura|18|114|¡Balas saltarinas! ¡Rebotan por todos lados!
+evento_30|Pablo|18|112|¡Todo es crítico! ¡Cada bala duele!
+evento_31|Laura|18|112|¡Lluvia de poder! ¡Un regalo para cada quien!
+evento_32|Laura|22|114|¡Piñata! ¡Dale, dale, dale!
+evento_33|Pablo|18|114|¡Suelo de trampolín! ¡A brincar!
+evento_34|Pablo|14|114|¡Bombardeo! ¡Miren al cielo!
+evento_35|Pablo|14|114|¡Invasión! ¡Guardias por todas partes!
+evento_36|Laura|14|114|¡Láseres del cielo! ¡Salgan de la línea!
+evento_37|Laura|20|118|¡Papa caliente! ¡Pásala, pásala!
+evento_38|Pablo|10|110|¡Se busca! ¡Hay premio por esa cabeza!
+evento_39|Laura|26|116|¡Todos chiquitos! ¡Qué ternura!
+evento_40|Pablo|4|102|¡Noche de muertos! ¡Salen de la tierra!
+evento_41|Laura|12|112|¡Sin escudos! ¡Sálvese quien pueda!
+jefe_6|Pablo|14|108|¡El Bruto!
+jefe_7|Pablo|14|108|¡La Reina de Plasma!
+jefe_8|Pablo|14|108|¡El Titán del Caos!
+jefe_9|Pablo|14|108|¡El Gólem de Piedra!
+jefe_10|Pablo|14|108|¡El Nigromante!
+jefe_11|Pablo|14|108|¡La Sombra Ninja!
+jefe_12|Pablo|14|108|¡La Reina Avispa!
+jefe_13|Pablo|14|108|¡El Caballero Oscuro!
+jefe_14|Pablo|14|108|¡La Bruja del Pantano!
+jefe_15|Pablo|14|108|¡El Centinela!
+jefe_16|Pablo|14|108|¡El Minotauro!
+jefe_17|Pablo|14|108|¡El Capitán Fantasma!
+jefe_18|Pablo|14|108|¡El Yeti!
+jefe_19|Pablo|14|108|¡El Rey Cuervo!
+jefe_20|Pablo|14|108|¡El Mago del Tiempo!
+jefe_21|Pablo|14|108|¡El Cangrejo Blindado!
+jefe_22|Pablo|14|108|¡El Payaso Demente!
+jefe_23|Pablo|14|108|¡El Conde Vampiro!
+jefe_24|Pablo|14|108|¡El Samurái Carmesí!
+jefe_25|Pablo|14|108|¡El Escorpión de Arena!
+jefe_26|Pablo|14|108|¡La Dama Eléctrica!
+jefe_27|Pablo|14|108|¡El Rey Gelatina!
+jefe_28|Pablo|14|108|¡El Verdugo!
+jefe_29|Pablo|6|98|¡El Coloso Ancestral!
+jefe_30|Pablo|6|98|¡La Calavera Suprema!
+jefe_31|Pablo|6|98|¡El Dragón Celestial!
+jefe_32|Pablo|6|98|¡El Ojo Cósmico!
+jefe_33|Pablo|6|98|¡El Fénix Eterno!
+jefe_34|Pablo|6|98|¡El Sol Furioso!
+jefe_35|Pablo|6|98|¡La Luna Sombría!
+jefe_36|Pablo|6|98|¡La Nave Nodriza!
+jefe_37|Pablo|6|98|¡El Kraken de las Nubes!
+jefe_38|Pablo|6|98|¡La Araña Titánica!
+jefe_39|Pablo|6|98|¡La Gelatina Colosal!
+equipos|Pablo|12|114|¡Duelo por equipos! ¡Rojos contra azules!
+gana_rojo|Pablo|16|108|¡Victoria para el equipo rojo! ¡Qué partidazo!
+gana_azul|Laura|16|108|¡Victoria para el equipo azul! ¡Qué partidazo!
+descanso|Laura|10|114|¡La zona descansa! ¡Un minuto para respirar!

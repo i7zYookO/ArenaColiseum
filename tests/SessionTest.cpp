@@ -98,7 +98,7 @@ void BadConnection(const std::vector<Arena>& arenas) {
     Player host(arenas), guest(arenas);
     if (!host.session.Open({"Anfitrion", Outfit::Set(1), 2}, 0)) { Check(false, "abrir sala: " + host.session.error()); return; }
     BadNetwork net(host.session.host()->GetPort(), .045f, .020f, .05f);
-    Outfit mixed = Outfit::Set(6); mixed.head = kOwnPart; mixed.skin = 3; mixed.sprite = std::string(kSpriteLetters, 'R');
+    Outfit mixed = Outfit::Set(6); mixed.head = kOwnPart; mixed.back = 5; mixed.trail = 7; mixed.sprite = std::string(kSpriteLetters, 'R');
     Check(guest.session.Join("127.0.0.1", net.port, {"Invitada", mixed, 5}), "empezar a conectar");
     Check(Run({&host, &guest}, &net, 10, 1, [&] { return guest.session.InLobby() && std::string(host.session.Lobby().names[1]) == "Invitada" && std::string(guest.session.Lobby().names[1]) == "Invitada"; }), "entrar a la sala");
     const auto lobby = guest.session.Lobby();
@@ -175,13 +175,23 @@ void FullMatch(const std::vector<Arena>& arenas, int round) {
         std::cout << "  modo " << ModeName(config.mode) << "\n";
         h.session.HostStart(config);
         Check(Run(all, nullptr, 5, 1, [&] { return std::all_of(guests.begin(), guests.end(), [](Player& p) { return p.session.playing(); }); }), "ronda " + std::to_string(round + 1) + " iniciada");
-        const bool ended = Run(all, nullptr, round == 1 ? 80 : 60, 4, [&] { return h.session.match.over && std::all_of(guests.begin(), guests.end(), [](Player& p) { return p.session.match.over; }); });
+        const bool ended = Run(all, nullptr, round ? 125 : 90, 4, [&] { return h.session.match.over && std::all_of(guests.begin(), guests.end(), [](Player& p) { return p.session.match.over; }); });
         bool same = ended; for (Player& p : guests) { same &= p.session.match.winner == h.session.match.winner; for (int i = 0; i < kMaxFighters; ++i) same &= p.session.match.fighters[i].kills == h.session.match.fighters[i].kills; }
         for (Player& p : guests) same &= p.session.match.config.mode == config.mode;
         Check(ended, "la partida termina en todas las PCs (" + std::to_string(static_cast<int>(h.session.match.time)) + " s)");
         Check(same, "mismo ganador y mismos kills en todas");
         h.session.BackToLobby();
         Check(Run(all, nullptr, 5, 1, [&] { return std::all_of(guests.begin(), guests.end(), [](Player& p) { return !p.session.playing() && p.session.InLobby(); }); }), "todos regresan a la sala");
+        // The second match of a room: the host has to listen to the guests from its first second.
+        config.seed += 50; h.session.HostStart(config);
+        Run(all, nullptr, 5, 1, [&] { return std::all_of(guests.begin(), guests.end(), [](Player& p) { return p.session.playing(); }); });
+        std::vector<Vector2> from; for (int s = 1; s <= 3; ++s) from.push_back(h.session.match.fighters[s].body.pos);
+        std::array<float, 3> gone{};
+        Run(all, nullptr, 6, 1, {}, [&] { for (size_t s = 0; s < 3; ++s) gone[s] = std::max(gone[s], Vector2Distance(from[s], h.session.match.fighters[s + 1].body.pos)); });
+        float apart = 0; for (size_t s = 1; s <= 3; ++s) if (h.session.match.fighters[s].alive && guests[s - 1].session.match.fighters[s].alive) apart = std::max(apart, Vector2Distance(h.session.match.fighters[s].body.pos, guests[s - 1].session.match.fighters[s].body.pos));
+        const float least = *std::min_element(gone.begin(), gone.end());
+        Check(least > 10 && apart < 60, "en la segunda partida los invitados se mueven (" + std::to_string(static_cast<int>(least)) + " px) y el anfitrion los ve donde estan (a " + std::to_string(static_cast<int>(apart)) + " px)");
+        h.session.BackToLobby();
     }
     h.session.Leave();
     Check(Run(all, nullptr, 20, 1, [&] { return std::all_of(guests.begin(), guests.end(), [](Player& p) { return !p.session.Online() && !p.session.error().empty(); }); }), "si el anfitrion cierra, todos reciben aviso");

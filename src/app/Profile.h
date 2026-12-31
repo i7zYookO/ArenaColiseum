@@ -4,38 +4,45 @@
 #include "app/Touch.h"
 #include "royale/Session.h"
 #include <array>
+#include <bitset>
 #include <fstream>
 #include <sstream>
 #include <string>
 namespace ac::app {
-enum Slot { SlotHead, SlotChest, SlotLegs, SlotSkin, kSlotCount };
+enum Slot { SlotHead, SlotChest, SlotLegs, SlotBack, SlotTrail, kSlotCount };
+constexpr bool IsGarment(int slot) { return slot <= SlotLegs; }
 struct Profile {
     royale::Identity me{};
-    int arena{0}, skill{1}, fighters{12}, crowd{kMobile ? 60 : 100}, shake{100}, mode{0};
+    int arena{0}, skill{1}, fighters{12}, crowd{royale::kCrowd}, shake{100}, mode{0};
     // Chaos is played by a crowd; the other modes keep their own number.
     static bool IsCrowd(int mode) { return mode == static_cast<int>(royale::GameMode::Chaos); }
     int& Fighters(int mode) { return IsCrowd(mode) ? crowd : fighters; }
-    static int Step(int mode) { return IsCrowd(mode) ? 10 : 1; }
-    static int Least(int mode) { return IsCrowd(mode) ? 10 : 2; }
+    static bool IsTeams(int mode) { return mode == static_cast<int>(royale::GameMode::Teams); }
+    static int Step(int mode) { return IsCrowd(mode) ? 5 : IsTeams(mode) ? 2 : 1; }
+    static int Least(int mode) { return IsCrowd(mode) ? 10 : IsTeams(mode) ? 4 : 2; }
+    // Both teams have the same size.
+    void Even(int mode) { if (IsTeams(mode)) fighters = std::clamp(fighters + fighters % 2, 4, royale::MostFighters(royale::GameMode::Teams)); }
+    bool together{true};                // friends on the same team
     int matches{0}, wins{0}, kills{0}, best{0}, bosses{0};
     int coins{250};                     // earned by playing; there is no other way to get them
-    std::array<int, kSlotCount> owned{};  // one bit per garment or weapon skin
+    bool announcers{true};
+    std::array<std::bitset<royale::kPartCount>, kSlotCount> owned{};
     std::string drawing;                // what the player drew, even while wearing something else
     std::array<int, 2> loadout{4, 25};  // weapons for Deathmatch
     bool all{false};                    // admin edition: everything is unlocked
 
-    static int Count(int slot) { return slot == SlotSkin ? royale::kSkinCount : royale::kCharacterCount; }
+    static int Count(int slot) { return slot == SlotBack ? royale::kBackCount : slot == SlotTrail ? royale::kTrailCount : royale::kPartCount; }
+    static int Plain(int slot) { return IsGarment(slot) ? royale::kBasePart : 0; }  // what everybody has
     static int Price(int slot, int id) {
-        constexpr int skins[royale::kSkinCount] = {0, 600, 350, 350, 450, 300, 700, 300, 800};
-        if (id < 0 || id >= Count(slot)) return 0;
-        return slot == SlotHead ? 120 + 40 * (id % 5) : slot == SlotChest ? 160 + 40 * ((id + 2) % 5) : slot == SlotLegs ? 80 + 20 * (id % 4) : skins[id];
+        if (id < 0 || id >= Count(slot) || id == Plain(slot)) return 0;
+        return slot == SlotHead ? 120 + 40 * (id % 5) : slot == SlotChest ? 160 + 40 * ((id + 2) % 5) : slot == SlotLegs ? 80 + 20 * (id % 4) : slot == SlotBack ? 300 + 50 * (id * 5 % 7) : 350 + 50 * (id * 3 % 7);
     }
-    bool Owns(int slot, int id) const { return all || id == (slot == SlotSkin ? 0 : royale::kBasePart) || (slot != SlotSkin && id == royale::kOwnPart) || (id >= 0 && id < Count(slot) && (owned[slot] >> id & 1)); }
+    bool Owns(int slot, int id) const { return all || id == Plain(slot) || (IsGarment(slot) && id == royale::kOwnPart) || (id >= 0 && id < Count(slot) && owned[slot][static_cast<size_t>(id)]); }
     bool Buy(int slot, int id) {
         if (id < 0 || id >= Count(slot) || Owns(slot, id) || coins < Price(slot, id)) return false;
-        coins -= Price(slot, id); owned[slot] |= 1 << id; return true;
+        coins -= Price(slot, id); owned[slot].set(static_cast<size_t>(id)); return true;
     }
-    static uint8_t& Part(royale::Outfit& o, int slot) { return slot == SlotHead ? o.head : slot == SlotChest ? o.chest : slot == SlotLegs ? o.legs : o.skin; }
+    static uint8_t& Part(royale::Outfit& o, int slot) { return slot == SlotHead ? o.head : slot == SlotChest ? o.chest : slot == SlotLegs ? o.legs : slot == SlotBack ? o.back : o.trail; }
     std::string address;
     bool isNew{true};
 
@@ -50,8 +57,11 @@ struct Profile {
             auto within = [n](int lo, int hi) { return std::clamp(n, lo, hi); };
             if (key == "nombre") me.name = value.substr(0, 16);
             else if (key == "personaje") old = within(0, royale::kCharacterCount - 1);
-            else if (key == "ropa") { std::istringstream s(value); for (int k = 0, v; k < kSlotCount && s >> v; ++k) Part(me.outfit, k) = static_cast<uint8_t>(std::clamp(v, 0, 255)); old = -2; }
-            else if (key == "guardarropa") { std::istringstream s(value); for (int k = 0, v; k < kSlotCount && s >> v; ++k) owned[k] = v & ((1 << Count(k)) - 1); }
+            else if (key == "ropa") { std::istringstream s(value); for (int k = 0, v; k < SlotBack && s >> v; ++k) Part(me.outfit, k) = static_cast<uint8_t>(std::clamp(v, 0, 255)); old = -2; }
+            else if (key == "guardarropa") { std::istringstream s(value); for (int k = 0, v; k < SlotBack && s >> v; ++k) for (int i = 0; i < royale::kCharacterCount; ++i) if (v >> i & 1) owned[k].set(static_cast<size_t>(i)); }  // until 3.3
+            else if (key == "extras") { std::istringstream s(value); int back = 0, trail = 0; s >> back >> trail; me.outfit.back = static_cast<uint8_t>(std::clamp(back, 0, 255)); me.outfit.trail = static_cast<uint8_t>(std::clamp(trail, 0, 255)); }
+            else if (key == "tengo") { std::istringstream s(value); int slot = -1; if (s >> slot && slot >= 0 && slot < kSlotCount) for (int v; s >> v;) if (v >= 0 && v < Count(slot)) owned[slot].set(static_cast<size_t>(v)); }
+            else if (key == "locutores") announcers = n != 0;
             else if (key == "dibujo") drawing = value;
             else if (key == "monedas") coins = within(0, 9999999);
             else if (key == "jefes") bosses = within(0, 9999999);
@@ -61,7 +71,8 @@ struct Profile {
             else if (key == "arena") arena = within(0, 999);
             else if (key == "dificultad") skill = within(0, 2);
             else if (key == "luchadores") fighters = within(2, royale::MostFighters(royale::GameMode::Deathmatch));
-            else if (key == "multitud") crowd = within(10, royale::kContestants) / 10 * 10;
+            else if (key == "gentio") crowd = within(10, royale::kContestants) / 5 * 5;  // until 4.0 it was "multitud", with 100 for everybody
+            else if (key == "juntos") together = n != 0;
             else if (key == "sacudida") shake = within(0, 100);
             else if (key == "partidas") matches = within(0, 9999999);
             else if (key == "victorias") wins = within(0, 9999999);
@@ -70,23 +81,23 @@ struct Profile {
             else if (key == "direccion") address = value.substr(0, 60);
         }
         // Until 2.1 everybody picked one of the 16 characters: that set is a gift.
-        if (old >= 0) { me.outfit = royale::Outfit::Set(old); for (int k = 0; k < SlotSkin; ++k) owned[k] |= 1 << old; }
+        if (old >= 0) { me.outfit = royale::Outfit::Set(old); for (int k = 0; k < SlotBack; ++k) owned[k].set(static_cast<size_t>(old)); }
         Tidy();
     }
     // Only what is owned can be worn.
     void Tidy() {
         royale::Outfit probe; probe.head = royale::kOwnPart; probe.sprite = drawing;
         drawing = royale::CleanOutfit(probe).sprite;
-        me.outfit.sprite = drawing; me.outfit = royale::CleanOutfit(me.outfit);
-        for (int k = 0; k < kSlotCount; ++k) if (uint8_t& p = Part(me.outfit, k); !Owns(k, p)) p = static_cast<uint8_t>(k == SlotSkin ? 0 : royale::kBasePart);
+        me.outfit.sprite = drawing; me.outfit.skin = 0; me.outfit = royale::CleanOutfit(me.outfit);
+        for (int k = 0; k < kSlotCount; ++k) if (uint8_t& p = Part(me.outfit, k); !Owns(k, p)) p = static_cast<uint8_t>(Plain(k));
     }
     bool Save() const {
         const auto temp = UserDataDir() / "perfil.tmp";
         {
             std::ofstream out(temp);
-            out << "nombre " << me.name << "\nropa " << int(me.outfit.head) << ' ' << int(me.outfit.chest) << ' ' << int(me.outfit.legs) << ' ' << int(me.outfit.skin)
-                << "\nguardarropa " << owned[0] << ' ' << owned[1] << ' ' << owned[2] << ' ' << owned[3] << "\nmonedas " << coins << "\njefes " << bosses << "\nmodo " << mode << "\narmas " << loadout[0] << ' ' << loadout[1] << "\ncolor " << int(me.color) << "\narena " << arena << "\ndificultad " << skill
-                << "\nluchadores " << fighters << "\nmultitud " << crowd << "\nsacudida " << shake << "\npartidas " << matches << "\nvictorias " << wins << "\nkills " << kills << "\nrecord " << best << '\n';
+            out << "nombre " << me.name << "\nropa " << int(me.outfit.head) << ' ' << int(me.outfit.chest) << ' ' << int(me.outfit.legs) << " 0\nextras " << int(me.outfit.back) << ' ' << int(me.outfit.trail) << "\nlocutores " << announcers << "\nmonedas " << coins << "\njefes " << bosses << "\nmodo " << mode << "\narmas " << loadout[0] << ' ' << loadout[1] << "\ncolor " << int(me.color) << "\narena " << arena << "\ndificultad " << skill
+                << "\nluchadores " << fighters << "\ngentio " << crowd << "\njuntos " << together << "\nsacudida " << shake << "\npartidas " << matches << "\nvictorias " << wins << "\nkills " << kills << "\nrecord " << best << '\n';
+            for (int k = 0; k < kSlotCount; ++k) if (owned[k].any()) { out << "tengo " << k; for (int i = 0; i < Count(k); ++i) if (owned[k][static_cast<size_t>(i)]) out << ' ' << i; out << '\n'; }
             if (!drawing.empty()) out << "dibujo " << drawing << '\n';
             if (!address.empty()) out << "direccion " << address << '\n';
             if (!out) return false;

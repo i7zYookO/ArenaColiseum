@@ -4,7 +4,7 @@ name: Celular
 on:
   push:
     branches: [celular]
-    paths-ignore: ["descargas/**", "**.md"]
+    paths-ignore: ["descargas/**", "**.md", "tools/voces*", ".github/workflows/voces.yml"]
 permissions:
   contents: write  # leaves the apps in "descargas"
 concurrency:
@@ -25,13 +25,15 @@ jobs:
       - name: Armar las apps
         run: |
           (bash mobile/android/armar.sh salida/ArenaColiseum-Android.apk ~/firma/llave.jks arm64-v8a armeabi-v7a > armar.txt 2>&1) & A=$!
+          export PRUEBA=http://10.0.2.2:8123/ultima.json
           bash mobile/android/armar.sh salida/prueba.apk ~/firma/llave.jks x86_64 > armar-prueba.txt 2>&1 || { cat armar-prueba.txt; exit 1; }
+          NUMERO=99.0.0 bash mobile/android/armar.sh prueba-nueva.apk ~/firma/llave.jks x86_64 >> armar-prueba.txt 2>&1 || { cat armar-prueba.txt; exit 1; }
           wait $A || { cat armar.txt; exit 1; }
           tail -3 armar.txt
       - name: Probarla en un Android virtual
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-          mkdir -p salida/pruebas; timeout 1300 bash mobile/android/probar.sh salida/prueba.apk salida/pruebas 2>&1 | tee salida/pruebas/prueba.txt; exit ${PIPESTATUS[0]}
+          mkdir -p salida/pruebas; timeout 1300 bash mobile/android/probar.sh salida/prueba.apk salida/pruebas prueba-nueva.apk 2>&1 | tee salida/pruebas/prueba.txt; exit ${PIPESTATUS[0]}
       - if: always()
         run: mkdir -p salida/pruebas; cp armar*.txt salida/pruebas/ 2>/dev/null; rm -f salida/*.idsig salida/prueba.apk
       - if: always()

@@ -11,13 +11,13 @@ int main(int argc, char** argv) {
     SetTraceLogLevel(LOG_WARNING); SetConfigFlags(FLAG_WINDOW_HIDDEN); InitWindow(320, 180, "preview");
     MakeDirectory(out.c_str());
     { Art art; art.Load(); Sfx sfx; View view(art, sfx);
-    RenderTexture2D world = LoadRenderTexture(kViewW, kViewH), ui = LoadRenderTexture(kUiW, kUiH), all = LoadRenderTexture(1280, 720);
+    RenderTexture2D world = LoadRenderTexture(kMaxViewW, kMaxViewH), ui = LoadRenderTexture(kUiW, kUiH), all = LoadRenderTexture(1280, 720);
     const auto arenas = BuildArenas();
     std::array<FighterInput, kMaxFighters> none{};
     auto save = [&](Match& m, const std::string& name) {
         BeginLayer(world, false); view.DrawWorld(m, 0); EndLayer(false);
         BeginLayer(ui, true); view.DrawHud(m, 0, {400, 150}, false); EndLayer(true);
-        BeginTextureMode(all); PresentLayer(world, {0, 0, 1280, 720}, false); PresentLayer(ui, {0, 0, 1280, 720}, true); EndTextureMode();
+        BeginTextureMode(all); PresentLayer(world, {0, 0, 1280, 720}, false, 1, {static_cast<float>(view.Width()), static_cast<float>(view.Height())}); PresentLayer(ui, {0, 0, 1280, 720}, true); EndTextureMode();
         Image img = LoadImageFromTexture(all.texture); ImageFlipVertical(&img); ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8); ExportImage(img, (out + "/" + name + ".png").c_str()); UnloadImage(img);
     };
     // Every event of the arena, and every boss while it attacks.
@@ -32,7 +32,7 @@ int main(int argc, char** argv) {
             for (int i = 0; i < 900 && !near; ++i) { m.Step(none, 1.0f / 60); for (const Event& e : m.events) near |= e.type == EventType::Meteor && std::abs(e.pos.x - m.fighters[0].Center().x) < 170 && std::abs(e.pos.y - m.fighters[0].Center().y) < 90; view.Consume(m, m.events, 0); m.ClearEvents(); view.Update(m, 0, {240, 135}, 1.0f / 60); }
             run(.75f);
         } else run(k == 2 ? 7 : 3.4f);
-        (void)x; (void)w; save(m, std::string("evento_") + events[k]);
+        (void)x; (void)w; save(m, "evento_" + (k < static_cast<int>(std::size(events)) ? std::string(events[k]) : std::to_string(k)));
     }
     for (int kind = 1; kind < K_COUNT; ++kind) {
         Match m; MatchConfig c; c.mode = GameMode::Test; c.totalFighters = 2; c.seed = 9; m.Start(arenas[(kind + 1) % arenas.size()], c, {}); view.Begin(m, 0); m.god = true;
@@ -53,7 +53,7 @@ int main(int argc, char** argv) {
             BeginLayer(world, false); view.DrawWorld(m, 0); EndLayer(false);
             BeginLayer(ui, true); view.DrawHud(m, 0, {400, 150}, false); EndLayer(true);
             BeginTextureMode(all);
-            PresentLayer(world, {0, 0, 1280, 720}, false);
+            PresentLayer(world, {0, 0, 1280, 720}, false, 1, {static_cast<float>(view.Width()), static_cast<float>(view.Height())});
             PresentLayer(ui, {0, 0, 1280, 720}, true);
             EndTextureMode();
             Image img = LoadImageFromTexture(all.texture); ImageFlipVertical(&img); ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8);

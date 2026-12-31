@@ -1,4 +1,4 @@
-#include "royale/Arenas.h"
+#include "royale/ArenaKit.h"
 
 #include "core/Config.h"
 #include "world/Collision.h"
@@ -9,47 +9,6 @@
 
 namespace ac::royale {
 namespace {
-
-struct Builder {
-    std::vector<std::string> rows;
-    int w, h;
-    Builder(int width, int height) : rows(height, std::string(width, '.')), w(width), h(height) {
-        Fill(0, 0, w, 1); Fill(0, 0, 1, h); Fill(w - 1, 0, 1, h); Fill(0, h - 2, w, 2);
-    }
-    void Fill(int x, int y, int rw, int rh, char c = '#') {
-        for (int yy = std::max(0, y); yy < std::min(h, y + rh); ++yy)
-            for (int xx = std::max(0, x); xx < std::min(w, x + rw); ++xx) rows[yy][xx] = c;
-    }
-    void Clear(int x, int y, int rw, int rh) { Fill(x, y, rw, rh, '.'); }
-    void Plat(int x, int y, int len) { Fill(x, y, len, 1, '='); }
-    void Pad(int x, int y) { if (x > 0 && y > 0 && x < w && y < h) rows[y][x] = 'J'; }
-    // Mirrors the left half onto the right one.
-    void Mirror() {
-        for (auto& row : rows) for (int x = 0; x < w / 2; ++x) row[w - 1 - x] = row[x];
-    }
-    // A hollow building: thin walls, platforms every four tiles and open doors.
-    void Building(int x, int y, int bw, int bh) {
-        Fill(x, y, bw, bh);
-        Clear(x + 1, y + 1, bw - 2, bh - 1);
-        for (int fy = y + bh - 4; fy > y + 1; fy -= 4) Plat(x + 1, fy, bw - 2);
-        for (int fy = y + bh; fy > y + 3; fy -= 8) {
-            Clear(x, fy - 3, 1, 3);
-            Clear(x + bw - 1, fy - 3, 1, 3);
-        }
-        Plat(x + bw / 2 - 2, y, 4);  // hatch to the roof
-    }
-};
-
-Arena Finish(Builder& b, const char* name, const char* tagline, Theme theme, int spawnX) {
-    Arena a;
-    a.map.name = name;
-    a.map.rows = std::move(b.rows);
-    a.map.playerSpawn = {static_cast<float>(spawnX * cfg::TILE), static_cast<float>((b.h - 4) * cfg::TILE)};
-    a.map.botSpawns = {a.map.playerSpawn};
-    a.theme = theme;
-    a.tagline = tagline;
-    return a;
-}
 
 Arena GoldenColosseum() {
     Builder b(176, 72);
@@ -77,7 +36,7 @@ Arena GoldenColosseum() {
     b.Mirror();
     b.Plat(80, floor - 4, 16); b.Plat(82, floor - 8, 12); b.Plat(80, floor - 17, 16); b.Plat(82, floor - 13, 12);
     b.Plat(80, floor - 21, 16); b.Pad(88, floor - 1);
-    return Finish(b, "Coliseo Dorado", "Gradas, galerías y arena abierta", Theme::Colosseum, 60);
+    return Grow(b, 104, 44, 0, Place::Rome, 401, "Coliseo Dorado", "Gradas, galerías y arena abierta", Theme::Colosseum, 60);
 }
 
 Arena NeonCity() {
@@ -97,7 +56,7 @@ Arena NeonCity() {
     b.Plat(12, floor - 36, 10); b.Plat(18, floor - 40, 12); b.Plat(118, floor - 40, 12); b.Plat(126, floor - 44, 12);
     b.Plat(168, floor - 32, 14); b.Plat(160, floor - 36, 10); b.Plat(172, floor - 40, 10);
     b.Pad(68, floor - 25); b.Pad(176, floor - 29); b.Pad(16, floor - 33);
-    return Finish(b, "Ciudad Neón", "Torres unidas por pasarelas", Theme::Neon, 30);
+    return Grow(b, 96, 44, 0, Place::City, 402, "Ciudad Neón", "Torres unidas por pasarelas", Theme::Neon, 30);
 }
 
 Arena JungleTemple() {
@@ -127,7 +86,7 @@ Arena JungleTemple() {
     b.Pad(20, floor - 1); b.Pad(38, floor - 1); b.Pad(58, floor - 1);
     b.Mirror();
     b.Fill(84, floor - 45, 12, 1, '='); b.Pad(90, floor - 1);
-    return Finish(b, "Templo de la Selva", "Pirámide entre árboles gigantes", Theme::Jungle, 20);
+    return Grow(b, 104, 40, 0, Place::Jungle, 403, "Templo de la Selva", "Pirámide entre árboles gigantes", Theme::Jungle, 20);
 }
 
 Arena VolcanoForge() {
@@ -153,7 +112,7 @@ Arena VolcanoForge() {
     b.Pad(22, floor - 7); b.Pad(53, floor - 11); b.Pad(38, floor - 9);
     b.Mirror();
     b.Fill(90, floor - 4, 8, 4); b.Plat(88, floor - 13, 12); b.Pad(94, floor - 5);
-    return Finish(b, "Forja Volcánica", "Puentes colgantes sobre lava", Theme::Volcano, 10);
+    return Grow(b, 100, 46, 0, Place::Rocks, 404, "Forja Volcánica", "Puentes colgantes sobre lava", Theme::Volcano, 10);
 }
 
 Arena FrozenPeaks() {
@@ -187,7 +146,7 @@ Arena FrozenPeaks() {
     b.Pad(68, floor - 1); b.Pad(8, floor - 1); b.Pad(64, floor - 1); b.Pad(62, floor - 61);
     b.Mirror();
     b.Fill(74, floor - 88, 8, 2);
-    return Finish(b, "Cumbres Heladas", "Dos montañas y un abismo", Theme::Ice, 70);
+    return Grow(b, 112, 26, 0, Place::Peaks, 405, "Cumbres Heladas", "Dos montañas y un abismo", Theme::Ice, 70);
 }
 
 Arena OrbitalStation() {
@@ -213,27 +172,7 @@ Arena OrbitalStation() {
     b.Mirror();
     for (int y = floor - 4, i = 0; y > floor - 60; y -= 4, ++i) b.Plat(i % 2 ? 98 : 104, y, 7);
     b.Pad(103, floor - 1);
-    return Finish(b, "Estación Orbital", "Pasillos en tres cubiertas", Theme::Orbital, 20);
-}
-
-// Corridors under the ground, joined to the surface by shafts with platforms.
-void Tunnel(Builder& b, int x, int y, int len, int high = 5) { b.Clear(x, y - high + 1, len, high); }
-void Shaft(Builder& b, int x, int top, int bottom, int wide = 5) {
-    b.Clear(x, top, wide, bottom - top + 1);
-    for (int y = top; y <= bottom; y += 4) b.Plat(x, y, wide);
-}
-// Fills open air with ledges every four rows, so no place becomes a dead end.
-void Scatter(Builder& b, uint32_t seed, int x0, int x1, int top, int bottom, int density) {
-    Rng rng(seed);
-    for (int y = bottom, row = 0; y >= top; y -= 4, ++row)
-        for (int x = x0 + (row % 2 ? 5 : 0); x < x1; x += 11) {
-            if (rng.Range(0, 99) >= density) continue;
-            const int len = rng.Range(6, 9), at = x + rng.Range(0, 2);
-            bool open = at + len < x1;
-            for (int yy = y - 3; yy <= y + 2 && open; ++yy) for (int xx = at - 1; xx <= at + len && open; ++xx)
-                open = yy > 0 && yy < b.h && xx > 0 && xx < b.w && b.rows[yy][xx] == '.';
-            if (open) b.Plat(at, y, len);
-        }
+    return Grow(b, 92, 46, 0, Place::Station, 406, "Estación Orbital", "Pasillos en tres cubiertas", Theme::Orbital, 20);
 }
 
 Arena PharaohTomb() {
@@ -267,7 +206,7 @@ Arena PharaohTomb() {
     b.Fill(118, g - 44, 4, 41); b.Plat(112, g - 4, 16);
     for (int y = g - 8, i = 0; y > g - 48; y -= 4, ++i) b.Plat(i % 2 ? 112 : 122, y, 6);
     b.Plat(116, g - 48, 8);
-    return Finish(b, "Tumba del Faraón", "Dos pirámides sobre sus criptas", Theme::Desert, 116);
+    return Grow(b, 80, 18, 18, Place::Desert, 407, "Tumba del Faraón", "Dos pirámides sobre sus criptas", Theme::Desert, 116);
 }
 
 Arena SkyIslands() {
@@ -291,7 +230,7 @@ Arena SkyIslands() {
     b.Mirror();
     b.Fill(117, floor - 56, 10, 2);
     for (int y = floor - 4, i = 0; y > floor - 112; y -= 4, ++i) if (b.rows[y][118] == '.' && b.rows[y][125] == '.') b.Plat(i % 2 ? 115 : 122, y, 7);
-    return Finish(b, "Islas del Cielo", "Un archipiélago sobre las nubes", Theme::Sky, 60);
+    return Grow(b, 76, 10, 0, Place::Clouds, 408, "Islas del Cielo", "Un archipiélago sobre las nubes", Theme::Sky, 60);
 }
 
 Arena HauntedManor() {
@@ -319,7 +258,7 @@ Arena HauntedManor() {
     // Hanging bridge and the bell between both manors.
     for (int y = g - 4, i = 0; y > g - 76; y -= 4, ++i) if (b.rows[y][112] == '.' && b.rows[y][119] == '.') b.Plat(i % 2 ? 109 : 116, y, 7);
     b.Fill(114, g - 36, 4, 3);
-    return Finish(b, "Mansión Embrujada", "Salones, torres y catacumbas", Theme::Haunted, 28);
+    return Grow(b, 80, 18, 14, Place::Graves, 409, "Mansión Embrujada", "Salones, torres y catacumbas", Theme::Haunted, 28);
 }
 
 Arena CandyKingdom() {
@@ -351,14 +290,14 @@ Arena CandyKingdom() {
     b.Mirror();
     b.Fill(119, floor - 24, 10, 2); b.Fill(121, floor - 60, 6, 2);
     for (int y = floor - 7, i = 0; y > floor - 92; y -= 4, ++i) if (b.rows[y][118] == '.' && b.rows[y][127] == '.') b.Plat(i % 2 ? 116 : 125, y, 7);
-    return Finish(b, "Reino de Dulce", "Pasteles y ríos de chocolate", Theme::Candy, 48);
+    return Grow(b, 72, 24, 3, Place::Sweets, 410, "Reino de Dulce", "Pasteles y ríos de chocolate", Theme::Candy, 48);
 }
 
 // The inside of a gigantic ship: low corridors on twelve decks, never more than
 // four tiles high, joined by hatches. Crates and bulkheads give cover everywhere.
 Arena Mothership() {
-    constexpr int kDecks = 12, kPitch = 6, kSection = 26, kSections = 4;
-    Builder b(212, 80);
+    constexpr int kDecks = 18, kPitch = 6, kSection = 26, kSections = 7;
+    Builder b(368, 116);
     Rng rng(4242);
     const int floor = b.h - 2, half = b.w / 2;
     b.Fill(0, 0, b.w, b.h);
@@ -395,12 +334,12 @@ Arena Mothership() {
     }
     b.Mirror();
     // Spine of the ship: the elevator that crosses every deck, a step every three tiles.
-    for (int d = 0; d < kDecks; ++d) b.Clear(half - 3, level(3, d) - 4, 6, 4);
-    b.Clear(half - 3, level(3, kDecks - 1) - 4, 6, kPitch * (kDecks - 1) + 4);
-    for (int y = level(3, 0) - 3, k = 0; y > level(3, kDecks - 1) - 2; y -= 3, ++k) b.Plat(half - 3 + (k % 2 ? 0 : 2), y, 4);
+    for (int d = 0; d < kDecks; ++d) b.Clear(half - 3, level(kSections - 1, d) - 4, 6, 4);
+    b.Clear(half - 3, level(kSections - 1, kDecks - 1) - 4, 6, kPitch * (kDecks - 1) + 4);
+    for (int y = level(kSections - 1, 0) - 3, k = 0; y > level(kSections - 1, kDecks - 1) - 2; y -= 3, ++k) b.Plat(half - 3 + (k % 2 ? 0 : 2), y, 4);
     // Coolant leaks under the lowest deck.
-    for (int x : {22, 74}) { b.Fill(x, level(0, 0), 2, 1, '~'); b.Fill(b.w - 2 - x, level(0, 0), 2, 1, '~'); }
-    return Finish(b, "Nave Nodriza", "Túneles bajos y mucha cobertura", Theme::Ship, 10);
+    for (int x : {22, 74, 126}) { b.Fill(x, level(0, 0), 2, 1, '~'); b.Fill(b.w - 2 - x, level(0, 0), 2, 1, '~'); }
+    return Finish(b, "Nave Nodriza", "Túneles bajos y mucha cobertura", Theme::Ship, 10, {half - 80, b.h - 80, 160, 80});
 }
 
 }  // namespace
@@ -418,6 +357,8 @@ std::vector<Arena> BuildArenas() {
     arenas.push_back(HauntedManor());
     arenas.push_back(CandyKingdom());
     arenas.push_back(Mothership());
+    AddWorlds(arenas);
+    AddLedges(arenas); AddRests(arenas);
     return arenas;
 }
 

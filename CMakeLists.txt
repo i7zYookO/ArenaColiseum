@@ -144,8 +144,8 @@ if (BUILD_TESTING)
     set_tests_properties(room_codes PROPERTIES TIMEOUT 120)
   endif()
   # Full matches over the real network code. With arguments it also checks two PCs.
-  add_executable(ArenaSessionTest tests/SessionTest.cpp src/royale/Session.cpp src/royale/Content.cpp
-    src/royale/Arenas.cpp src/royale/ArenaFile.cpp src/royale/Match.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/world/Map.cpp src/world/Collision.cpp
+  add_executable(ArenaSessionTest tests/SessionTest.cpp src/royale/Session.cpp src/royale/Content.cpp src/royale/Weapons.cpp src/royale/Perks.cpp
+    src/royale/Arenas.cpp src/royale/ArenaWorlds.cpp src/royale/ArenaFile.cpp src/royale/Match.cpp src/royale/Powers.cpp src/royale/Creatures.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/world/Map.cpp src/world/Collision.cpp
     src/render/Assets.cpp src/net/NetRuntime.cpp src/net/NetHost.cpp src/net/NetClient.cpp src/net/Rendezvous.cpp)
   target_include_directories(ArenaSessionTest PRIVATE "${CMAKE_BINARY_DIR}/generated" src "${enet_SOURCE_DIR}/include")
   target_link_libraries(ArenaSessionTest PRIVATE raylib enet Threads::Threads)
@@ -156,7 +156,7 @@ if (BUILD_TESTING)
   # Independent parts, so ctest -j can run them side by side.
   foreach(part red partida1 partida2 partida3 errores)
     add_test(NAME session_${part} COMMAND ArenaSessionTest ${part})
-    set_tests_properties(session_${part} PROPERTIES TIMEOUT 120)
+    set_tests_properties(session_${part} PROPERTIES TIMEOUT 160)
   endforeach()
 
   # Small hidden-window renderer used to visually inspect weapon silhouettes
@@ -189,20 +189,34 @@ if (BUILD_TESTING)
     add_test(NAME updater_regression COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_SOURCE_DIR}/tests/UpdaterRegression.ps1")
   endif()
   add_test(NAME gameplay_regression COMMAND ArenaGameplayRegression)
-  add_executable(ArenaRoyaleTest tests/RoyaleTest.cpp src/royale/Content.cpp src/royale/Arenas.cpp src/royale/ArenaFile.cpp
-    src/royale/Match.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/world/Map.cpp src/world/Collision.cpp src/render/Assets.cpp)
+  add_executable(ArenaRoyaleTest tests/RoyaleTest.cpp src/royale/Content.cpp src/royale/Weapons.cpp src/royale/Perks.cpp src/royale/Arenas.cpp src/royale/ArenaWorlds.cpp src/royale/ArenaFile.cpp
+    src/royale/Match.cpp src/royale/Powers.cpp src/royale/Creatures.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/world/Map.cpp src/world/Collision.cpp src/render/Assets.cpp)
   target_include_directories(ArenaRoyaleTest PRIVATE "${CMAKE_BINARY_DIR}/generated" src)
   target_link_libraries(ArenaRoyaleTest PRIVATE raylib)
   if(WIN32)
     target_compile_definitions(ArenaRoyaleTest PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN NOGDI NOUSER)
     target_link_libraries(ArenaRoyaleTest PRIVATE winmm)
   endif()
-  foreach(part reglas quieto chaos deathmatch gungame)
+  foreach(part reglas quieto deathmatch gungame equipos)
     add_test(NAME royale_${part} COMMAND ArenaRoyaleTest ${part})
   endforeach()
+  foreach(slice 0 1 2 3)
+    add_test(NAME royale_chaos_${slice} COMMAND ArenaRoyaleTest chaos 1 ${slice} 4)
+  endforeach()
   # Manual: renders bot matches to reports/screenshots for a visual check.
-  add_executable(ArenaRoyalePreview tests/RoyalePreview.cpp src/royale/Content.cpp src/royale/Arenas.cpp src/royale/ArenaFile.cpp
-    src/royale/Match.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/royale/Art.cpp src/royale/Sfx.cpp src/royale/Ui.cpp src/royale/View.cpp src/royale/Weather.cpp
+  add_executable(ArenaArtSheets tests/ArtSheets.cpp src/royale/Content.cpp src/royale/Weapons.cpp src/royale/Perks.cpp src/royale/Arenas.cpp src/royale/ArenaWorlds.cpp
+    src/royale/Match.cpp src/royale/Powers.cpp src/royale/Creatures.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/royale/Art.cpp src/royale/ArtThemes.cpp src/royale/ArtGiants.cpp
+    src/world/Map.cpp src/world/Collision.cpp)
+  target_include_directories(ArenaArtSheets PRIVATE "${CMAKE_BINARY_DIR}/generated" src)
+  target_link_libraries(ArenaArtSheets PRIVATE raylib)
+
+  # Manual: from the raw voices to media/voz.
+  add_executable(ArenaVoiceBaker EXCLUDE_FROM_ALL tests/VoiceBaker.cpp)
+  target_include_directories(ArenaVoiceBaker PRIVATE "${CMAKE_BINARY_DIR}/generated" src)
+  target_link_libraries(ArenaVoiceBaker PRIVATE raylib)
+
+  add_executable(ArenaRoyalePreview tests/RoyalePreview.cpp src/royale/Content.cpp src/royale/Weapons.cpp src/royale/Perks.cpp src/royale/Arenas.cpp src/royale/ArenaWorlds.cpp src/royale/ArenaFile.cpp
+    src/royale/Match.cpp src/royale/Powers.cpp src/royale/Creatures.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/royale/Art.cpp src/royale/ArtThemes.cpp src/royale/ArtGiants.cpp src/royale/Sfx.cpp src/royale/Music.cpp src/royale/Ui.cpp src/royale/View.cpp src/royale/Weather.cpp src/royale/Giants.cpp
     src/world/Map.cpp src/world/Collision.cpp src/render/Assets.cpp)
   target_include_directories(ArenaRoyalePreview PRIVATE "${CMAKE_BINARY_DIR}/generated" src)
   target_link_libraries(ArenaRoyalePreview PRIVATE raylib)

@@ -1,7 +1,34 @@
 #include "core/UpdateService.h"
+#include <algorithm>
 #include <fstream>
 #ifdef _WIN32
 #include <windows.h>
+#endif
+#if defined(__ANDROID__)
+#include <android_native_app_glue.h>
+#include <jni.h>
+extern "C" struct android_app* GetAndroidApp(void);  // raylib
+namespace {
+// Juego.java looks for the new version, downloads it and hands it to Android.
+struct Game {
+    JNIEnv* env{nullptr}; jobject game{nullptr}; jclass type{nullptr};
+    Game() {
+        ANativeActivity* activity = GetAndroidApp()->activity; JavaVM* vm = activity->vm;
+        if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK && vm->AttachCurrentThread(&env, nullptr) != JNI_OK) { env = nullptr; return; }
+        env->PushLocalFrame(16); game = activity->clazz; type = env->GetObjectClass(game);
+    }
+    ~Game() { if (!env) return; Clear(); env->PopLocalFrame(nullptr); }
+    bool Clear() { if (!env->ExceptionCheck()) return false; env->ExceptionClear(); return true; }
+    bool Do(const char* name) { if (!env) return false; const jmethodID id = env->GetMethodID(type, name, "()V"); if (Clear()) return false; env->CallVoidMethod(game, id); return !Clear(); }
+    int Number(const char* name) { if (!env) return 3; const jmethodID id = env->GetMethodID(type, name, "()I"); if (Clear()) return 3; const int n = env->CallIntMethod(game, id); return Clear() ? 3 : n; }
+    std::string Words(const char* name) {
+        std::string out; if (!env) return out; const jmethodID id = env->GetMethodID(type, name, "()Ljava/lang/String;"); if (Clear()) return out;
+        auto s = static_cast<jstring>(env->CallObjectMethod(game, id)); if (Clear() || !s) return out;
+        if (const char* raw = env->GetStringUTFChars(s, nullptr)) { out = raw; env->ReleaseStringUTFChars(s, raw); }
+        return out;
+    }
+};
+}
 #endif
 namespace ac {
 #ifdef ARENA_ADMIN
@@ -64,11 +91,28 @@ bool UpdateService::Start(bool check) {
 #endif
 }
 void UpdateService::Check() {
+#if defined(__ANDROID__)
+    state = Game().Do("buscarVersion") ? State::Checking : State::Error; age_ = 0; return;
+#endif
     if (process_) return;
     age_=0; state=Start(true)?State::Checking:State::Error;
 }
-bool UpdateService::LaunchUpdater() { return Start(false); }
+bool UpdateService::LaunchUpdater() {
+#if defined(__ANDROID__)
+    if (Game().Do("instalarVersion")) state = State::Installing;
+    return false;  // the game stays open until Android replaces it
+#else
+    return Start(false);
+#endif
+}
 void UpdateService::Poll(float dt) {
+#if defined(__ANDROID__)
+    if ((age_ += dt) < .2f) return;
+    age_ = 0; Game game;
+    constexpr State states[] = {State::Checking, State::Current, State::Outdated, State::Error, State::Installing, State::Installing, State::Failed, State::Off};
+    state = states[std::min(7, std::max(0, game.Number("estadoVersion")))]; progress = game.Number("avanceVersion");
+    if (state == State::Outdated || state == State::Installing) detail = game.Words("versionNueva");
+#endif
 #ifdef _WIN32
     if (!process_) return;
     age_+=dt;
