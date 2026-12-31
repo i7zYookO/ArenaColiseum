@@ -194,6 +194,8 @@ void Sfx::Unload() {
     if (!ready_) return;
     Silence(); queue_.clear();
     if (speaking_) { UnloadSound(voice_); voice_ = {}; speaking_ = false; }
+    if (reading_.valid()) { const Sound s = reading_.get(); if (s.frameCount) UnloadSound(s); }
+    if (gathering_.valid()) crowd_ = gathering_.get();
     if (crowd_.frameCount) UnloadSound(crowd_);
     crowd_ = {};
     for (auto& s : voices_) { for (int v = 1; v < kVoices; ++v) UnloadSoundAlias(s[v]); UnloadSound(s[0]); }
@@ -212,8 +214,9 @@ void Sfx::Music(int theme, float volume, float fight, float boss) {
         for (size_t s = 0; s < song.size(); ++s) { files_[s] = AsFile(song[s]); stems_[s] = LoadMusicStreamFromMemory(".wav", files_[s].data(), static_cast<int>(files_[s].size())); stems_[s].looping = true; level_[s] = s ? 0.0f : 1.0f; SetMusicVolume(stems_[s], 0); }
         SetAudioStreamBufferSizeDefault(0);
         for (::Music& m : stems_) PlayMusicStream(m);
-        if (!crowd_.frameCount) { Wave w = LoadWave("media/publico/ambiente.ogg"); if (!w.frameCount) w = BuildAmbient(); crowd_ = LoadSoundFromWave(w); UnloadWave(w); }
+        if (!crowd_.frameCount && !gathering_.valid()) gathering_ = std::async(std::launch::async, [] { Wave w = LoadWave("media/publico/ambiente.ogg"); if (!w.frameCount) w = BuildAmbient(); const Sound s = LoadSoundFromWave(w); UnloadWave(w); return s; });
     }
+    if (gathering_.valid() && gathering_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) crowd_ = gathering_.get();
     const float dt = std::min(.1f, GetFrameTime());
     duck_ += ((speaking_ ? .42f : 1.0f) - duck_) * std::min(1.0f, dt * 7);
     const float want[kStems] = {.8f, .25f + .75f * std::clamp(fight, 0.0f, 1.0f), std::clamp(boss, 0.0f, 1.0f)};
@@ -234,31 +237,39 @@ void Sfx::Silence() {
 // old news are forgotten.
 void Sfx::Speak(const std::string& clip, int weight) {
     if (speaker) speaker(clip, weight);
-    if (!ready_ || !announcers) return;
+    if (!ready_ || voice * master < .01f) return;
     if (queue_.size() > 5) { auto low = std::min_element(queue_.begin(), queue_.end(), [](const Line& a, const Line& b) { return a.weight < b.weight; }); if (low->weight >= weight) return; queue_.erase(low); }
     queue_.push_back({clip, weight, GetTime()});
 }
 void Sfx::Update() {
     if (!ready_) return;
     if (speaking_ && !IsSoundPlaying(voice_)) { UnloadSound(voice_); voice_ = {}; speaking_ = false; }
-    if (speaking_) { SetSoundVolume(voice_, std::clamp(master * 1.25f, 0.0f, 1.0f)); return; }
+    if (speaking_) { SetSoundVolume(voice_, std::clamp(master * voice * 1.25f, 0.0f, 1.0f)); return; }
+    if (reading_.valid()) {
+        if (reading_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
+        voice_ = reading_.get(); if (!voice_.frameCount) { voice_ = {}; return; }
+        SetSoundVolume(voice_, std::clamp(master * voice * 1.25f, 0.0f, 1.0f)); PlaySound(voice_); speaking_ = true; return;
+    }
     while (!queue_.empty() && GetTime() - queue_.front().when > 3 + 3 * queue_.front().weight) queue_.pop_front();
     if (queue_.empty()) return;
     const std::string file = "media/voz/" + queue_.front().clip + ".ogg"; queue_.pop_front();
-    Wave w = LoadWave(file.c_str()); if (!w.frameCount) return;
-    voice_ = LoadSoundFromWave(w); UnloadWave(w); SetSoundVolume(voice_, std::clamp(master * 1.25f, 0.0f, 1.0f)); PlaySound(voice_); speaking_ = true;
+    // Aside: opening a recording would stop the picture for a moment on a phone.
+    reading_ = std::async(std::launch::async, [file] { Sound s{}; Wave w = LoadWave(file.c_str()); if (w.frameCount) { s = LoadSoundFromWave(w); UnloadWave(w); } return s; });
 }
 void Sfx::Play(Snd sound, float volume, float pitch, float pan) {
     const size_t s = static_cast<size_t>(sound);
     if (listener) listener(sound, volume, pitch, pan);
-    if (!ready_ || volume * master < .01f) return;
+    const bool shot = sound <= Snd::Blast || sound == Snd::Laser || sound == Snd::Laser2 || sound == Snd::Throw || sound == Snd::Zap || sound == Snd::Ice || sound == Snd::Reload;
+    const bool move = (sound >= Snd::Jump && sound <= Snd::Pad) || sound == Snd::Step || sound == Snd::StepSoft;
+    const float loud = master * (shot ? shots : move ? moves : 1);
+    if (!ready_ || volume * loud < .01f) return;
     const double now = GetTime();
     if (now - last_[s] < .025) return;  // a shotgun or a crowd must not stack the same sound
     last_[s] = now;
-    Sound& voice = voices_[s][next_[s]++ % kVoices];
-    SetSoundVolume(voice, std::clamp(volume, 0.0f, 1.0f) * master);
-    SetSoundPitch(voice, std::clamp(pitch, .4f, 2.5f));
-    SetSoundPan(voice, std::clamp(pan, 0.0f, 1.0f));
-    PlaySound(voice);
+    Sound& one = voices_[s][next_[s]++ % kVoices];
+    SetSoundVolume(one, std::clamp(volume, 0.0f, 1.0f) * loud);
+    SetSoundPitch(one, std::clamp(pitch, .4f, 2.5f));
+    SetSoundPan(one, std::clamp(pan, 0.0f, 1.0f));
+    PlaySound(one);
 }
 }  // namespace ac::royale

@@ -10,7 +10,8 @@ namespace ac::royale {
 enum class Theme : uint8_t { Colosseum, Neon, Jungle, Volcano, Ice, Orbital, Desert, Sky, Haunted, Candy, Ship,
     Harbor, Clock, Farm, Crystal, Circus, Castle, Rail, Lab, Reef, Dojo };
 inline constexpr int kThemeCount = 21;
-inline constexpr int kArenaCount = 21;  // arenas that come with the game; custom ones follow
+inline constexpr int kBigArenas = 21, kSmallArenas = 5;
+inline constexpr int kArenaCount = kBigArenas + kSmallArenas;  // arenas that come with the game, the tiny ones last; custom ones follow
 
 // The part of an arena, in tiles, where a match with few people is played.
 struct Heart { int x{0}, y{0}, w{0}, h{0}; };

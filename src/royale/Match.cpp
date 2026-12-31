@@ -175,9 +175,19 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
         "Mango", "Nitro", "Oso", "Pimienta", "Quásar", "Ráfaga", "Salsa", "Tornado", "Uranio", "Volcán", "Atómico", "Yeti", "Zombi", "Aguijón", "Bisonte",
         "Ciclón", "Duende", "Erizo", "Faro", "Gorila", "Hacha", "Imán", "Jabalí", "Kraken", "Limón", "Martillo", "Ninja", "Ogro", "Pulpo", "Rey"};
     config = cfgIn; theme = arena.theme; replica_ = replica;
+    // Who plays: everybody who fits. In the tiny modes the others watch, and the seed says whose turn it is.
+    std::vector<int> people, seats; for (int i = 0; i < static_cast<int>(humans.size()); ++i) if (humans[i].active) people.push_back(i);
+    const int persons = static_cast<int>(people.size()), least = IsSmall(config.mode) ? MostFighters(config.mode) : config.mode == GameMode::Test ? 1 : 2;
+    int total = std::max(cfgIn.totalFighters, config.mode == GameMode::Teams && config.together && persons > 1 ? persons * 2 : persons);  // rivals enough for all the friends
+    total = std::clamp(total, least, MostFighters(config.mode)); if (HasTeams(config.mode)) total += total % 2;
+    config.totalFighters = total;
+    const int first = IsSmall(config.mode) && persons > total ? static_cast<int>(config.seed % static_cast<uint32_t>(persons)) : 0;
+    for (int k = 0; k < std::min(total, persons); ++k) seats.push_back(people[static_cast<size_t>((first + k) % persons)]);
+    for (int i = 0; static_cast<int>(seats.size()) < total; ++i) if (std::find(people.begin(), people.end(), i) == people.end()) seats.push_back(i);
+    std::sort(seats.begin(), seats.end());
     // A crowd gets the whole arena; a few people, only its heart.
     map = MapFor(arena, config.mode == GameMode::Test || (config.mode == GameMode::Chaos && config.totalFighters > 32));
-    if (Crossfire()) {  // the quick modes: a launch pad every few steps, wherever there is air above
+    if (Crossfire() && !IsSmall(config.mode)) {  // the quick modes: a launch pad every few steps, wherever there is air above
         const int wide = world::MapWidth(map), high = world::MapHeight(map);
         for (int y = 14; y < high - 1; ++y) for (int x = 6 + (y * 7) % 11; x < wide - 6; ++x) {
             auto& row = map.rows[static_cast<size_t>(y)]; const std::string& floor = map.rows[static_cast<size_t>(y + 1)];
@@ -192,7 +202,7 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
     fighters = {}; shots.clear(); chests.clear(); drops.clear(); events.clear();
     time = 0; over = false; winner = -1; nextId_ = 1; zone = {}; hazard = {};
     toldLeft_ = 1000; potato_ = 0; wake.clear(); holes_.clear();
-    meteors_.clear(); nextHazard_ = 34; hazardTick_ = navOld_ = 0; creatureT_ = 20; lastHazard_ = colossi_ = 0; pastHazards_.clear();
+    meteors_.clear(); nextHazard_ = 34; hazardTick_ = navOld_ = 0; navNew_ = {}; creatureT_ = 20; lastHazard_ = colossi_ = 0; pastHazards_.clear();
     tracks.assign(replica ? kMaxFighters : 0, Track{});
     god = endlessAmmo = sleepers = false; lag = {};
     brain_->Reset();
@@ -201,7 +211,7 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
     const float w = world::MapWidth(map) * kTile, h = world::MapHeight(map) * kTile;
     const GameMode mode = config.mode;
     std::vector<Vector2> spawns;
-    const int total = std::clamp(cfgIn.totalFighters, mode == GameMode::Test ? 1 : 2, MostFighters(mode)), room = std::max(total, 12);
+    const int room = std::max(total, 12);
     if (mode == GameMode::Chaos) {  // everybody arrives from the edges and fights towards the centre
         spawns = nav.SpreadPoints(room > 30 ? room * 5 / 4 : room * 3, rng);
         auto edge = [&](Vector2 p) { return std::max(std::fabs(p.x / w - .5f), std::fabs(p.y / h - .5f) * .7f); };
@@ -231,7 +241,9 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
         ladder[i] = i ? options[rng.Range(0, static_cast<int>(options.size()) - 1)] : 0;
     }
     const int nameShift = rng.Range(0, kContestants - 1);
-    for (int i = 0; i < total && i < static_cast<int>(spawns.size()); ++i) {
+    for (int i : people) { fighters[i].name = humans[i].name; fighters[i].outfit = CleanOutfit(humans[i].outfit); fighters[i].color = humans[i].color; }
+    for (size_t k = 0; k < seats.size() && k < spawns.size(); ++k) {
+        const int i = seats[k];
         Fighter& f = fighters[i];
         const bool person = i < static_cast<int>(humans.size()) && humans[i].active;
         f.active = f.alive = true;
@@ -239,8 +251,8 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
         f.name = person ? humans[i].name : kBotNames[(i * 7 + nameShift) % kContestants];
         f.outfit = person ? CleanOutfit(humans[i].outfit) : RandomOutfit(rng);
         f.color = person ? humans[i].color : static_cast<uint8_t>(rng.Range(0, kColorCount - 1));
-        f.body.pos = {spawns[i].x - kBodySize.x * .5f, spawns[i].y + 8 - kBodySize.y};
-        f.aim = {spawns[i].x + 40, spawns[i].y};
+        f.body.pos = {spawns[k].x - kBodySize.x * .5f, spawns[k].y + 8 - kBodySize.y};
+        f.aim = {spawns[k].x + 40, spawns[k].y};
         SetStats(i);
         f.hp = f.stats.maxHp; f.shield = f.stats.shieldMax; f.body.dashes = f.stats.dashCharges;
         f.weapons = {0, -1};
@@ -248,16 +260,16 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
         f.invulnerable = 2;
         if (PickWeapons()) {
             f.weapons = {static_cast<int16_t>(rng.Range(1, kWeaponCount - 1)), static_cast<int16_t>(rng.Range(1, kWeaponCount - 1))};
-            for (int k = 0; k < 2; ++k) f.ammo[k] = static_cast<int16_t>(Weapon(f.weapons[k]).mag);
+            for (int h = 0; h < 2; ++h) f.ammo[h] = static_cast<int16_t>(Weapon(f.weapons[h]).mag);
         }
         if (Crossfire()) { f.items[0] = I_Hook; f.itemCount[0] = 1; }  // always there, to move faster
     }
-    if (mode == GameMode::Teams) {
+    if (HasTeams(mode)) {
         // People first, all together or shared out; the bots complete both sides.
         std::array<int, 2> size{}; int turn = 0;
-        for (bool people : {true, false}) for (int i = 0; i < kContestants; ++i) {
-            Fighter& f = fighters[i]; if (!f.active || f.human != people) continue;
-            f.team = static_cast<uint8_t>(!people ? size[1] < size[0] : config.together ? 0 : turn++ % 2);
+        for (bool person : {true, false}) for (int i = 0; i < kContestants; ++i) {
+            Fighter& f = fighters[i]; if (!f.active || f.human != person) continue;
+            f.team = static_cast<uint8_t>(!person ? size[1] < size[0] : config.together && mode != GameMode::Duel ? size[0] >= total / 2 : turn++ % 2);
             ++size[f.team]; f.color = kTeamInk[f.team];
         }
     }
@@ -266,13 +278,25 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
         std::vector<int> cast;
         for (int k = K_Brute; k < K_Colossus; ++k) cast.push_back(k);
         for (int i = static_cast<int>(cast.size()) - 1; i > 0; --i) std::swap(cast[static_cast<size_t>(i)], cast[static_cast<size_t>(rng.Range(0, i))]);
-        const int bosses = std::clamp(static_cast<int>(w * h / 900000.0f), 3, 9);
+        const int bosses = std::clamp(static_cast<int>(w * h / 900000.0f), 3, kMostBosses);
         cast.resize(static_cast<size_t>(bosses));
         std::stable_sort(cast.begin(), cast.end(), [](int a, int b) { return Creature(a).hp > Creature(b).hp; });
-        for (int i = 0; i < 6; ++i) cast.push_back(K_Guard);
-        std::vector<Vector2> homes = nav.SpreadPoints(static_cast<int>(cast.size()) - 1, rng, spawns);
-        homes.insert(homes.begin(), Middle());
+        for (int i = 0; i < 4; ++i) cast.push_back(K_Guard);
+        // One at the centre and each of the others as far as possible from the rest.
+        std::vector<Vector2> options = nav.SpreadPoints(60, rng, spawns), homes{Middle()};
+        while (homes.size() < cast.size() && !options.empty()) {
+            auto room = [&](Vector2 p) { float d = 1e9f; for (Vector2 q : homes) d = std::min(d, Vector2Distance(p, q)); return d; };
+            const auto best = std::max_element(options.begin(), options.end(), [&](Vector2 a, Vector2 b) { return room(a) < room(b); });
+            homes.push_back(*best); options.erase(best);
+        }
         for (size_t i = 0; i < homes.size() && i < cast.size(); ++i) Spawn(cast[i], homes[i]);
+        // Simple weapons lying around, so that nobody spends long with the pistol.
+        std::vector<Vector2> taken = spawns; for (const Chest& c : chests) taken.push_back(c.pos);
+        for (Vector2 p : nav.SpreadPoints(std::clamp(total, 24, 80), rng, taken)) {
+            const Rarity r = rng.Chance(.75f) ? Rarity::Common : Rarity::Uncommon; int weapon = 0;
+            for (int t = 0; t < 400 && (!weapon || Weapon(weapon).rarity != r); ++t) weapon = rng.Range(1, kWeaponCount - 1);
+            DropWeapon(p, weapon, Weapon(weapon).mag, Weapon(weapon).mag); drops.back().vel = {}; drops.back().lasting = true;
+        }
         events.clear();
     }
     zone.center = zone.fromCenter = zone.nextCenter = {w * .5f, h * .5f};
@@ -341,7 +365,7 @@ void Match::Respawn(int slot) {
         score -= std::max(0.0f, Vector2Distance(p, safe) - (zone.shrinking ? zone.nextRadius : zone.radius) * .8f) * 3;
         if (score > bestScore) { bestScore = score; best = p; }
     }
-    ++f.epoch; f.remoteGap = 0;
+    ++f.epoch; f.leash = kLeash;
     f.body = {}; f.body.pos = {best.x - kBodySize.x * .5f, best.y + 8 - kBodySize.y};
     f.alive = true; f.respawn = 0; f.hp = f.stats.maxHp; f.shield = f.stats.shieldMax; f.shieldBroken = 0;
     f.burn = f.poison = f.frozen = f.shocked = 0; f.poisonStacks = 0; f.lastHitBy = -1;
@@ -390,8 +414,16 @@ int Match::NearChest(int slot) const {
     return best;
 }
 
+// What is within reach, the closest first, for the list to choose from.
+std::vector<int> Match::Reach(int slot) const {
+    std::vector<int> all; const Vector2 c = fighters[slot].Center();
+    for (size_t i = 0; i < drops.size(); ++i) if ((drops[i].weapon >= 0 || drops[i].Extra()) && drops[i].age > .4f && Vector2Distance(drops[i].pos, c) < kReach) all.push_back(static_cast<int>(i));
+    std::sort(all.begin(), all.end(), [&](int a, int b) { return drops[static_cast<size_t>(a)].id < drops[static_cast<size_t>(b)].id; });  // a steady order: the list must not jump
+    return all;
+}
+
 int Match::NearDrop(int slot) const {
-    int best = -1; float bestDistance = 24;
+    int best = -1; float bestDistance = kReach;
     for (size_t i = 0; i < drops.size(); ++i) {
         const float d = Vector2Distance(drops[i].pos, fighters[slot].Center());
         if ((drops[i].weapon >= 0 || drops[i].Extra()) && drops[i].age > .4f && d < bestDistance) { best = static_cast<int>(i); bestDistance = d; }
@@ -411,7 +443,7 @@ int Match::RollWeapon(Rarity chest, int luck) {
 }
 
 void Match::DropWeapon(Vector2 at, int weapon, int ammo, int reserve) {
-    if (drops.size() >= 120) drops.erase(drops.begin());
+    if (drops.size() >= 200) { auto old = std::find_if(drops.begin(), drops.end(), [](const Drop& d) { return !d.lasting; }); drops.erase(old == drops.end() ? drops.begin() : old); }
     drops.push_back({nextId_++, static_cast<int16_t>(weapon), static_cast<int16_t>(ammo), static_cast<int16_t>(reserve), at, {rng.Signed() * 50, -120}, 0});
 }
 
@@ -574,7 +606,7 @@ void Match::Die(int slot, int killer, int weapon) {
             Emit(EventType::Step, killer, ladder[k.kills], k.Center(), {}, 0, k.kills);
         }
         if (config.mode == GameMode::Deathmatch && k.kills >= kDeathmatchKills) { Finish(killer); return; }
-        if (config.mode == GameMode::Teams && !k.kind && TeamScore(k.team) >= TeamGoal()) { Finish(Leader()); return; }
+        if (HasTeams(config.mode) && !k.kind && TeamScore(k.team) >= TeamGoal()) { Finish(Leader()); return; }
         if (k.alive && !k.kind) {
             ++k.streakKills;
             if (k.kills == 1 && chaos && std::none_of(fighters.begin(), fighters.begin() + kContestants, [&](const Fighter& o) { return &o != &k && o.kills > 0; })) Tell(News::FirstBlood, killer);
@@ -636,7 +668,7 @@ int Match::TeamScore(int team) const {
 
 int Match::Leader() const {
     int best = -1, side = -1;
-    if (config.mode == GameMode::Teams) {  // the best one of the side that goes ahead
+    if (HasTeams(config.mode)) {  // the best one of the side that goes ahead
         std::array<float, 2> damage{}; for (int i = 0; i < kContestants; ++i) if (fighters[i].active) damage[fighters[i].team] += fighters[i].damageDone;
         const int a = TeamScore(0), b = TeamScore(1); side = a != b ? b > a : damage[1] > damage[0];
     }
@@ -1077,11 +1109,14 @@ void Match::EndReplicaShot(uint16_t id) {
 uint32_t Match::AcceptRemoteBody(Fighter& f, const FighterInput& in, float dt) {
     // Dash charges and jumps only matter to the HUD of that player; the host
     // checks that the reported path is possible and derives what happened.
-    f.remoteGap = std::min(f.remoteGap + dt, 1.0f);
+    // Lost packets hide movement, so silence allows a longer jump; standing still does not.
+    f.leash = std::min(f.leash + 1000 * dt, kLeash + 1000 * std::min(f.silence, 1.0f));
+    if (in.sequence != f.heard) { f.heard = in.sequence; f.silence = 0; } else f.silence += dt;
     if (in.epoch != f.epoch) return 0;  // still describes the body before a respawn
     const float moved = Vector2Distance(in.pos, f.body.pos);
-    if (moved > 40 + 1000 * f.remoteGap) { ++f.epoch; return 0; }  // impossible: send it back
-    if (moved > .01f) f.remoteGap = 0;
+    const auto rock = [&](Vector2 p) { return TileUnder(map, {p.x + kBodySize.x * .5f, p.y + kBodySize.y * .5f}) == '#'; };
+    if (moved > f.leash || (rock(in.pos) && !rock(f.body.pos))) { ++f.epoch; return 0; }  // impossible: send it back
+    f.leash -= moved;
     const bool wasDashing = f.body.dashTime > 0;
     f.body.pos = in.pos; f.body.vel = in.vel;
     world::ClampToMap(map, f.body.pos);
@@ -1185,7 +1220,8 @@ void Match::StepFighter(int slot, const FighterInput& in, float dt) {
     if (in.use != f.last.use) UseItem(slot, in.pocket);
     if (!f.alive) return;
     if (in.interact != f.last.interact) {
-        const int chest = NearChest(slot), drop = NearDrop(slot);
+        int chest = NearChest(slot), drop = NearDrop(slot);
+        if (in.pick) for (int i : Reach(slot)) if (drops[static_cast<size_t>(i)].id == in.pick) { drop = i; chest = -1; }  // chosen from the list
         if (chest >= 0) OpenChest(slot, chest); else if (drop >= 0) TakeDrop(slot, drop);
     }
     // Out of bullets for good: take the other weapon, or go back to the pistol.
@@ -1246,7 +1282,7 @@ void Match::StepDrops(float dt) {
     }
     if (replica_) return;
     for (size_t i = 0; i < drops.size();) {
-        bool taken = drops[i].age > 60;
+        bool taken = drops[i].age > 60 && !drops[i].lasting;
         if (drops[i].weapon == -2 && drops[i].age > .3f)
             for (int s = 0; s < kContestants && !taken; ++s) {
                 Fighter& f = fighters[s];

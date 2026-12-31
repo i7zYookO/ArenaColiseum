@@ -35,6 +35,17 @@ if(NOT GLUED MATCHES "ArenaKeepsRunning")
   file(WRITE "${RL}/platforms/rcore_android.c" "${GLUED}")
 endif()
 
+# The picture can have fewer rows than the screen, which enlarges it by itself.
+file(READ "${RL}/platforms/rcore_android.c" GLUED)
+if(NOT GLUED MATCHES "ArenaRows")
+  string(REPLACE "    SetupFramebuffer(CORE.Window.display.width, CORE.Window.display.height);"
+    "    { extern int ArenaRows(void); const int rows = ArenaRows(), dw = CORE.Window.display.width, dh = CORE.Window.display.height, side = (dw < dh)? dw : dh; if (rows > 0 && side > rows*11/10) { CORE.Window.screen.width = (dw*rows/side + 1)/2*2; CORE.Window.screen.height = (dh*rows/side + 1)/2*2; } }\n    SetupFramebuffer(CORE.Window.display.width, CORE.Window.display.height);" GLUED "${GLUED}")
+  if(NOT GLUED MATCHES "ArenaRows")
+    message(FATAL_ERROR "raylib changed: the picture would not be smaller than the screen")
+  endif()
+  file(WRITE "${RL}/platforms/rcore_android.c" "${GLUED}")
+endif()
+
 add_library(raylib STATIC ${RL}/raudio.c ${RL}/rcore.c ${RL}/rmodels.c ${RL}/rshapes.c ${RL}/rtext.c ${RL}/rtextures.c ${RL}/utils.c)
 target_include_directories(raylib PUBLIC ${RL})
 target_compile_definitions(raylib PUBLIC GRAPHICS_API_OPENGL_ES2)

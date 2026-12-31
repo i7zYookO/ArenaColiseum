@@ -184,7 +184,7 @@ bool NetHost::Start(uint16_t port) {
     ENetAddress address{};
     address.host = ENET_HOST_ANY;
     address.port = port;
-    host_ = enet_host_create(&address, MAX_PLAYERS - 1, NUM_CHANNELS, 0, 0);
+    host_ = enet_host_create(&address, MAX_PLAYERS + 2, NUM_CHANNELS, 0, 0);  // room to tell somebody that it is full
     if (!host_) {
         lastError_ = "No se pudo abrir el puerto UDP " + std::to_string(port);
         detail::ReleaseENet();
@@ -249,9 +249,9 @@ void NetHost::Poll() {
         ++processedEvents;
         switch (event.type) {
         case ENET_EVENT_TYPE_CONNECT: {
-            if (event.data != PROTOCOL_VERSION) { enet_peer_disconnect_now(event.peer, PROTOCOL_VERSION); break; }
+            if (event.data != PROTOCOL_VERSION) { enet_peer_disconnect_now(event.peer, VersionReply(event.data)); break; }
             if (static_cast<int>(players_.size()) >= MAX_PLAYERS - 1) {
-                enet_peer_disconnect_now(event.peer, 0);
+                enet_peer_disconnect_now(event.peer, BYE_FULL);
                 break;
             }
             ConnectedPlayer player;
@@ -261,7 +261,7 @@ void NetHost::Poll() {
                    [&player](const ConnectedPlayer& existing) { return existing.slot == player.slot; }))
                 ++player.slot;
             if (player.slot >= MAX_PLAYERS) {
-                enet_peer_disconnect_now(event.peer, 0);
+                enet_peer_disconnect_now(event.peer, BYE_FULL);
                 break;
             }
             player.name = "Jugador " + std::to_string(player.slot + 1);
@@ -361,7 +361,7 @@ void NetHost::BroadcastLobbyUpdate() {
     update.arena = arena_; update.skill = skill_; update.fighters = fighters_; update.mode = mode_; update.inMatch = inMatch_;
     for (const auto& connected : players_) {
         if (connected.slot <= 0 || connected.slot >= MAX_PLAYERS) continue;
-        update.activePlayerMask |= static_cast<uint8_t>(1u << connected.slot);
+        update.activePlayerMask |= static_cast<uint16_t>(1u << connected.slot);
         CopyWireString(update.names[connected.slot], connected.name);
         update.colors[connected.slot] = static_cast<uint8_t>(connected.colorIdx % 8);
         update.outfits[connected.slot] = connected.outfit;

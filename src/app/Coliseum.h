@@ -19,7 +19,7 @@ bool ParseEndpoint(const std::string& text, std::string& host, uint16_t& port);
 
 class Coliseum {
 public:
-    enum class Page { Home, Setup, Online, Lobby, Character, Draw, Arsenal, Modes, Options, Editor, Playing };
+    enum class Page { Home, Play, Setup, Online, Custom, Lobby, Character, Draw, Arsenal, Modes, Options, Editor, Playing };
     enum class Action { None, Quit, ClassicArena, Endless, ClassicEditor, Cosmetics };
     struct Pointer { Vector2 at{}; bool pressed{false}, down{false}; };
 
@@ -46,7 +46,11 @@ private:
     bool ArenaCard(int id, const royale::Arena& arena, const RenderTexture2D* preview, Rectangle r, bool selected, bool active);
     RenderTexture2D MakePreview(const royale::Arena& arena);
     void ReloadArenas();
-    void PickArena(int arena) { profile_.arena = arena; theme_ = static_cast<int>(arenas_[arena].theme); }
+    void PickArena(int arena) { profile_.Arena(profile_.mode) = arena; if (arena >= 0) theme_ = static_cast<int>(arenas_[static_cast<size_t>(arena)].theme); }
+    std::vector<int> Choices(royale::GameMode mode) const;  // the arenas of that mode; first, a random one
+    bool ArenaCard(int id, int arena, royale::GameMode mode, Rectangle r, bool selected, bool active);
+    royale::MatchConfig RoomRules();
+    void PlayPage(); void CustomPage();
     void Hero(const royale::Outfit& outfit, int color, Vector2 feet, float scale, int pose, bool weapon = false);
     // Wardrobe.cpp: clothes, weapon skins and the drawing of the player.
     void DrawPage();
@@ -91,6 +95,9 @@ private:
     void UpdateCloud();
     void AutoUpdate(float dt);
     void AudioOptions(float x, float y, float w);
+    void Measure(const royale::Match* match);  // pictures per second, and the automatic graphics
+    void Take(int row);  // -1: what is marked in the list
+    float countT_{0}; int count_{0}, rate_{0}, struggling_{0}, offers_{0};
     bool Escape() const { return royale::BackPressed() && ui_.focus < 0 && !hud_; }
     // Phones: fingers, the controls on the screen and their editor.
     void ReadFingers(const std::vector<Finger>* fake, float dt);
@@ -127,6 +134,12 @@ private:
     int tab_{0}, theme_{0};
     bool paused_{false}, chatting_{false}, recorded_{false}, typing_{false};
     size_t chatSeen_{0};
+    // The public server.
+    int findMode_{0}, person_{-1};
+    Page exit_{Page::Custom};  // where the room was opened from
+    bool picking_{false};      // choosing the arena of a room, not of a match offline
+    int lastArena_{-1};
+    void PersonButtons(int slot, Rectangle r);
     royale::FighterInput counters_{};
     int newRecord_{0};
 #ifdef ARENA_ADMIN

@@ -14,14 +14,19 @@ adb shell settings put secure immersive_mode_confirmations confirmed  # that not
 APP=com.yooko.arenacoliseum; adb logcat -c
 # Whatever happens, the log stays.
 trap 'adb logcat -d | grep -iE "raylib|arenacoliseum|DEBUG  *:|AndroidRuntime|ANR in" | tail -400 > "$OUT/android-registro.txt"' EXIT
-adb shell am start -W -n $APP/.Juego; sleep 12
+abre() { adb shell am start -W -n $APP/.Juego | tee "$OUT/abrir.txt"; grep -q 'Status: ok' "$OUT/abrir.txt"; }
+if ! abre; then  # where it is stuck, and once more: the virtual phone sometimes fails by itself
+  echo "no abrio a la primera"; adb root >/dev/null; sleep 3; adb shell 'debuggerd -b $(pidof '$APP')' > "$OUT/atorado.txt" 2>&1
+  adb logcat -d | tail -300 > "$OUT/atorado-registro.txt"; adb shell am force-stop $APP; sleep 5; abre || exit 1
+fi
+sleep 12
 foto() { adb exec-out screencap -p > "$OUT/android-$1.png"; }
 foto 1-inicio
 # Canvas of 640x360 centred on the landscape screen.
 read -r W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' '); [ "$W" -lt "$H" ] && { T=$W; W=$H; H=$T; }
 toca() { adb shell input tap $(( W / 2 + ($1 - 320) * H / 360 )) $(( $2 * H / 360 )); sleep "${3:-1}"; }
 toca 90 268; foto 2-controles; toca 370 260
-toca 140 155 2; foto 3-arenas; toca 520 312 4; foto 4-juego
+toca 140 155 2; foto 3-tres-modos; toca 120 304 2; foto 3-arenas; toca 360 50 2; foto 3-duelo; toca 60 50; toca 520 312 4; foto 4-juego
 cmp -s "$OUT/android-1-inicio.png" "$OUT/android-4-juego.png" && { echo "los toques no llegan al juego"; exit 1; }
 # Both sticks: walk to the right, then aim up and shoot.
 adb shell input swipe $((W / 2 - 320 * H / 360)) $((266 * H / 360)) $((W / 2 - 270 * H / 360)) $((266 * H / 360)) 1500 & sleep 1; foto 5-caminar; wait $!
@@ -29,7 +34,7 @@ SALA=$(tr -d ' \r\n' < mobile/prueba/sala.txt 2>/dev/null)
 if [ -n "$SALA" ]; then
   # Join, with the keyboard of the phone, a room open on a real PC far from here.
   adb shell am force-stop $APP; adb shell am start -W -n $APP/.Juego; sleep 8
-  toca 140 197; toca 465 141 3
+  toca 140 155; toca 520 304; toca 465 141 3
   # Without the hyphen: the game writes it by itself.
   C=${SALA//-/}; adb shell input text "${C,,}"; sleep 2; foto 6-teclado
   adb shell dumpsys input_method | grep -m1 mInputShown

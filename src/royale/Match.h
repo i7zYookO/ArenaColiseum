@@ -9,6 +9,7 @@
 #include <array>
 #include <bitset>
 #include <cstdint>
+#include <future>
 #include <memory>
 #include <string>
 #include <vector>
@@ -22,6 +23,8 @@ inline constexpr Vector2 kBodySize{10, 16};
 inline constexpr float kDashRefill = 6.0f;  // seconds per charge without any power
 
 struct FighterInput {
+    uint32_t sequence{0};  // of the packet this came in
+    uint16_t pick{0};      // with interact: the id of the drop chosen, 0 = the closest
     float move{0};
     bool jump{false}, down{false}, dash{false}, fire{false}, shield{false};
     Vector2 aim{};
@@ -54,8 +57,18 @@ uint32_t MoveBody(const world::Map& map, Body& body, const FighterInput& in, con
 
 struct Offer { std::array<uint8_t, 3> perks{}; };
 
-enum class GameMode : uint8_t { Chaos, Deathmatch, Teams, GunGame, Test };
-inline constexpr int kModeCount = 4;  // the ones everybody can play
+enum class GameMode : uint8_t { Chaos, Deathmatch, Teams, GunGame, Duel, Pairs, Test };
+inline constexpr int kModeCount = 6;  // the ones everybody can play
+// One against one and two against two: a fixed number of people in a tiny arena.
+constexpr bool IsSmall(GameMode mode) { return mode == GameMode::Duel || mode == GameMode::Pairs; }
+constexpr bool HasTeams(GameMode mode) { return mode == GameMode::Teams || IsSmall(mode); }
+inline constexpr int kAnyArena = -1;  // a different one every time
+constexpr bool Fits(GameMode mode, int arena) { return arena < 0 || mode == GameMode::Test || IsSmall(mode) == (arena >= kBigArenas && arena < kArenaCount); }
+inline int AnyArena(GameMode mode, Rng& rng, int last = kAnyArena) {
+    const int from = IsSmall(mode) ? kBigArenas : 0, to = IsSmall(mode) ? kArenaCount - 1 : kBigArenas - 1;
+    int arena; do arena = rng.Range(from, to); while (arena == last);
+    return arena;
+}
 inline constexpr int kCrowd = 75;     // how many play Chaos unless somebody changes it
 inline constexpr int kLadder = 15;   // kills that win a Gun Game
 inline constexpr int kDeathmatchKills = 20;
@@ -63,7 +76,7 @@ const char* ModeName(GameMode mode);
 inline constexpr const char* kTeamNames[2] = {"Rojos", "Azules"};
 inline constexpr uint8_t kTeamInk[2] = {1, 2};  // their colours, among the ones of the fighters
 // Chaos is a crowd; the modes that count kills need room to come back.
-constexpr int MostFighters(GameMode mode) { return mode == GameMode::Chaos || mode == GameMode::Test ? kContestants : 30; }
+constexpr int MostFighters(GameMode mode) { return mode == GameMode::Duel ? 2 : mode == GameMode::Pairs ? 4 : mode == GameMode::Chaos || mode == GameMode::Test ? kContestants : 30; }
 
 // Enemies that belong to the arena. They never win and never fight each other.
 enum Kind : uint8_t {
@@ -99,6 +112,9 @@ struct CreatureDef {
 };
 const CreatureDef& Creature(int kind);
 
+constexpr int kMostBosses = 5;
+constexpr float kReach = 30;   // pixels to what lies on the ground
+constexpr float kLeash = 200;  // pixels a person can move at once
 struct Fighter {
     bool active{false}, alive{false}, human{false};
     std::string name;
@@ -136,7 +152,9 @@ struct Fighter {
     int8_t burnOwner{-1}, poisonOwner{-1}, lastHitBy{-1};
     float burnPower{1}, poisonPower{1};
     uint8_t epoch{0};  // changes whenever the host moves the body by itself
-    float remoteGap{0};
+    float leash{kLeash}, silence{0};  // how far a person can still have moved, and seconds without news of them
+    uint32_t heard{0};
+    Vector2 nest{};  // creatures: the place they never go far from
     Vector2 net{};  // last position the host reported, on guests
     bool hidden{false};  // guests: too far away for the host to tell where exactly
     std::array<uint8_t, 6> moves{};
@@ -178,6 +196,7 @@ struct Drop {
     int16_t ammo{0}, reserve{-1};  // -1: as many as a new one
     Vector2 pos{}, vel{};
     float age{0};
+    bool lasting{false};  // part of the arena since the beginning
     int Extra() const { return weapon <= -10 ? -10 - weapon : 0; }
     static int16_t OfItem(int item) { return static_cast<int16_t>(-10 - item); }
 };
@@ -283,11 +302,11 @@ public:
     bool Contestant(int slot) const { return fighters[slot].active && !fighters[slot].kind; }
     int Leader() const;            // most kills, for the modes that count them
     bool Crossfire() const { return PickWeapons() || config.mode == GameMode::GunGame; }
-    bool PickWeapons() const { return config.mode == GameMode::Deathmatch || config.mode == GameMode::Teams; }  // any weapon, at any time
-    float TimeLimit() const { return config.mode == GameMode::Deathmatch ? 300.0f : config.mode == GameMode::Teams ? 420.0f : config.mode == GameMode::GunGame ? 480.0f : 0.0f; }
+    bool PickWeapons() const { return config.mode == GameMode::Deathmatch || HasTeams(config.mode); }  // any weapon, at any time
+    float TimeLimit() const { return config.mode == GameMode::Deathmatch ? 300.0f : config.mode == GameMode::Teams ? 420.0f : IsSmall(config.mode) ? 240.0f : config.mode == GameMode::GunGame ? 480.0f : 0.0f; }
     int TeamScore(int team) const;
-    int TeamGoal() const { return std::clamp(config.totalFighters * 4, 30, 80); }  // kills between all of them
-    bool Won(int slot) const { return winner >= 0 && slot >= 0 && (slot == winner || (config.mode == GameMode::Teams && fighters[slot].team == fighters[winner].team)); }
+    int TeamGoal() const { return config.mode == GameMode::Duel ? 7 : config.mode == GameMode::Pairs ? 12 : std::clamp(config.totalFighters * 4, 30, 80); }  // kills between all of them
+    bool Won(int slot) const { return winner >= 0 && slot >= 0 && (slot == winner || (HasTeams(config.mode) && fighters[slot].active && fighters[slot].team == fighters[winner].team)); }
     bool EndlessAmmo(int slot, int weapon) const { return config.mode != GameMode::Chaos || weapon == 0 || fighters[slot].kind || endlessAmmo || During(HazardKind::EndlessAmmo); }
     bool During(HazardKind kind) const { return hazard.kind == kind && hazard.Active() && hazard.left > 0; }
     Stats MovingStats(int slot) const;  // with adrenaline and the event of the arena
@@ -325,7 +344,7 @@ public:
     int NearestEnemy(Vector2 from, int self, float range, bool needSight, const Mask& ignore = {}) const;
     bool Foes(int a, int b) const {
         if (a == b || (a >= 0 && fighters[a].kind && fighters[b].kind)) return false;
-        return config.mode != GameMode::Teams || a < 0 || fighters[a].kind || fighters[b].kind || fighters[a].team != fighters[b].team;
+        return !HasTeams(config.mode) || a < 0 || fighters[a].kind || fighters[b].kind || fighters[a].team != fighters[b].team;
     }
     bool Sees(Vector2 a, Vector2 b) const;
     void SetStats(int slot);
@@ -352,6 +371,8 @@ public:
     // Index of what "interact" would take, or -1.
     int NearChest(int slot) const;
     int NearDrop(int slot) const;
+    std::vector<int> Reach(int slot) const;
+    int Bosses() const;  // the ordinary ones that are alive
     void ClearEvents() { events.clear(); }
 
 private:
@@ -418,7 +439,8 @@ private:
     struct Hole { Vector2 at; uint32_t mask; float left; };
     std::vector<Hole> holes_;  // blocks that come back after a while
     void StepHoles(float dt);
-    float nextHazard_{30}, hazardTick_{0}, navOld_{0}, creatureT_{20};
+    float nextHazard_{30}, hazardTick_{0}, navOld_{0}, navWait_{0}, creatureT_{20};
+    std::shared_future<std::shared_ptr<NavGraph>> navNew_;
     int lastHazard_{0}, colossi_{0};
     std::vector<int> pastHazards_;
     std::unique_ptr<class BotBrain> brain_;

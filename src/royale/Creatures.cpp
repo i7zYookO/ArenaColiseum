@@ -110,12 +110,14 @@ int Match::Spawn(int kind, Vector2 at) {
     }
     f.weapons = {static_cast<int16_t>(Creature(kind).arms[static_cast<size_t>(rng.Range(0, 2))]), -1};
     f.ammo[0] = static_cast<int16_t>(MagSize(f, f.weapons[0]));
-    f.hp = f.stats.maxHp; f.invulnerable = 1; f.special = 3; f.home = at;
+    f.hp = f.stats.maxHp; f.invulnerable = 1; f.special = 3; f.home = f.nest = at;
     f.body.pos = {at.x - kBodySize.x * .5f, at.y + 8 - kBodySize.y};
     f.aim = {at.x + 40, at.y};
     Emit(EventType::Respawn, slot, 0, f.Center());
     return slot;
 }
+
+int Match::Bosses() const { return static_cast<int>(std::count_if(fighters.begin() + kContestants, fighters.end(), [](const Fighter& f) { return f.active && f.alive && IsBoss(f.kind) && !IsGiant(f.kind); })); }
 
 void Match::Remove(int slot) {
     if (slot > 0) fighters[static_cast<size_t>(slot)].active = fighters[static_cast<size_t>(slot)].alive = false;

@@ -1,0 +1,47 @@
+# The public server alone: no window, no sound, no raylib library. For Linux, and
+# it also builds on Windows to try it at home.
+#   cmake -S servidor -B build-servidor -DCMAKE_BUILD_TYPE=Release && cmake --build build-servidor
+cmake_minimum_required(VERSION 3.22)
+get_filename_component(ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+file(STRINGS "${ROOT}/version.txt" ARENA_VERSION LIMIT_COUNT 1)
+project(ArenaServidor VERSION ${ARENA_VERSION} LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+include(FetchContent)
+# Same pinned versions as the game; only the sources are wanted.
+FetchContent_Declare(raylib GIT_REPOSITORY https://github.com/raysan5/raylib.git GIT_TAG 5.5 GIT_SHALLOW ON SOURCE_SUBDIR sin-cmake)
+FetchContent_Declare(enet GIT_REPOSITORY https://github.com/lsalzman/enet.git GIT_TAG 5a9c537fd464b3c6d3c55e1d3bd47588faf71b42 SOURCE_SUBDIR sin-cmake)
+FetchContent_MakeAvailable(raylib enet)
+file(WRITE "${CMAKE_BINARY_DIR}/generated/raylib_actual.h" "#pragma once\n#include \"${raylib_SOURCE_DIR}/src/raylib.h\"\n")
+file(WRITE "${CMAKE_BINARY_DIR}/generated/raymath_actual.h" "#pragma once\n#include \"${raylib_SOURCE_DIR}/src/raymath.h\"\n")
+add_library(enet STATIC ${enet_SOURCE_DIR}/callbacks.c ${enet_SOURCE_DIR}/compress.c ${enet_SOURCE_DIR}/host.c ${enet_SOURCE_DIR}/list.c
+  ${enet_SOURCE_DIR}/packet.c ${enet_SOURCE_DIR}/peer.c ${enet_SOURCE_DIR}/protocol.c ${enet_SOURCE_DIR}/unix.c ${enet_SOURCE_DIR}/win32.c)
+target_include_directories(enet PUBLIC ${enet_SOURCE_DIR}/include)
+if(NOT WIN32)
+  target_compile_definitions(enet PRIVATE HAS_FCNTL=1 HAS_POLL=1 HAS_GETADDRINFO=1 HAS_GETNAMEINFO=1 HAS_INET_PTON=1 HAS_INET_NTOP=1 HAS_MSGHDR_FLAGS=1 HAS_SOCKLEN_T=1)
+endif()
+find_package(Threads REQUIRED)
+set(RULES)
+foreach(name Content Weapons Perks Arenas ArenaWorlds ArenaFile Match Powers Creatures Chaos Bots Session)
+  list(APPEND RULES "${ROOT}/src/royale/${name}.cpp")
+endforeach()
+add_library(reglas STATIC ${RULES} ${ROOT}/src/world/Map.cpp ${ROOT}/src/world/Collision.cpp ${ROOT}/src/server/SinPantalla.cpp ${ROOT}/src/server/Server.cpp
+  ${ROOT}/src/net/NetRuntime.cpp ${ROOT}/src/net/NetHost.cpp ${ROOT}/src/net/NetClient.cpp ${ROOT}/src/net/Rendezvous.cpp)
+target_include_directories(reglas PUBLIC "${CMAKE_BINARY_DIR}/generated" "${ROOT}/src")
+target_link_libraries(reglas PUBLIC enet Threads::Threads)
+target_compile_definitions(reglas PUBLIC ARENA_VERSION_STRING="${ARENA_VERSION}")
+if(WIN32)
+  target_compile_definitions(reglas PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN NOGDI NOUSER)
+  target_link_libraries(reglas PUBLIC ws2_32 winmm winhttp bcrypt)
+endif()
+add_executable(ArenaServidor ${ROOT}/src/server/main.cpp)
+target_link_libraries(ArenaServidor PRIVATE reglas)
+# People made of bots that really connect: rules of the server, and how many it holds.
+add_executable(ArenaServidorPrueba ${ROOT}/tests/ServerTest.cpp)
+target_link_libraries(ArenaServidorPrueba PRIVATE reglas)
+if(NOT WIN32)  # one file that runs on any Linux
+  target_link_options(ArenaServidor PRIVATE -static-libstdc++ -static-libgcc)
+endif()

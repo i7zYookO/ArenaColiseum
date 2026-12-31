@@ -36,7 +36,8 @@ void Coliseum::Collect(const royale::Match& m, int me, bool played) {
     if (recorded_) return;
     recorded_ = true; coinLines_.clear();
     if (testing_ || m.config.mode == GameMode::Test) return;
-    const Fighter& f = m.fighters[me]; const bool won = m.over && m.Won(me);
+    const Fighter& f = m.fighters[me]; if (!f.active && !f.place) { coinsWon_ = 0; return; }  // only watched
+    const bool won = m.over && m.Won(me);
     auto pay = [&](int n, const std::string& why) { if (n > 0) { coinLines_.push_back({why, n}); coinsWon_ += n; } };
     coinsWon_ = 0;
     if (played) pay(kPay.play, "Por jugar");

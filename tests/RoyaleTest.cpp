@@ -1,4 +1,5 @@
 // Headless checks of the Coliseo mode: content, arenas and complete bot matches.
+#include "world/Collision.h"
 #include "royale/Match.h"
 #include "raymath.h"
 #include <algorithm>
@@ -163,7 +164,13 @@ void TestModes() {
 }
 
 void TestArenas() {
-    for (const Arena& a : BuildArenas()) {
+    const auto all = BuildArenas(); Require(all.size() == static_cast<size_t>(kArenaCount), "how many arenas there are");
+    for (int i = kBigArenas; i < kArenaCount; ++i) {  // the tiny ones: every place reached, and the same on both sides
+        const Arena& a = all[static_cast<size_t>(i)]; NavGraph g; g.Build(a.map); const size_t w = a.map.rows[0].size();
+        Require(g.MainArea().size() * 100 >= static_cast<size_t>(g.NodeCount()) * 95, a.map.name + ": too many unreachable places"); Require(w <= 60 && a.map.rows.size() <= 30, a.map.name + ": not tiny");
+        for (const auto& r : a.map.rows) { Require(r.size() == w, a.map.name + ": ragged rows"); for (size_t x = 0; x < w; ++x) Require(r[x] == r[w - 1 - x], a.map.name + ": one side is better"); }
+    }
+    for (int i = 0; i < kBigArenas; ++i) { const Arena& a = all[static_cast<size_t>(i)];
         NavGraph g; g.Build(a.map);
         const std::string name = a.map.name;
         Require(g.MainArea().size() * 100 >= static_cast<size_t>(g.NodeCount()) * 95, name + ": too many unreachable places");
@@ -273,8 +280,8 @@ void FindRests(const std::string& file) {
 
 // Events must also work where there is a roof instead of a sky.
 void TestShipEvents() {
-    const Arena ship = BuildArenas()[kArenaCount - 1];
-    Match m; MatchConfig c; c.mode = GameMode::Test; c.totalFighters = 1; c.seed = 5; m.Start(ship, c, {PlayerEntry{"P", 0, 0, true}}); m.drops.clear();
+    const Arena ship = BuildArenas()[kBigArenas - 1];
+    Match m; MatchConfig c; c.mode = GameMode::Test; c.totalFighters = 1; c.seed = 5; m.Start(ship, c, {PlayerEntry{"P", {}, 0, true}}); m.drops.clear();
     std::array<FighterInput, kMaxFighters> in{}; std::set<int> decks;
     m.StartHazard(HazardKind::Loot, 0); for (int i = 0; i < 180; ++i) m.Step(in, kDt);
     Require(m.drops.size() >= 6, "loot rain inside the ship");
@@ -292,8 +299,9 @@ void TestMatches(int rounds, GameMode mode, int slice = 0, int slices = 1) {
     const auto arenas = BuildArenas();
     std::array<FighterInput, kMaxFighters> none{};
     int finals = 0, combos = 0, perks = 0, chests = 0, zoneDeaths = 0, kills = 0, matches = 0;
-    double slowest = 0;
+    double slowest = 0; int most = 0; std::array<int, 4> together{}; std::array<int, 2> armed{};
     for (int round = 0; round < rounds; ++round) for (size_t a = slice; a < arenas.size(); a += slices) {
+        if (!Fits(mode, static_cast<int>(a))) continue;
         Match m; MatchConfig c; c.arena = static_cast<int>(a); if (mode == GameMode::Chaos) c.totalFighters = kCrowd; c.seed = 100 + round * 31 + static_cast<uint32_t>(a); c.skill = static_cast<BotSkill>((round + a) % 3); c.mode = mode;
         m.Start(arenas[a], c, {});
         const auto t0 = std::chrono::steady_clock::now(); int steps = 0; std::string line;
@@ -302,6 +310,12 @@ void TestMatches(int rounds, GameMode mode, int slice = 0, int slices = 1) {
             for (const auto& e : m.events) { bosses += e.type == EventType::Kill && e.a >= kContestants && IsBoss(m.fighters[e.a].kind); digs += e.type == EventType::Dig; hazards += e.type == EventType::Hazard; if (e.type == EventType::Kill && e.a >= kContestants) continue; kills += e.type == EventType::Kill; finals += e.type == EventType::Kill && e.value > 0; zoneDeaths += e.type == EventType::Kill && e.b == 255; combos += e.type == EventType::ComboUnlocked; perks += e.type == EventType::PerkTaken; chests += e.type == EventType::ChestOpen; }
             m.ClearEvents();
             if (mode == GameMode::Chaos && steps % 60 == 0) {
+                most = std::max(most, m.Bosses());
+                for (int i = 0; i < kContestants; ++i) if (m.fighters[i].active && m.fighters[i].alive) {
+                    int beside = 0; for (int k = kContestants; k < kMaxFighters; ++k) { const Fighter& b = m.fighters[k]; beside += b.active && b.alive && IsBoss(b.kind) && !IsGiant(b.kind) && std::fabs(b.Center().x - m.fighters[i].Center().x) < 260 && std::fabs(b.Center().y - m.fighters[i].Center().y) < 150; }
+                    together[std::min(beside, 3)] += 1;
+                }
+                if (steps == 1800) for (int i = 0; i < kContestants; ++i) if (m.fighters[i].active && m.fighters[i].alive) { ++armed[m.fighters[i].weapons[0] > 0 || m.fighters[i].weapons[1] > 0]; }
                 if (steps % 3600 == 0) line += " " + std::to_string(m.InPlay()) + "/" + std::to_string(static_cast<int>(m.zone.radius));
                 const int when = m.time < 15 ? 0 : m.time < 45 ? 1 : m.time < 90 ? 2 : 3;
                 for (int i = 0; i < kContestants; ++i) if (m.fighters[i].active && m.fighters[i].alive) { int near = 0; const Vector2 p = m.fighters[i].Center();
@@ -317,21 +331,55 @@ void TestMatches(int rounds, GameMode mode, int slice = 0, int slices = 1) {
     }
     std::cout << "  " << matches << " partidas: " << kills << " muertes (" << finals << " definitivas, " << zoneDeaths << " por zona), " << chests << " cofres, " << perks << " mejoras, " << combos << " combos, " << slowest << " ms por paso, el peor " << longest << "; jefes caidos " << bosses << ", bloques rotos " << digs << " veces, eventos " << hazards << "\n";
     if (mode == GameMode::Chaos) for (int k = 0; k < 4; ++k) std::cout << "  rivales en pantalla " << (k == 0 ? "0-15 s" : k == 1 ? "15-45 s" : k == 2 ? "45-90 s" : "despues") << ": " << seen[k] / std::max(1, looks[k]) << ", con mas de 6: " << 100 * crowded[k] / std::max(1, looks[k]) << "%\n";
+    if (mode == GameMode::Chaos) {
+        const int looks4 = std::max(1, together[0] + together[1] + together[2] + together[3]);
+        std::cout << "  jefes a la vez: " << most << "; en pantalla uno " << 100.0 * together[1] / looks4 << "%, dos " << 100.0 * together[2] / looks4 << "%, tres " << 100.0 * together[3] / looks4 << "%; con arma a los 30 s: " << 100 * armed[1] / std::max(1, armed[0] + armed[1]) << "%\n";
+        Require(most <= kMostBosses, "too many bosses"); Require(together[3] * 500 < looks4, "bosses in a bunch");
+    }
     Require(slowest < 4, "a step must fit easily in a frame");
-    if (mode != GameMode::Chaos) { Require(kills > matches * 20, "people fight"); return; }
+    if (mode != GameMode::Chaos) { Require(kills > matches * (IsSmall(mode) ? 5 : 20), "people fight"); return; }
     Require(bosses > 0 && digs > 0 && hazards >= matches, "the arena takes part");
     Require(chests > matches * 12, "bots open chests");
     Require(combos > matches * 3, "bots reach combos");
     Require(zoneDeaths * 4 < kills, "most deaths come from fights");
+}
+// Whoever stands still does not tremble: always on the ground, at the same place.
+void TestStanding() {
+    const auto arenas = BuildArenas(); std::array<FighterInput, kMaxFighters> in{}; std::string bad;
+    for (size_t a = 0; a < arenas.size(); ++a) for (uint32_t seed = 1; seed < 9; ++seed) {
+        Match m; MatchConfig c; c.arena = static_cast<int>(a); c.mode = GameMode::Test; c.totalFighters = 1; c.seed = seed * 71;
+        m.Start(arenas[a], c, {PlayerEntry{"Quieto", {}, 0, true}}); m.god = true;
+        for (int i = 0; i < 240; ++i) m.Step(in, kDt);
+        const Vector2 at = m.fighters[0].body.pos; int air = 0, moved = 0;
+        for (int i = 0; i < 240; ++i) { m.Step(in, kDt); air += !m.fighters[0].body.onGround; moved += Vector2Distance(at, m.fighters[0].body.pos) > .01f; }
+        if (air || moved) bad += " " + std::to_string(a) + ":" + std::to_string(seed) + "(" + std::to_string(air) + "," + std::to_string(moved) + ")'" + ac::world::TileAt(m.map, static_cast<int>(m.fighters[0].Center().x / 16), static_cast<int>(m.fighters[0].Center().y / 16) + 1) + "'";
+    }
+    Require(bad.empty(), "somebody trembles while standing:" + bad);
+}
+// Who plays when there are more people, or fewer, than places.
+void TestSeats() {
+    const auto arenas = BuildArenas();
+    auto crowd = [](std::vector<int> slots) { std::vector<PlayerEntry> p(16); for (int s : slots) p[static_cast<size_t>(s)] = {"P" + std::to_string(s), {}, 0, true}; return p; };
+    auto start = [&](Match& m, GameMode mode, std::vector<int> slots, uint32_t seed, int total, bool together, bool replica = false) { MatchConfig c; c.mode = mode; c.arena = IsSmall(mode) ? kBigArenas : 0; c.seed = seed; c.totalFighters = total; c.together = together; m.Start(arenas[static_cast<size_t>(c.arena)], c, crowd(slots), replica); };
+    auto count = [](const Match& m, bool human) { int n = 0; for (int i = 0; i < kContestants; ++i) n += m.fighters[i].active && m.fighters[i].human == human; return n; };
+    { Match m; start(m, GameMode::Duel, {0, 5}, 7, 2, true); Require(m.fighters[0].active && m.fighters[5].active && m.fighters[0].team != m.fighters[5].team && count(m, false) == 0, "two people, one on each side, whatever their places"); }
+    { Match m; start(m, GameMode::Duel, {0}, 7, 2, true); Require(count(m, true) == 1 && count(m, false) == 1, "alone: a bot"); }
+    { std::array<int, 16> played{}; for (uint32_t s = 0; s < 5; ++s) { Match m, copy; start(m, GameMode::Duel, {0, 1, 2, 4, 9}, 1000 + s, 2, true); start(copy, GameMode::Duel, {0, 1, 2, 4, 9}, 1000 + s, 2, true, true); Require(count(m, true) == 2, "only two");
+        for (int i = 0; i < 16; ++i) { played[static_cast<size_t>(i)] += m.fighters[i].active; Require(m.fighters[i].active == copy.fighters[i].active && m.fighters[i].team == copy.fighters[i].team, "every PC agrees on who plays"); } }
+      for (int i : {0, 1, 2, 4, 9}) Require(played[static_cast<size_t>(i)] == 2, "everybody gets a turn"); }
+    { Match m; start(m, GameMode::Pairs, {0, 1, 2}, 7, 4, true); int red = 0, blue = 0; for (const auto& f : m.fighters) if (f.active) ++(f.team ? blue : red); Require(red == 2 && blue == 2 && count(m, true) == 3, "pairs"); }
+    { std::vector<int> all; for (int i = 0; i < 16; ++i) all.push_back(i);
+      for (GameMode mode : {GameMode::Chaos, GameMode::Deathmatch, GameMode::Teams, GameMode::GunGame}) for (bool together : {true, false}) { Match m; start(m, mode, all, 7, 4, together); Require(count(m, true) == 16, std::string("sixteen people play ") + ModeName(mode));
+        if (mode == GameMode::Teams) { int red = 0, blue = 0; for (const auto& f : m.fighters) if (f.active) ++(f.team ? blue : red); Require(red == blue, "even teams"); } } }
 }
 // Doing nothing must not be a good strategy.
 void TestIdlePlayer() {
     const auto arenas = BuildArenas();
     std::array<FighterInput, kMaxFighters> none{};
     int total = 0, count = 0; std::string places;
-    for (int round = 0; round < 1; ++round) for (size_t a = 0; a < arenas.size(); ++a) {
+    for (int round = 0; round < 1; ++round) for (size_t a = 0; a < static_cast<size_t>(kBigArenas); ++a) {
         Match m; MatchConfig c; c.arena = static_cast<int>(a); c.seed = 900 + round * 17 + static_cast<uint32_t>(a); c.skill = BotSkill::Medium;
-        m.Start(arenas[a], c, {PlayerEntry{"Quieto", 0, 0, true}});
+        m.Start(arenas[a], c, {PlayerEntry{"Quieto", {}, 0, true}});
         while (!m.over && m.time < 720) { m.Step(none, kDt); m.ClearEvents(); }
         total += m.fighters[0].place; ++count; places += " " + std::to_string(m.fighters[0].place) + "(" + std::to_string(m.fighters[0].deaths) + ")";
     }
@@ -344,7 +392,9 @@ int main(int argc, char** argv) {
         std::cout << std::unitbuf;
         // Each part can run on its own (and at the same time as the others).
         const std::string part = argc > 1 ? argv[1] : "todo"; const bool all = part == "todo"; const int rounds = argc > 2 ? std::atoi(argv[2]) : 2;
+        if (part == "parado") TestStanding();
         if (part == "quieto") TestIdlePlayer();
+        if (part == "duelos") { TestSeats(); TestMatches(3, GameMode::Duel); TestMatches(3, GameMode::Pairs); }
         if (part == "escalones") FindLedges(argc > 2 ? argv[2] : "ArenaLedges.inc");
         if (part == "apoyos") FindRests(argc > 2 ? argv[2] : "ArenaRests.inc");
         if (part == "mapas") { SetTraceLogLevel(LOG_NONE); DrawMaps(argc > 2 ? argv[2] : "."); }

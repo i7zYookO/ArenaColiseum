@@ -26,10 +26,19 @@ if ($Publish) {
 if ($LASTEXITCODE) { throw 'Fallo CMake.' }
 # FetchContent can reconfigure raylib while several Visual Studio projects start.
 # Build sequentially so those projects do not contend for the same MSBuild logs.
-& cmake --build $BuildDirectory --config Release --target ArenaColiseum ArenaNetLoopbackTest ArenaNetTunnelTest ArenaRoomTest ArenaSessionTest ArenaRoyaleTest ArenaGameplayRegression --parallel 1
+& cmake --build $BuildDirectory --config Release --target ArenaColiseum ArenaNetLoopbackTest ArenaNetTunnelTest ArenaRoomTest ArenaSessionTest ArenaServerTest ArenaRoyaleTest ArenaGameplayRegression --parallel 1
 if ($LASTEXITCODE) { throw 'Fallo compilacion.' }
 & ctest --test-dir $BuildDirectory -C Release --output-on-failure
-if ($LASTEXITCODE) { throw 'Fallaron las pruebas; no se crea release.' }
+if ($LASTEXITCODE) {
+    # In GitHub, name what failed where it can be read without the log.
+    if ($env:GITHUB_ACTIONS) {
+        $logs=Join-Path $BuildDirectory 'Testing/Temporary'
+        $failed=(Get-Content (Join-Path $logs 'LastTestsFailed.log') -ErrorAction SilentlyContinue) -join ', '
+        $why=(Select-String -Path (Join-Path $logs 'LastTest.log') -Pattern 'FAIL|FALLO|error|Exception|Timeout' -ErrorAction SilentlyContinue | Select-Object -First 12 | ForEach-Object { $_.Line }) -join '%0A'
+        Write-Host "::error title=Pruebas::$failed%0A$why"
+    }
+    throw 'Fallaron las pruebas; no se crea release.'
+}
 $binary=Join-Path $BuildDirectory 'Release/ArenaColiseum.exe'
 if (!(Test-Path -LiteralPath $binary)) { $binary=Join-Path $BuildDirectory 'ArenaColiseum.exe' }
 $flavor=(Get-Content -LiteralPath (Join-Path (Split-Path $binary) 'build-flavor.txt') -Raw).Trim()

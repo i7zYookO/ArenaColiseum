@@ -160,7 +160,7 @@ void Match::Teleport(int slot, Vector2 at) {
         if (!free) continue;
         Emit(EventType::Attack, slot, S_Blink, f.Center(), p);
         f.body.pos = {p.x - kBodySize.x * .5f, p.y - kBodySize.y * .5f}; f.body.vel = {f.body.vel.x * .3f, -40};
-        ++f.epoch; f.remoteGap = 0;
+        ++f.epoch; f.leash = kLeash;
         return;
     }
 }
