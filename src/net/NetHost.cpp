@@ -249,7 +249,7 @@ void NetHost::Poll() {
         ++processedEvents;
         switch (event.type) {
         case ENET_EVENT_TYPE_CONNECT: {
-            if (event.data != PROTOCOL_VERSION) { enet_peer_disconnect_now(event.peer, PROTOCOL_VERSION); break; }
+            if (event.data != PROTOCOL_VERSION) { enet_peer_disconnect_now(event.peer, VersionReply(event.data)); break; }
             if (static_cast<int>(players_.size()) >= MAX_PLAYERS - 1) {
                 enet_peer_disconnect_now(event.peer, 0);
                 break;

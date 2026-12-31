@@ -6,7 +6,7 @@
 
 namespace ac::net {
 
-static constexpr uint32_t PROTOCOL_VERSION = 9;
+static constexpr uint32_t PROTOCOL_VERSION = 10;
 static constexpr int CUSTOM_ARENA = 255;
 static constexpr uint16_t DEFAULT_PORT = 7777;
 static constexpr int MAX_PLAYERS = 8;
@@ -17,6 +17,9 @@ static constexpr int NUM_CHANNELS = 2;
 static constexpr size_t MAX_SNAPSHOT_BYTES = 1180;
 static constexpr uint32_t MAX_DATAGRAM = 1240;
 
+// The answer to another version. Until 9 the game only recognised its own number.
+inline uint32_t VersionReply(uint32_t theirs) { return theirs && theirs <= 9 ? theirs : PROTOCOL_VERSION; }
+
 enum class PacketType : uint8_t {
     PlayerInput = 1,    // Client -> Host, unreliable
     Snapshot    = 2,    // Host -> Client, unreliable, variable length
@@ -26,7 +29,17 @@ enum class PacketType : uint8_t {
     JoinInfo    = 6,    // Client -> Host: identity right after connecting
     Events      = 7,    // Host -> Client, reliable, variable length
     ArenaData   = 8,    // Host -> Client, reliable: the arena text when it is not one of the game's
+    Order       = 9,    // Client -> server: rules of a private room, start, report
 };
+
+// What somebody asks the public server for when they arrive. A friend's PC ignores it.
+enum class Want : uint8_t { None, Find, Create, Code };
+// Whose room it is: of a friend's PC, private on the server, or open to anybody.
+enum class RoomKind : uint8_t { Friend, Private, Public };
+enum class OrderKind : uint8_t { Options, Start, Lobby, Report };
+
+// Why a connection was closed. Numbers below 1000 are the version of the other end.
+enum Goodbye : uint32_t { BYE_FULL = 1001, BYE_MANY, BYE_NO_ROOM, BYE_KICKED, BYE_CLOSING, BYE_IDLE };
 
 #pragma pack(push, 1)
 struct PacketHeader { PacketType type; };
@@ -58,6 +71,16 @@ struct NetLobbyUpdate {
     char names[MAX_PLAYERS][24]{};
     uint8_t colors[MAX_PLAYERS]{};
     NetOutfit outfits[MAX_PLAYERS]{};
+    // Only the public server changes these.
+    uint8_t kind{0}, leader{0};  // RoomKind; the slot that chooses the rules (255 = nobody)
+    uint8_t wait{0};             // seconds until the match starts by itself
+    char code[10]{};
+};
+
+struct NetOrder {
+    PacketHeader header{PacketType::Order};
+    uint8_t what{0}, slot{0};
+    uint8_t arena{0}, skill{1}, fighters{12}, mode{0};
 };
 
 struct NetGameStart {
@@ -77,6 +100,8 @@ struct NetJoinInfo {
     char name[24]{};
     uint8_t colorIdx{0};
     NetOutfit outfit;
+    uint8_t want{0}, mode{0};
+    char code[10]{};
 };
 #pragma pack(pop)
 

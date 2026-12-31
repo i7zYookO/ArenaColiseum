@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 
@@ -104,6 +105,16 @@ RenderTexture2D Coliseum::MakePreview(const Arena& arena) {
     return small;
 }
 
+// Where the public server lives. Empty while there is none: then rooms open in
+// the PC of whoever creates them, as always. "servidor.txt" with the data of the
+// player, or ARENA_SERVIDOR, point to another one for tests.
+static constexpr const char* kPublicServer = "";
+static bool FindServer(std::string& host, uint16_t& port) {
+    std::string where = kPublicServer;
+    if (const char* forced = std::getenv("ARENA_SERVIDOR")) where = forced;
+    else { std::ifstream in(UserDataDir() / "servidor.txt"); std::string line; if (in && std::getline(in, line)) { while (!line.empty() && static_cast<unsigned char>(line.back()) <= 32) line.pop_back(); if (!line.empty()) where = line; } }
+    return !where.empty() && ParseEndpoint(where, host, port);
+}
 // The arenas of the game keep their numbers; the player's own come after them.
 void Coliseum::ReloadArenas() {
     custom_ = LoadArenas(UserDataDir() / "arenas");
@@ -287,24 +298,63 @@ void Coliseum::OnlinePage() {
     if (ui_.Button(1, {14, 14, 76, 22}, busy ? "Cancelar" : "< Volver") || Escape()) { if (busy) { session_.Leave(); notice_ = "Conexión cancelada"; } else Go(Page::Home); }
     Text(TextFormat("Entras como %s", profile_.me.name.c_str()), 320, 48, 10, ink::Dim, Align::Center);
 
-    Panel({40, 70, 270, 150});
-    Title("CREAR SALA", 175, 82, 20);
-    Wrapped("Te damos un código. Mándaselo a tus amigos y empieza cuando estén todos.", {56, 112, 238, 40}, 10, ink::Dim, Align::Center);
-    if (ui_.Button(40, {75, 172, 200, 34}, "Crear sala", Look::Primary, false, !busy)) {
-        if (session_.Open(profile_.me)) { MatchConfig c; c.arena = profile_.arena; c.skill = static_cast<BotSkill>(profile_.skill); c.mode = static_cast<GameMode>(std::min(profile_.mode, kModeCount - 1)); profile_.Even(static_cast<int>(c.mode)); c.together = profile_.together; c.totalFighters = std::max(4, profile_.Fighters(static_cast<int>(c.mode))); session_.SetLobby(c); chatSeen_ = 0; Go(Page::Lobby); return; }
-        notice_ = session_.error();
+    std::string server; uint16_t door = 0; const bool open = FindServer(server, door);
+    // With a public server its panel goes on top and the other two get shorter.
+    const float top = open ? 154.0f : 70.0f, tall = open ? 118.0f : 150.0f, row = top + (open ? 76 : 102);
+    if (open) {
+        Panel({40, 64, 560, 84}, Mix(ink::Panel, ink::Gold, .08f), ink::Gold);
+        Title("BUSCAR PARTIDA", 186, 74, 20);
+        Wrapped("Juega con quien esté en línea. Si falta gente, los bots completan.", {52, 104, 268, 34}, 10, ink::Dim, Align::Center);
+        int& mode = findMode_;
+        if (ui_.Button(44, {340, 72, 22, 22}, "<", Look::Normal, false, !busy)) mode = (mode + kModeCount - 1) % kModeCount;
+        if (ui_.Button(45, {558, 72, 22, 22}, ">", Look::Normal, false, !busy)) mode = (mode + 1) % kModeCount;
+        Text(ModeName(static_cast<GameMode>(mode)), 460, 78, 10, ink::Gold, Align::Center);
+        if (ui_.Button(46, {360, 102, 200, 36}, busy ? "Conectando..." : "BUSCAR PARTIDA", Look::Primary, false, !busy)) {
+            chatSeen_ = 0; creating_ = false; notice_ = "Buscando partida...";
+            if (!session_.JoinServer(server, door, profile_.me, net::Want::Find, static_cast<GameMode>(mode))) notice_ = session_.error();
+        }
     }
-    Panel({330, 70, 270, 150});
-    Title("UNIRTE", 465, 82, 20);
-    Text("Código que te pasó tu amigo", 465, 112, 10, ink::Dim, Align::Center);
-    const bool enter = ui_.TextField(41, {350, 130, 230, 22}, address_, 60, "Por ejemplo K7QM-3XTA", true) || (autoJoin_ > 0 && --autoJoin_ == 0);
-    if (ui_.Button(42, {365, 172, 200, 34}, busy ? "Conectando..." : "Unirme", Look::Primary, false, !busy && !address_.empty()) || (enter && !busy)) {
-        std::string host, code; uint16_t port = 0;
-        if (net::Rendezvous::ParseCode(address_, code)) { address_ = code; notice_ = "Buscando la sala " + code + "..."; chatSeen_ = 0; if (!session_.JoinRoom(code, profile_.me)) notice_ = session_.error(); }
+    auto rules = [&] { MatchConfig c; c.arena = profile_.arena; c.skill = static_cast<BotSkill>(profile_.skill); c.mode = static_cast<GameMode>(std::min(profile_.mode, kModeCount - 1)); profile_.Even(static_cast<int>(c.mode)); c.together = profile_.together; c.totalFighters = std::max(4, profile_.Fighters(static_cast<int>(c.mode))); return c; };
+    auto openHere = [&] { if (session_.Open(profile_.me)) { session_.SetLobby(rules()); chatSeen_ = 0; Go(Page::Lobby); return true; } notice_ = session_.error(); return false; };
+    // The server did not want the room: open it in this PC, as when there is no server.
+    if (creating_ && !busy && !session_.Online()) { creating_ = false; if (openHere()) { notice_ = "El servidor no respondió: la sala está en tu equipo"; status_ = 6; return; } }
+
+    Panel({40, top, 270, tall});
+    Title("CREAR SALA", 175, top + 12, 20);
+    Wrapped("Te damos un código. Mándaselo a tus amigos y empieza cuando estén todos.", {56, top + (open ? 36 : 42), 238, 40}, 10, ink::Dim, Align::Center);
+    const bool own = open && !custom_.empty();
+    if (own && ui_.Button(47, {190, row, 104, 34}, "Con mis arenas", Look::Normal, false, !busy) && openHere()) return;
+    if (ui_.Button(40, own ? Rectangle{56, row, 126, 34} : Rectangle{75, row, 200, 34}, "Crear sala", Look::Primary, false, !busy)) {
+        if (open) {
+            chatSeen_ = 0; notice_ = "Creando la sala..."; creating_ = true;
+            if (!session_.JoinServer(server, door, profile_.me, net::Want::Create, static_cast<GameMode>(std::min(profile_.mode, kModeCount - 1)))) notice_ = session_.error();
+        } else if (openHere()) return;
+    }
+    Panel({330, top, 270, tall});
+    Title("UNIRTE", 465, top + 12, 20);
+    Text("Código que te pasó tu amigo", 465, top + (open ? 34 : 42), 10, ink::Dim, Align::Center);
+    const bool enter = ui_.TextField(41, {350, top + (open ? 48 : 60), 230, 22}, address_, 60, "Por ejemplo K7QM-3XTA", true) || (autoJoin_ > 0 && --autoJoin_ == 0);
+    if (ui_.Button(42, {365, row, 200, 34}, busy ? "Conectando..." : "Unirme", Look::Primary, false, !busy && !address_.empty()) || (enter && !busy)) {
+        std::string host, code; uint16_t port = 0; creating_ = false;
+        const bool isCode = net::Rendezvous::ParseCode(address_, code);
+        if (isCode && (code[0] == 'S' || code[0] == '5')) {  // the rooms of the server start with S
+            code[0] = 'S'; address_ = code; chatSeen_ = 0; notice_ = "Buscando la sala " + code + "...";
+            if (!open) notice_ = "Esa sala está en el servidor público. Actualiza el juego para entrar";
+            else if (!session_.JoinServer(server, door, profile_.me, net::Want::Code, GameMode::Chaos, code)) notice_ = session_.error();
+        }
+        else if (isCode) { address_ = code; notice_ = "Buscando la sala " + code + "..."; chatSeen_ = 0; if (!session_.JoinRoom(code, profile_.me)) notice_ = session_.error(); }
         else if ((address_.find('.') == std::string::npos && address_ != "localhost") || !ParseEndpoint(address_, host, port)) notice_ = "Ese código no está completo. Son 8 letras y números, como K7QM-3XTA";
         else { profile_.address = address_; profile_.Save(); notice_ = "Buscando la sala en " + address_ + "..."; chatSeen_ = 0; if (!session_.Join(host, port, profile_.me)) notice_ = session_.error(); }
     }
-    if (!notice_.empty()) { const float w = std::min(560.0f, TextWidth(notice_.c_str()) + 30); DrawRectangleRec({320 - w * .5f, 230, w, 20}, Alpha(ink::Night, .85f)); Text(notice_.c_str(), 320, 235, 10, busy ? ink::Sky : ink::Gold, Align::Center); }
+    const float said = open ? 278.0f : 230.0f;
+    if (!notice_.empty()) { const float w = std::min(560.0f, TextWidth(notice_.c_str()) + 30); DrawRectangleRec({320 - w * .5f, said, w, 20}, Alpha(ink::Night, .85f)); Text(notice_.c_str(), 320, said + 5, 10, busy ? ink::Sky : ink::Gold, Align::Center); }
+    if (open) {
+        Panel({40, 304, 560, 44}, Alpha(ink::Panel, .85f));
+        Text("Celular y PC juegan juntos, cada quien desde su casa", 54, 312, 10, ink::Gold);
+        Text("Crea una sala y manda el código, o busca partida con gente que no conoces.", 54, 328, 10, ink::Dim);
+        if (ui_.Button(43, {496, 308, 96, 18}, "Ver la guía")) OpenURL(kGuideUrl);
+        return;
+    }
     Panel({40, 260, 560, 84}, Alpha(ink::Panel, .85f));
     Text("Cada quien desde su casa, sin instalar nada más", 54, 268, 10, ink::Gold);
     Text("1.", 54, 285, 10, WHITE); Text("Uno crea la sala y manda el código por WhatsApp o Discord.", 70, 285, 10, ink::Dim);
@@ -334,21 +384,36 @@ void Coliseum::ChatBox(Rectangle r, bool always) {
     }
 }
 
+// Silence somebody here, or tell the server about them.
+void Coliseum::PersonButtons(int slot, Rectangle r) {
+    const std::string name = session_.Lobby().names[slot]; const bool quiet = session_.muted.count(name) > 0, told = session_.reported >> slot & 1;
+    const float h = (r.height - 4) * .5f;
+    if (ui_.Button(300 + slot * 2, {r.x, r.y, r.width, h}, quiet ? "Escuchar" : "Silenciar", Look::Normal, quiet)) { if (quiet) session_.muted.erase(name); else session_.muted.insert(name); }
+    if (ui_.Button(301 + slot * 2, {r.x, r.y + h + 4, r.width, h}, told ? "Reportado" : "Reportar", Look::Danger, false, !told)) session_.Report(slot);
+}
+
 void Coliseum::LobbyPage() {
     EnsurePreview();
     const net::NetLobbyUpdate lobby = session_.Lobby();
-    const bool host = session_.mode() == Session::Mode::Host;
-    Title("SALA", 320, 12, 30);
-    if (ui_.Button(1, {14, 14, 76, 22}, "Salir") || Escape()) { session_.Leave(); Go(Page::Online); return; }
+    const bool local = session_.mode() == Session::Mode::Host, host = session_.Boss(), served = session_.Kind() != net::RoomKind::Friend, open = session_.Kind() == net::RoomKind::Public;
+    const int first = served ? lobby.leader : 0;
+    if (host && creating_) {  // the room exists now: it gets the rules used the last time
+        creating_ = false; MatchConfig c; c.arena = std::min(profile_.arena, kArenaCount - 1); c.skill = static_cast<BotSkill>(profile_.skill); c.mode = static_cast<GameMode>(std::min(profile_.mode, kModeCount - 1));
+        profile_.Even(static_cast<int>(c.mode)); c.together = profile_.together; c.totalFighters = std::max(4, profile_.Fighters(static_cast<int>(c.mode))); session_.SetLobby(c);
+    }
+    Title(open ? "PARTIDA PÚBLICA" : "SALA", 320, 12, 30);
+    if (ui_.Button(1, {14, 14, 76, 22}, "Salir") || Escape()) { session_.Leave(); person_ = -1; Go(Page::Online); return; }
     if (ui_.Button(2, {550, 14, 76, 22}, "Opciones")) { optionsBack_ = Page::Lobby; Go(Page::Options); return; }
     for (int i = 0; i < net::MAX_PLAYERS; ++i) {
         const Rectangle r{22 + (i % 4) * 101.0f, 48 + (i / 4) * 65.0f, 94, 61}; const bool here = (lobby.activePlayerMask >> i) & 1, mine = here && i == lobby.yourSlot;
         const Color team = kTeamColors[lobby.colors[i] % kColorCount];
         Panel(r, here ? Mix(ink::Panel, team, .14f) : Alpha(ink::Panel, .6f), mine ? ink::Gold : here ? team : ink::Line);
-        if (!here) { Text("Libre", r.x + 47, r.y + 25, 10, {112, 104, 150, 255}, Align::Center); continue; }
+        if (!here) { if (person_ == i) person_ = -1; Text(open ? "Bot" : "Libre", r.x + 47, r.y + 25, 10, {112, 104, 150, 255}, Align::Center); continue; }
+        if (served && !mine && person_ == i) { PersonButtons(i, {r.x + 6, r.y + 5, 66, 51}); if (ui_.Button(80 + i, {r.x + 75, r.y + 5, 14, 14}, "x")) person_ = -1; continue; }
         Hero(FromWire(lobby.outfits[i]), lobby.colors[i], {r.x + 24, r.y + 44}, 1.6f, PoseIdle + (std::fmod(time_ + i * .2f, .9f) > .45f));
-        Text(i == 0 ? "Anfitrión" : mine ? "Tú" : "Listo", r.x + 88, r.y + 7, 10, i == 0 ? ink::Gold : ink::Good, Align::Right);
-        if (i > 0 && (host || mine)) {
+        Text(i == first ? "Anfitrión" : mine ? "Tú" : "Listo", r.x + 88, r.y + 7, 10, i == first ? ink::Gold : ink::Good, Align::Right);
+        if (served && !mine && ui_.Button(80 + i, {r.x + 68, r.y + 24, 20, 14}, "...")) person_ = i;
+        if ((i > 0 && local) || (mine && !local)) {
             const int q = session_.Quality(i); const Color c = q >= 3 ? ink::Good : q == 2 ? ink::Gold : ink::Bad;
             for (int b = 0; b < 3; ++b) DrawRectangleRec({r.x + 76 + b * 4, r.y + 34 - b * 3.0f, 3, 3 + b * 3.0f}, b < q ? c : Color{74, 66, 104, 255});
             Text(TextFormat("%d ms", session_.PingOf(i)), r.x + 73, r.y + 27, 10, c, Align::Right);
@@ -360,7 +425,7 @@ void Coliseum::LobbyPage() {
     // A guest sees the arena the host made; it travels with the room.
     const Arena* theirs = !host && lobby.arena == net::CUSTOM_ARENA ? session_.HostArena() : nullptr;
     if (theirs && guestVersion_ != session_.hostArenaVersion) { if (guestPreview_.id) UnloadRenderTexture(guestPreview_); guestPreview_ = MakePreview(*theirs); guestVersion_ = session_.hostArenaVersion; }
-    const int arena = std::clamp<int>(lobby.arena, 0, static_cast<int>(host ? arenas_.size() : kArenaCount) - 1);
+    const int arena = std::clamp<int>(lobby.arena, 0, static_cast<int>(local ? arenas_.size() : kArenaCount) - 1);
     theme_ = static_cast<int>(theirs ? theirs->theme : arenas_[arena].theme);
     MatchConfig c; c.arena = arena; c.skill = static_cast<BotSkill>(std::min<int>(lobby.skill, 2)); ReadMode(lobby.mode, c); c.totalFighters = std::clamp<int>(lobby.fighters, 4, MostFighters(c.mode));
     const MatchConfig before = c;
@@ -368,7 +433,7 @@ void Coliseum::LobbyPage() {
     else if (!host && lobby.arena == net::CUSTOM_ARENA) { Panel({428, 52, 190, 122}); Text("Recibiendo la arena...", 523, 106, 10, ink::Dim, Align::Center); }
     else ArenaCard(50, arena, {428, 52, 190, 122}, false, false);
     if (host) {
-        const int count = static_cast<int>(arenas_.size());
+        const int count = local ? static_cast<int>(arenas_.size()) : kArenaCount;
         if (ui_.Button(51, {432, 84, 20, 24}, "<")) c.arena = (arena + count - 1) % count;
         if (ui_.Button(52, {594, 84, 20, 24}, ">")) c.arena = (arena + 1) % count;
     }
@@ -395,8 +460,23 @@ void Coliseum::LobbyPage() {
         const char* sides = c.together ? "Amigos: todos juntos" : "Amigos: repartidos";
         if (!host) Text(sides, 438, 280, 10, ink::Gold); else if (ui_.Button(63, {438, 277, 170, 18}, sides, Look::Tab, c.together)) c.together = profile_.together = !c.together;
     } else
-    Text(host ? "Tú eliges las reglas" : "El anfitrión elige las reglas", 438, 280, 10, {112, 104, 150, 255});
-    if (host) {
+    Text(open ? "Los lugares vacíos son bots" : host ? "Tú eliges las reglas" : "El anfitrión elige las reglas", 438, 280, 10, {112, 104, 150, 255});
+    if (served && !open) {
+        const std::string code = lobby.code;
+        Panel({22, 306, 397, 42}, Alpha(ink::Night, .9f), ink::Gold);
+        Text("Código de la sala", 32, 312, 10, ink::Dim); Text(code.c_str(), 32, 324, 20, ink::Gold);
+        if (ui_.Button(58, {150, 316, 84, 22}, "Copiar", Look::Primary)) { SetClipboardText(code.c_str()); notice_ = "¡Copiado! Mándalo a tus amigos"; status_ = 2.5f; }
+        Text(status_ > 0 ? notice_.c_str() : "Sala en el servidor", 242, 313, 10, ink::Good); Text("Sigue abierta aunque alguien se vaya", 242, 329, 10, {112, 104, 150, 255});
+    }
+    if (open) {
+        const float wait = session_.Wait();
+        Panel({22, 306, 596, 42}, Alpha(ink::Night, .9f), ink::Gold);
+        Text(lobby.inMatch ? "Hay una partida en curso. Entras en la siguiente" : wait > 0 ? TextFormat("Empieza en %d", static_cast<int>(std::ceil(wait))) : "Empezando...", 34, lobby.inMatch ? 322.0f : 317.0f, lobby.inMatch ? 10 : 20, ink::Gold);
+        Text(TextFormat("%d %s, los demás son bots", lobby.playerCount, lobby.playerCount == 1 ? "persona" : "personas"), 606, 322, 10, ink::Dim, Align::Right);
+    } else if (served) {
+        if (host) { if (ui_.Button(60, {428, 308, 190, 36}, "EMPEZAR", Look::Primary, false, !lobby.inMatch)) { profile_.Save(); session_.HostStart(c); } }
+        else Text(lobby.inMatch ? "Partida en curso: entras luego" : "Espera al anfitrión", 523, 322, 10, WHITE, Align::Center);
+    } else if (host) {
         if (c.arena != before.arena || c.skill != before.skill || c.totalFighters != before.totalFighters || c.mode != before.mode || c.together != before.together) { profile_.mode = static_cast<int>(c.mode); profile_.arena = c.arena; profile_.skill = static_cast<int>(c.skill); profile_.Fighters(profile_.mode) = c.totalFighters; session_.SetLobby(c); }
         const auto& room = session_.host()->Room(); const std::string code = session_.host()->RoomCode();
         Panel({22, 306, 397, 42}, Alpha(ink::Night, .9f), room.Announced() ? ink::Gold : ink::Line);
@@ -561,8 +641,17 @@ void Coliseum::PauseMenu() {
     AudioOptions(226, 146, 188);
     if (touch_) { if (ui_.Button(123, {226, 270, 188, 20}, "Acomodar los controles")) hud_ = true; }
     else if (ui_.Button(121, {226, 270, 188, 20}, IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) ? "Pasar a ventana" : "Pantalla completa")) ToggleBorderlessWindowed();
-    if (ui_.Button(122, {226, 296, 188, 20}, session_.mode() == Session::Mode::Host ? "Terminar partida" : "Salir de la partida", Look::Danger)) {
-        paused_ = false; Collect(session_.match, session_.me(), session_.match.over);
+    if (session_.Kind() != net::RoomKind::Friend) {  // the people of this room, to silence or report them
+        const auto lobby = session_.Lobby(); int k = 0;
+        for (int i = 0; i < net::MAX_PLAYERS; ++i) if (((lobby.activePlayerMask >> i) & 1) && i != session_.me()) {
+            const Rectangle r{(k % 2 ? 536.0f : 440.0f), 94 + (k / 2) * 58.0f, 92, 54}; ++k;
+            Panel(r); Text(lobby.names[i], r.x + 46, r.y + 4, 10, WHITE, Align::Center); PersonButtons(i, {r.x + 6, r.y + 16, 80, 34});
+        }
+    }
+    if (ui_.Button(122, {226, 296, 188, 20}, session_.Boss() ? "Terminar partida" : "Salir de la partida", Look::Danger)) {
+        paused_ = false;
+        if (session_.Boss() && session_.mode() == Session::Mode::Client) { session_.BackToLobby(); return; }  // the server answers and everybody returns
+        Collect(session_.match, session_.me(), session_.match.over);
         if (session_.mode() == Session::Mode::Host) { session_.BackToLobby(); Go(Page::Lobby); }
         else { const bool online = session_.Online(); session_.Leave(); Go(online ? Page::Online : testing_ ? Page::Editor : Page::Home); testing_ = false; }
     }
@@ -669,7 +758,8 @@ void Coliseum::Results() {
     } else if (session_.mode() == Session::Mode::Host) {
         if (ui_.Button(133, {208, 312, 196, 34}, "VOLVER A LA SALA", Look::Primary) || IsKeyPressed(KEY_ENTER)) { session_.BackToLobby(); Go(Page::Lobby); }
     } else {
-        Text("Esperando a que el anfitrión vuelva a la sala", 320, 316, 10, WHITE, Align::Center);
+        if (session_.Boss()) { if (ui_.Button(133, {208, 312, 196, 34}, "VOLVER A LA SALA", Look::Primary) || IsKeyPressed(KEY_ENTER)) session_.BackToLobby(); return; }
+        Text(session_.Kind() == net::RoomKind::Public ? "La siguiente partida empieza en un momento" : "Esperando a que el anfitrión vuelva a la sala", 320, 316, 10, WHITE, Align::Center);
         if (ui_.Button(134, {232, 330, 176, 22}, "Salir")) { session_.Leave(); Go(Page::Online); }
     }
 }

@@ -4,6 +4,7 @@
 #include "royale/Match.h"
 #include "net/NetHost.h"
 #include "net/NetClient.h"
+#include <set>
 #include <memory>
 #include <string>
 #include <vector>
@@ -16,6 +17,9 @@ Outfit FromWire(const net::NetOutfit& o);
 // The mode of a match, and in the high bit whether the friends are shared out between the teams.
 inline uint8_t ModeByte(const MatchConfig& c) { return static_cast<uint8_t>(static_cast<int>(c.mode) | (c.together ? 0 : 0x80)); }
 inline void ReadMode(uint8_t b, MatchConfig& c) { c.together = !(b & 0x80); c.mode = static_cast<GameMode>(std::min<int>(b & 0x7f, kModeCount - 1)); }
+
+// What a person far away is pressing, for the match that runs here.
+void ReadInput(const net::NetPlayerInput& n, FighterInput& f);
 
 // Compact, bounds-checked encoding shared by both ends.
 using Pings = std::array<int, net::MAX_PLAYERS>;  // milliseconds; the host has none
@@ -36,6 +40,13 @@ public:
     bool Open(const Identity& me, uint16_t port = net::DEFAULT_PORT);
     bool Join(const std::string& host, uint16_t port, const Identity& me);
     bool JoinRoom(const std::string& code, const Identity& me);
+    // The public server: look for a match of a mode, open a private room or enter one.
+    bool JoinServer(const std::string& host, uint16_t port, const Identity& me, net::Want want, GameMode mode, const std::string& code = {});
+    // Who chooses the rules here: the host, or the leader of a private room of the server.
+    bool Boss() const;
+    net::RoomKind Kind() const { return client_ ? static_cast<net::RoomKind>(std::min<int>(client_->GetLobbyInfo().kind, 2)) : net::RoomKind::Friend; }
+    float Wait() const;  // seconds until the match starts by itself, 0 = it does not
+    void Report(int slot);
     void HostStart(const MatchConfig& config);
     // The host returns everybody to the lobby.
     void BackToLobby();
@@ -77,6 +88,8 @@ public:
     Match match;
     std::vector<Event> events;       // to present; the reader clears it
     std::vector<net::ChatEntry> chat;
+    std::set<std::string> muted;  // names that do not reach the chat
+    uint32_t reported{0};         // one bit for each slot told to the server
     bool started{false};             // set when a match begins; the reader clears it
     int snapshotsSeen{0};
 private:
@@ -105,6 +118,8 @@ private:
     Pings pings_{};
     std::array<Vector2, kMaxFighters> before_{}, real_{};
     bool still_{true}, pictured_{false};
+    void SendOrder(net::OrderKind what, const MatchConfig& c, int slot = 0);
+    net::Want want_{net::Want::None}; GameMode wantMode_{GameMode::Chaos}; std::string wantCode_;
     std::string error_;
 };
 }  // namespace ac::royale

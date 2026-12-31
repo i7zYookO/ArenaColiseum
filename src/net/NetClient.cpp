@@ -45,6 +45,21 @@ std::string SanitizeWireString(char* text, size_t capacity) {
     return clean;
 }
 
+std::string Why(uint32_t reason, bool connecting) {
+    switch (reason) {
+        case BYE_FULL: return "El servidor está lleno. Intenta en un momento";
+        case BYE_MANY: return "Hay demasiadas conexiones desde tu red. Espera un minuto";
+        case BYE_NO_ROOM: return "Ese código no existe o la sala ya se cerró. Pide uno nuevo";
+        case BYE_KICKED: return "El servidor cerró tu conexión";
+        case BYE_CLOSING: return "El servidor se está reiniciando. Vuelve en un minuto";
+        case BYE_IDLE: return "La sala se cerró porque nadie jugaba";
+        default: break;
+    }
+    if (reason > PROTOCOL_VERSION && reason < 1000) return "Tu juego es de una versión anterior. Vuelve al menú para actualizarlo";
+    if (reason && reason < PROTOCOL_VERSION) return "La sala usa una versión anterior del juego. Pide que la actualicen";
+    return connecting ? "No aceptaron la conexión" : "Se perdió la conexión con la sala";
+}
+
 }  // namespace
 
 NetClient::~NetClient() {
@@ -255,8 +270,7 @@ void NetClient::Poll() {
                                            state_ == ClientState::AwaitingLobby;
                 state_ = ClientState::Disconnected;
                 server_ = nullptr;
-                lastError_ = event.data == PROTOCOL_VERSION ? "Version incompatible: actualiza el juego" : wasConnecting ? "El host rechazo la conexion"
-                                           : "Se perdio la conexion con el host";
+                lastError_ = Why(event.data, wasConnecting);
             }
             break;
         case ENET_EVENT_TYPE_RECEIVE: {
@@ -271,7 +285,8 @@ void NetClient::Poll() {
                         update.yourSlot = std::min<uint8_t>(update.yourSlot, MAX_PLAYERS - 1);
                         for (int i = 0; i < MAX_PLAYERS; ++i)
                             update.names[i][sizeof(update.names[i]) - 1] = '\0';
-                        lobbyInfo_ = update;
+                        update.code[sizeof(update.code) - 1] = '\0';
+                        lobbyInfo_ = update; lobbyAt_ = std::chrono::steady_clock::now();
                         lobbyReceived_ = true;
                         state_ = update.inMatch && state_ == ClientState::Playing ? ClientState::Playing : ClientState::InLobby;
                     }
@@ -361,12 +376,20 @@ void NetClient::SendInput(const NetPlayerInput& input) {
     enet_host_flush(client_);
 }
 
-void NetClient::SendJoinInfo(const std::string& name, uint8_t colorIdx, const NetOutfit& outfit) {
+void NetClient::SendOrder(const NetOrder& order) {
+    if (!server_ || !client_ || !IsConnected()) return;
+    ENetPacket* packet = enet_packet_create(&order, sizeof(order), ENET_PACKET_FLAG_RELIABLE);
+    if (packet && enet_peer_send(server_, CHANNEL_RELIABLE, packet) < 0) enet_packet_destroy(packet);
+    enet_host_flush(client_);
+}
+
+void NetClient::SendJoinInfo(const std::string& name, uint8_t colorIdx, const NetOutfit& outfit, Want want, uint8_t mode, const std::string& code) {
     if (!server_ || !client_ || !IsConnected()) return;
     NetJoinInfo joinInfo{};
     CopyWireString(joinInfo.name, name.empty() ? std::string("Jugador") : name);
     joinInfo.colorIdx = static_cast<uint8_t>(colorIdx % 8);
     joinInfo.outfit = outfit;
+    joinInfo.want = static_cast<uint8_t>(want); joinInfo.mode = mode; CopyWireString(joinInfo.code, code);
     ENetPacket* packet = enet_packet_create(
         &joinInfo, sizeof(joinInfo), ENET_PACKET_FLAG_RELIABLE);
     if (!packet) return;

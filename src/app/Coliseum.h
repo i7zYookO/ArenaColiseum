@@ -127,6 +127,9 @@ private:
     int tab_{0}, theme_{0};
     bool paused_{false}, chatting_{false}, recorded_{false}, typing_{false};
     size_t chatSeen_{0};
+    // The public server.
+    int findMode_{0}, person_{-1}; bool creating_{false};
+    void PersonButtons(int slot, Rectangle r);
     royale::FighterInput counters_{};
     int newRecord_{0};
 #ifdef ARENA_ADMIN

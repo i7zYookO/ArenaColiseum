@@ -99,6 +99,7 @@ struct CreatureDef {
 };
 const CreatureDef& Creature(int kind);
 
+constexpr float kLeash = 1040;  // pixels: what a second of bad connection may hide
 struct Fighter {
     bool active{false}, alive{false}, human{false};
     std::string name;
@@ -136,7 +137,7 @@ struct Fighter {
     int8_t burnOwner{-1}, poisonOwner{-1}, lastHitBy{-1};
     float burnPower{1}, poisonPower{1};
     uint8_t epoch{0};  // changes whenever the host moves the body by itself
-    float remoteGap{0};
+    float leash{kLeash};              // how far a person can still have moved: people move their own body
     Vector2 net{};  // last position the host reported, on guests
     bool hidden{false};  // guests: too far away for the host to tell where exactly
     std::array<uint8_t, 6> moves{};

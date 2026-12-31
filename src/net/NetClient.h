@@ -36,7 +36,9 @@ public:
     void Disconnect(bool waitForAcknowledgement = true);
     void Poll();
     void SendInput(const NetPlayerInput& input);
-    void SendJoinInfo(const std::string& name, uint8_t colorIdx, const NetOutfit& outfit = {});
+    void SendJoinInfo(const std::string& name, uint8_t colorIdx, const NetOutfit& outfit = {}, Want want = Want::None, uint8_t mode = 0, const std::string& code = {});
+    void SendOrder(const NetOrder& order);
+    float LobbyAge() const { return std::chrono::duration<float>(std::chrono::steady_clock::now() - lobbyAt_).count(); }
     void SendChatMessage(const std::string& text);
 
     ClientState GetState() const { return state_; }
@@ -71,6 +73,7 @@ private:
     ENetPeer* server_{nullptr};
     ClientState state_{ClientState::Disconnected};
     NetLobbyUpdate lobbyInfo_{};
+    std::chrono::steady_clock::time_point lobbyAt_{};
     std::deque<std::vector<uint8_t>> snapshots_;
     std::string arenaData_;
     std::deque<std::vector<uint8_t>> events_;

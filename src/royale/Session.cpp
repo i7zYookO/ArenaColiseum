@@ -70,7 +70,7 @@ std::vector<uint8_t> WriteSnapshot(const Match& m, int viewer, uint32_t tick, Ve
     w.U8((m.over ? 1 : 0) | (m.zone.shrinking ? 2 : 0) | (m.zone.phase << 2)); w.U8(m.winner < 0 ? 255 : m.winner);
     w.Raw(m.zone.radius); w.Raw(m.zone.fromRadius); w.Raw(m.zone.nextRadius); w.Raw(m.zone.timer); w.Raw(m.zone.duration);
     w.Pos(m.zone.center); w.Pos(m.zone.fromCenter); w.Pos(m.zone.nextCenter);
-    for (size_t s = 1; s < pings.size(); ++s) w.U8(pings[s] / 4);
+    for (const int ping : pings) w.U8(std::clamp(ping / 4, 0, 255));
     w.U8(static_cast<int>(m.hazard.kind) | (m.hazard.dir > 0 ? 128 : 0));
     if (m.hazard.kind != HazardKind::None) { w.U16(std::max(0.0f, m.hazard.warn) * 100); w.U16(m.hazard.left * 100); w.U16(m.hazard.total * 100); w.Pos(m.hazard.at); w.U8(m.hazard.who < 0 ? 255 : m.hazard.who); }
     // Everybody: out, alive, about to return or eliminated. Creatures: what they are.
@@ -162,7 +162,7 @@ bool ReadSnapshot(Match& m, int me, const std::vector<uint8_t>& bytes, uint32_t&
     m.over = flags & 1; m.zone.shrinking = (flags & 2) != 0; m.zone.phase = flags >> 2; m.winner = winner < kContestants ? winner : -1;
     m.zone.radius = r.Real(); m.zone.fromRadius = r.Real(); m.zone.nextRadius = r.Real(); m.zone.timer = r.Real(); m.zone.duration = std::max(.01f, r.Real());
     m.zone.center = r.Pos(); m.zone.fromCenter = r.Pos(); m.zone.nextCenter = r.Pos();
-    for (size_t s = 1; s < Pings{}.size(); ++s) { const int ping = r.U8() * 4; if (pings) (*pings)[s] = ping; }
+    for (size_t s = 0; s < Pings{}.size(); ++s) { const int ping = r.U8() * 4; if (pings) (*pings)[s] = ping; }
     const int hazard = r.U8(); m.hazard = {}; m.hazard.dir = hazard & 128 ? 1 : -1;
     if (hazard & 127) {
         m.hazard.kind = static_cast<HazardKind>(std::min(hazard & 127, static_cast<int>(HazardKind::Count) - 1));
@@ -356,7 +356,32 @@ bool Session::JoinRoom(const std::string& code, const Identity& me) {
     return true;
 }
 
+bool Session::JoinServer(const std::string& address, uint16_t port, const Identity& me, net::Want want, GameMode mode, const std::string& code) {
+    if (!Join(address, port, me)) return false;
+    want_ = want; wantMode_ = mode; wantCode_ = code;
+    return true;
+}
+
+bool Session::Boss() const {
+    if (host_) return true;
+    if (!client_ || Kind() != net::RoomKind::Private) return false;
+    return client_->GetLobbyInfo().leader == client_->GetLobbyInfo().yourSlot;
+}
+
+float Session::Wait() const {
+    if (!client_ || !client_->GetLobbyInfo().wait) return 0;
+    return std::max(.01f, client_->GetLobbyInfo().wait - client_->LobbyAge());
+}
+
+void Session::SendOrder(net::OrderKind what, const MatchConfig& c, int slot) {
+    net::NetOrder o; o.what = static_cast<uint8_t>(what); o.slot = static_cast<uint8_t>(slot);
+    o.arena = static_cast<uint8_t>(c.arena); o.skill = static_cast<uint8_t>(c.skill); o.fighters = static_cast<uint8_t>(c.totalFighters); o.mode = ModeByte(c);
+    client_->SendOrder(o);
+}
+void Session::Report(int slot) { if (client_ && Kind() != net::RoomKind::Friend) { SendOrder(net::OrderKind::Report, lobby_, slot); reported |= 1u << slot; } }
+
 void Session::Leave() {
+    want_ = net::Want::None; wantCode_.clear(); muted.clear(); reported = 0;
     if (host_) host_->Stop();
     if (client_) client_->Disconnect(false);
     host_.reset(); client_.reset();
@@ -382,6 +407,7 @@ void Session::SendArena() {
 
 void Session::SetLobby(const MatchConfig& c) {
     lobby_ = c;
+    if (client_ && Boss()) SendOrder(net::OrderKind::Options, c);
     if (!host_) return;
     SendArena();
     host_->SetLobbyOptions(static_cast<uint8_t>(c.arena < kArenaCount ? c.arena : net::CUSTOM_ARENA), static_cast<uint8_t>(c.skill), static_cast<uint8_t>(c.totalFighters), ModeByte(c), playing_);
@@ -389,6 +415,7 @@ void Session::SetLobby(const MatchConfig& c) {
 }
 
 void Session::HostStart(const MatchConfig& config) {
+    if (client_ && Boss()) { SendOrder(net::OrderKind::Start, config); return; }
     if (!host_ || config.arena < 0 || config.arena >= static_cast<int>(arenas_.size())) return;
     lobby_ = config;
     std::vector<PlayerEntry> people(net::MAX_PLAYERS);
@@ -404,6 +431,7 @@ void Session::HostStart(const MatchConfig& config) {
 }
 
 void Session::BackToLobby() {
+    if (client_) { if (Boss()) SendOrder(net::OrderKind::Lobby, lobby_); return; }
     playing_ = false; inMatch_ = {};
     if (host_) SetLobby(lobby_);
 }
@@ -412,8 +440,8 @@ bool Session::Connecting() const { return client_ && (client_->GetState() == net
 bool Session::InLobby() const { return host_ != nullptr || (client_ && client_->HasLobbyInfo() && !Connecting()); }
 int Session::Ping() const { return client_ ? client_->GetRtt() : 0; }
 int Session::PingOf(int slot) const {
-    if (slot <= 0 || slot >= net::MAX_PLAYERS) return 0;
-    if (host_) return host_->GetRtt(slot);
+    if (slot < 0 || slot >= net::MAX_PLAYERS) return 0;
+    if (host_) return slot ? host_->GetRtt(slot) : 0;
     return slot == me_ ? Ping() : pings_[static_cast<size_t>(slot)];
 }
 int Session::Quality(int slot) const {
@@ -458,8 +486,9 @@ void Session::Poll() {
     }
     if (!client_) return;
     client_->Poll();
-    if (client_->GetState() == net::ClientState::AwaitingLobby && !joined_) { client_->SendJoinInfo(identity_.name, identity_.color, ToWire(identity_.outfit)); joined_ = true; }
-    chat.insert(chat.end(), client_->GetPendingChats().begin(), client_->GetPendingChats().end()); client_->ClearPendingChats();
+    if (client_->GetState() == net::ClientState::AwaitingLobby && !joined_) { client_->SendJoinInfo(identity_.name, identity_.color, ToWire(identity_.outfit), want_, static_cast<uint8_t>(wantMode_), wantCode_); joined_ = true; }
+    for (const auto& line : client_->GetPendingChats()) if (!muted.count(line.sender)) chat.push_back(line);
+    client_->ClearPendingChats();
     std::string text;
     if (client_->TakeArenaData(text) && DecodeArena(text, custom_)) { hasCustom_ = true; ++hostArenaVersion; }
     net::NetGameStart start;
@@ -537,19 +566,24 @@ void Session::Update(const FighterInput& input, float dt) {
     }
 }
 
+void ReadInput(const net::NetPlayerInput& n, FighterInput& f) {
+    f.remote = true;
+    f.move = n.move / 100.0f; f.jump = n.flags & net::IN_JUMP; f.down = (n.flags & net::IN_DOWN) != 0; f.dash = (n.flags & net::IN_DASH) != 0;
+    f.fire = (n.flags & net::IN_FIRE) != 0; f.shield = (n.flags & net::IN_SHIELD) != 0; f.ground = (n.flags & net::IN_GROUND) != 0; f.dashing = (n.flags & net::IN_DASHING) != 0; f.climbing = (n.flags & net::IN_CLIMB) != 0;
+    f.aim = {n.aimX, n.aimY}; f.interact = n.interact; f.swap = n.swap; f.reload = n.reload; f.choose = n.choose; f.choice = n.choice; f.use = n.use; f.pocket = n.extra & 3; f.choiceHand = n.extra >> 2 & 1;
+    f.epoch = n.epoch; f.pos = {n.posX, n.posY}; f.vel = {n.velX, n.velY};
+    std::copy(std::begin(n.moves), std::end(n.moves), f.moves.begin());
+}
+
 void Session::Step(const FighterInput& mine) {
     std::array<FighterInput, kMaxFighters> in{};
     in[0] = mine;
     if (host_) for (const auto& p : host_->GetPlayers()) {
         if (!inMatch_[p.slot]) continue;
-        const net::NetPlayerInput& n = p.lastInput; FighterInput& f = in[p.slot];
+        FighterInput& f = in[p.slot];
         f.remote = true;
         if (!p.hasInput) { f.epoch = static_cast<uint8_t>(match.fighters[p.slot].epoch + 1); f.aim = match.fighters[p.slot].aim; continue; }
-        f.move = n.move / 100.0f; f.jump = n.flags & net::IN_JUMP; f.down = (n.flags & net::IN_DOWN) != 0; f.dash = (n.flags & net::IN_DASH) != 0;
-        f.fire = (n.flags & net::IN_FIRE) != 0; f.shield = (n.flags & net::IN_SHIELD) != 0; f.ground = (n.flags & net::IN_GROUND) != 0; f.dashing = (n.flags & net::IN_DASHING) != 0; f.climbing = (n.flags & net::IN_CLIMB) != 0;
-        f.aim = {n.aimX, n.aimY}; f.interact = n.interact; f.swap = n.swap; f.reload = n.reload; f.choose = n.choose; f.choice = n.choice; f.use = n.use; f.pocket = n.extra & 3; f.choiceHand = n.extra >> 2 & 1;
-        f.epoch = n.epoch; f.pos = {n.posX, n.posY}; f.vel = {n.velX, n.velY};
-        std::copy(std::begin(n.moves), std::end(n.moves), f.moves.begin());
+        ReadInput(p.lastInput, f);
     }
     match.Step(in, kStep);
     ++tick_;

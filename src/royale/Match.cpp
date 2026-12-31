@@ -341,7 +341,7 @@ void Match::Respawn(int slot) {
         score -= std::max(0.0f, Vector2Distance(p, safe) - (zone.shrinking ? zone.nextRadius : zone.radius) * .8f) * 3;
         if (score > bestScore) { bestScore = score; best = p; }
     }
-    ++f.epoch; f.remoteGap = 0;
+    ++f.epoch; f.leash = kLeash;
     f.body = {}; f.body.pos = {best.x - kBodySize.x * .5f, best.y + 8 - kBodySize.y};
     f.alive = true; f.respawn = 0; f.hp = f.stats.maxHp; f.shield = f.stats.shieldMax; f.shieldBroken = 0;
     f.burn = f.poison = f.frozen = f.shocked = 0; f.poisonStacks = 0; f.lastHitBy = -1;
@@ -1077,11 +1077,12 @@ void Match::EndReplicaShot(uint16_t id) {
 uint32_t Match::AcceptRemoteBody(Fighter& f, const FighterInput& in, float dt) {
     // Dash charges and jumps only matter to the HUD of that player; the host
     // checks that the reported path is possible and derives what happened.
-    f.remoteGap = std::min(f.remoteGap + dt, 1.0f);
+    f.leash = std::min(f.leash + 1000 * dt, kLeash);  // silence lets it grow, moving spends it
     if (in.epoch != f.epoch) return 0;  // still describes the body before a respawn
     const float moved = Vector2Distance(in.pos, f.body.pos);
-    if (moved > 40 + 1000 * f.remoteGap) { ++f.epoch; return 0; }  // impossible: send it back
-    if (moved > .01f) f.remoteGap = 0;
+    const auto rock = [&](Vector2 p) { return TileUnder(map, {p.x + kBodySize.x * .5f, p.y + kBodySize.y * .5f}) == '#'; };
+    if (moved > f.leash || (rock(in.pos) && !rock(f.body.pos))) { ++f.epoch; return 0; }  // impossible: send it back
+    f.leash -= moved;
     const bool wasDashing = f.body.dashTime > 0;
     f.body.pos = in.pos; f.body.vel = in.vel;
     world::ClampToMap(map, f.body.pos);
