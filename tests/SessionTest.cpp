@@ -188,15 +188,16 @@ void Errors(const std::vector<Arena>& arenas) {
     Check(true, "20000 paquetes dañados sin fallar");
 }
 
-int Serve(const std::vector<Arena>& arenas, uint16_t port, int seconds, int arena) {
-    Player host(arenas);
+int Serve(const std::vector<Arena>& arenas, uint16_t port, int seconds, int arena, bool room = false) {
+    Player host(arenas); host.session.useRooms = room; bool told = !room;
     if (!host.session.Open({"PruebaHost", Outfit::Set(0), 0}, port)) { std::cerr << "ERROR: " << host.session.error() << '\n'; return 1; }
     std::cout << "ESCUCHANDO UDP " << port << " casa=" << host.session.host()->GetLanIP() << " tailscale=" << host.session.host()->GetTailscaleIP() << std::endl;
     bool served = false; float worst = 0; auto lastMove = Clock::now(); Vector2 last{}; size_t chats = 0; int resets = 0; uint8_t epoch = 0;
     Run({&host}, nullptr, static_cast<float>(seconds), 1, {}, [&] {
         Session& s = host.session;
+        if (!told && s.host()->Room().Announced()) { told = true; std::cout << "CODIGO " << s.host()->RoomCode() << std::endl; }
         for (; chats < s.chat.size(); ++chats) { std::cout << "CHAT " << s.chat[chats].sender << ": " << s.chat[chats].text << std::endl; if (s.chat[chats].text == "hola") s.host()->BroadcastChat("PruebaHost", "recibido"); }
-        if (!s.playing() && s.Lobby().playerCount > 1 && std::string(s.Lobby().names[1]) == "PruebaRemota") { MatchConfig c; c.arena = arena; c.seed = 11; s.HostStart(c); lastMove = Clock::now(); served = true; epoch = s.match.fighters[1].epoch; std::cout << "PARTIDA INICIADA" << std::endl; }
+        if (!s.playing() && s.Lobby().playerCount > 1 && (room || std::string(s.Lobby().names[1]) == "PruebaRemota")) { std::cout << "ENTRA " << s.Lobby().names[1] << std::endl; MatchConfig c; c.arena = arena; c.seed = 11; s.HostStart(c); lastMove = Clock::now(); served = true; epoch = s.match.fighters[1].epoch; std::cout << "PARTIDA INICIADA" << std::endl; }
         else if (s.playing() && (s.match.over || s.Lobby().playerCount == 1)) { std::cout << "PARTIDA TERMINADA" << std::endl; s.BackToLobby(); }
         else if (s.playing() && s.match.fighters[1].alive) {
             const Fighter& f = s.match.fighters[1]; if (f.epoch != epoch) { ++resets; epoch = f.epoch; }
@@ -251,6 +252,8 @@ int main(int argc, char** argv) {
         if (part.empty() || part == "errores") Errors(arenas);
         std::cout << (failures ? "FALLO" : "OK") << std::endl; return failures ? 1 : 0; }
     if (argc >= 4 && !std::strcmp(argv[1], "--serve") && Number(argv[2], 1, 65535, port) && Number(argv[3], 1, 3600, seconds) && (argc == 4 || Number(argv[4], 0, static_cast<long>(arenas.size()) - 1, arena))) return Serve(arenas, static_cast<uint16_t>(port), static_cast<int>(seconds), static_cast<int>(arena));
+    // A room with a code for whoever joins, such as a phone.
+    if (argc == 3 && !std::strcmp(argv[1], "--sala") && Number(argv[2], 1, 3600, seconds)) return Serve(arenas, 0, static_cast<int>(seconds), 1, true);
     if (argc == 5 && !std::strcmp(argv[1], "--play") && Number(argv[3], 1, 65535, port) && Number(argv[4], 1, 3600, seconds)) return Play(arenas, argv[2], static_cast<uint16_t>(port), static_cast<int>(seconds));
     std::cerr << "Uso: (sin argumentos) | --serve PUERTO SEGUNDOS [ARENA] | --play DIRECCION PUERTO SEGUNDOS\n";
     return 2;

@@ -4,6 +4,7 @@
 #include "app/GameApp.h"
 #include <chrono>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -16,6 +17,49 @@ struct AppRegression {
         Image img = LoadImageFromTexture(rt.texture); ImageFlipVertical(&img); ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8);
         const bool ok = ExportImage(img, ("reports/screenshots/" + name + ".png").c_str()); UnloadImage(img);
         Require(ok, "screenshot export failed");
+    }
+    // The same game on a phone: fingers instead of mouse and keyboard.
+    static void Phone(GameApp& app) {
+        Coliseum& c = *app.coliseum_; c.touch_ = true; c.session_.useRooms = false; c.pad_.Reset();
+        ClearWindowState(FLAG_BORDERLESS_WINDOWED_MODE); SetWindowSize(1600, 720); PollInputEvents();
+        const float width = c.PadWidth(), side = (width - 640) * .5f; std::vector<Finger> fingers;
+        Require(std::fabs(width - 800) < 2, "pantalla larga de celular: " + std::to_string(width));
+        auto frames = [&](int n) { for (int i = 0; i < n; ++i) c.Frame(1.0f / 60, nullptr, &fingers); };
+        auto tap = [&](float x, float y) { fingers = {{7, {x + side, y}}}; frames(2); fingers.clear(); frames(12); };
+        auto at = [&](int control, float dx = 0, float dy = 0) { const Vector2 p = c.pad_.Center(control, width); return Vector2{p.x + dx, p.y + dy}; };
+        auto shot = [&](const std::string& name) { frames(3); Image img = LoadImageFromScreen(); ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8); const bool ok = ExportImage(img, ("reports/screenshots/" + name + ".png").c_str()); UnloadImage(img); Require(ok, "captura " + name); };
+        c.Go(Coliseum::Page::Home); frames(20); shot("celular_inicio");
+        tap(140, 197); Require(c.page_ == Page::Online, "tocar En linea"); c.address_.clear();
+        tap(465, 141); Require(c.ui_.Typing(), "tocar el campo abre el teclado");
+        for (char k : std::string("k7qm-3xta")) { const char* rows[4] = {"1234567890", "qwertyuiop", "asdfghjkl", " zxcvbnm-"}; for (int r = 0; r < 4; ++r) if (const char* p = std::strchr(rows[r], k)) tap(50 + (p - rows[r]) * 60.0f, 230 + r * 28.0f); }
+        shot("celular_teclado"); Require(c.address_ == "K7QM-3XTA", "escribir el codigo: " + c.address_);
+        tap(590, 314); Require(c.address_ == "K7QM-3XT", "borrar"); tap(560, 342); Require(!c.ui_.Typing(), "listo cierra el teclado"); tap(50, 25);
+
+        // The editor of the controls: move, resize, left-handed, restore.
+        tap(90, 268); Require(c.hud_, "abrir el editor de controles");
+        const Vector2 from = at(TouchPad::Jump); fingers = {{3, from}}; frames(2); fingers = {{3, {from.x - 60, from.y - 40}}}; frames(2); fingers.clear(); frames(2);
+        Require(std::fabs(at(TouchPad::Jump).x - from.x + 60) < 1 && std::fabs(at(TouchPad::Jump).y - from.y + 40) < 1 && c.pad_.selected == TouchPad::Jump, "arrastrar un control");
+        tap(390, 148); Require(c.pad_.places[TouchPad::Jump].size > 1.3f, "cambiar el tamaño"); shot("celular_editor");
+        TouchPad copy = c.pad_; tap(395, 196); Require(c.pad_.lefty && at(TouchPad::Move).x > width * .5f, "zurdo"); tap(395, 196); tap(370, 260); Require(!c.hud_, "listo");
+        TouchPad saved; saved.Load(); Require(std::fabs(saved.places[TouchPad::Jump].size - copy.places[TouchPad::Jump].size) < .01f && std::fabs(saved.places[TouchPad::Jump].x - copy.places[TouchPad::Jump].x) < 1, "los controles se guardan");
+        tap(90, 268); tap(260, 260); tap(370, 260); Require(c.pad_.places[TouchPad::Jump].size == 1, "restaurar");
+
+        // A match with both thumbs at once.
+        c.profile_.mode = 0; c.profile_.arena = 0; tap(140, 155); tap(520, 312); Require(c.page_ == Page::Playing, "empezar una partida"); frames(30);
+        royale::Match& m = c.session_.match; royale::Fighter& f = m.fighters[0]; const float x0 = f.Center().x; const int ammo = f.ammo[f.hand];
+        fingers = {{1, at(TouchPad::Move)}, {2, at(TouchPad::Aim)}}; frames(2); fingers = {{1, at(TouchPad::Move, 40)}, {2, at(TouchPad::Aim, 25, -30)}}; frames(24);
+        Require(c.now_.move.x == 1 && c.now_.fire && c.now_.aim.y < -.5f, "los dos joysticks a la vez"); Require(std::fabs(f.Center().x - x0) > 6, "caminar"); Require(f.ammo[f.hand] < ammo || f.reloadTime > 0, "disparar"); shot("celular_juego");
+        fingers = {{2, at(TouchPad::Aim, 12)}}; frames(4); Require(c.now_.aiming && !c.now_.fire && c.now_.move.x == 0, "apuntar sin disparar");
+        fingers = {{4, at(TouchPad::Jump)}, {5, at(TouchPad::Shield)}}; frames(3); Require(c.now_.jump && c.now_.shield, "saltar y escudo"); fingers.clear(); frames(40);
+        const int hand = f.hand; const auto keep = f.weapons; if (f.weapons[1] < 0) { f.weapons[1] = 3; f.ammo[1] = 5; }
+        tap(at(TouchPad::Weapon).x - side, at(TouchPad::Weapon).y); Require(f.hand != hand || !f.alive, "tocar el arma la cambia"); f.weapons = keep; f.hand = 0;
+        if (f.alive && f.offers.empty()) m.MakeOffer(0, 0);
+        frames(30); shot("celular_mejoras"); const size_t offers = f.offers.size(); tap(320, 270); frames(3); Require(f.offers.size() + 1 == offers, "elegir una mejora con el dedo");
+        tap(at(TouchPad::Pause).x - side, at(TouchPad::Pause).y); Require(c.paused_, "pausa"); shot("celular_pausa"); tap(320, 270); Require(c.hud_, "acomodar desde la pausa"); tap(370, 260); Require(!c.hud_ && c.paused_, std::string("vuelve a la pausa ") + (c.hud_ ? "hud " : "") + (c.paused_ ? "pausa" : "")); tap(320, 122); Require(!c.paused_, "seguir");
+        c.paused_ = true; tap(320, 298); Require(c.page_ == Page::Home, "salir");
+        tap(190, 268); shot("celular_opciones"); tap(50, 25);
+        c.profile_.mode = 1; tap(140, 155); tap(520, 312); frames(20); tap(at(TouchPad::Panel).x - side, at(TouchPad::Panel).y); Require(c.panel_, "abrir las armas de Deathmatch"); shot("celular_armas"); c.panel_ = false; c.paused_ = true; tap(320, 298);
+        c.profile_.mode = 0; c.touch_ = false; c.view_.touch = false; c.view_.healthAt = {8, 314}; c.view_.weaponAt = {460, 314}; c.now_ = {}; c.context_ = {}; c.ui_.touch = false;
     }
     static void Run(GameApp& app) {
         Coliseum& c = *app.coliseum_;
@@ -122,6 +166,8 @@ struct AppRegression {
         c.paused_ = true; click(320, 298); together(40); Require(c.page_ == Page::Lobby && !guest.playing() && guest.InLobby(), "todos vuelven a la sala");
         c.session_.Leave(); frames(3); c.Go(Page::Home); guest.Leave();
 
+        Phone(app);
+
         // Classic modes.
         auto capture = [&](Scene scene, const std::string& name) { app.scene_ = scene; app.sceneTransitionT_ = 0; app.hasRenderedFrame_ = false; app.Render(); Save(app.rt_, name); };
         for (float scale : {.75f, 1.0f, 1.15f}) { app.settings_.uiScale = scale; app.ApplySettings(); app.gameMode_ = GameMode::Arena; app.selectedMap_ = 0; app.ResetRun(); capture(Scene::Playing, "clasico_" + std::to_string(static_cast<int>(scale * 100))); }
@@ -144,7 +190,7 @@ struct AppRegression {
         app.bots_[0].alive = false; app.UpdatePlaying(.016f, {{200, 107}, false, false}); Require(app.scene_ == Scene::GameOver, "sin bots se gana"); app.optionsOpen_ = false;
         UnloadRenderTexture(all);
     }
-    static int Main() {
+    static int Main(bool phone) {
         // Isolate the profile and cosmetics from the player's own.
         const auto temp = std::filesystem::temp_directory_path() / "ArenaAppRegression";
         std::error_code ec; std::filesystem::remove(temp / "ArenaColiseum" / "perfil.txt", ec); std::filesystem::remove(temp / "ArenaColiseum" / "settings.txt", ec); std::filesystem::remove(temp / "ArenaColiseum" / "arenas" / "mapa____and____la_torre_.arena", ec);
@@ -155,11 +201,11 @@ struct AppRegression {
         std::filesystem::create_directories("reports/screenshots");
         GameApp app; app.Init(); SetTargetFPS(0); ClearWindowState(FLAG_VSYNC_HINT); SetMasterVolume(0);
         int result = 0;
-        try { Run(app); std::cout << "OK: direcciones, menus, partida completa, sala en linea y modos clasicos\n"; }
+        try { if (phone) Phone(app); else Run(app); std::cout << "OK: direcciones, menus, partida completa, sala en linea y modos clasicos\n"; }
         catch (const std::exception& e) { std::cerr << "FALLO: " << e.what() << '\n'; result = 1; }
         app.Shutdown();
         return result;
     }
 };
 }
-int main() { return ac::app::AppRegression::Main(); }
+int main(int argc, char**) { return ac::app::AppRegression::Main(argc > 1); }  // any argument: only the phone part

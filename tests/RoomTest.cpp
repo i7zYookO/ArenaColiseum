@@ -3,7 +3,10 @@
 // "--host SECONDS" / "--join CODE": two PCs, printing what happened.
 #include "net/NetClient.h"
 #include "net/NetHost.h"
+#include "net/Crypto.h"
 #include <winsock2.h>
+#include <windows.h>
+#include <bcrypt.h>
 #include <atomic>
 #include <chrono>
 #include <cstring>
@@ -18,6 +21,30 @@ namespace {
 using Clock = std::chrono::steady_clock;
 int failures = 0;
 void Check(bool ok, const std::string& what) { std::cout << (ok ? "  ok  " : "  MAL ") << what << std::endl; failures += !ok; }
+
+// Phones do not have BCrypt: their own cryptography must give the same bytes.
+void PhoneCrypto() {
+    auto hex = [](const auto& bytes) { std::string s; for (uint8_t b : bytes) { s += "0123456789abcdef"[b >> 4]; s += "0123456789abcdef"[b & 15]; } return s; };
+    portable::Sha256 sha; sha.Add(reinterpret_cast<const uint8_t*>("abc"), 3); Check(hex(sha.End()) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "SHA-256 del celular");
+    BCRYPT_ALG_HANDLE hash = nullptr, aes = nullptr; BCRYPT_KEY_HANDLE key = nullptr;
+    BCryptOpenAlgorithmProvider(&hash, BCRYPT_SHA256_ALGORITHM, nullptr, BCRYPT_ALG_HANDLE_HMAC_FLAG); std::vector<uint8_t> mine(64); std::string code = "K7QM-3XTA", salt = "ArenaColiseum/sala/1";
+    BCryptDeriveKeyPBKDF2(hash, reinterpret_cast<PUCHAR>(code.data()), static_cast<ULONG>(code.size()), reinterpret_cast<PUCHAR>(salt.data()), static_cast<ULONG>(salt.size()), 200000, mine.data(), 64, 0); BCryptCloseAlgorithmProvider(hash, 0);
+    const auto start = Clock::now(); const auto theirs = portable::Pbkdf2(code, salt, 200000, 64);
+    Check(mine == theirs, "el celular saca la misma clave del codigo (" + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count()) + " ms)");
+    BCryptOpenAlgorithmProvider(&aes, BCRYPT_AES_ALGORITHM, nullptr, 0); BCryptSetProperty(aes, BCRYPT_CHAINING_MODE, reinterpret_cast<PUCHAR>(const_cast<wchar_t*>(BCRYPT_CHAIN_MODE_GCM)), sizeof(BCRYPT_CHAIN_MODE_GCM), 0);
+    BCryptGenerateSymmetricKey(aes, &key, nullptr, 0, mine.data(), 32, 0); bool same = true, opens = true, rejects = true;
+    for (size_t size = 0; size < 70; ++size) {
+        std::vector<uint8_t> text(size), cipher(size + 1), back; for (size_t i = 0; i < size; ++i) text[i] = static_cast<uint8_t>(i * 37 + size);
+        uint8_t nonce[12], tag[16]; for (int i = 0; i < 12; ++i) nonce[i] = static_cast<uint8_t>(size * 11 + i);
+        BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO info; BCRYPT_INIT_AUTH_MODE_INFO(info); info.pbNonce = nonce; info.cbNonce = 12; info.pbTag = tag; info.cbTag = 16; ULONG done = 0; uint8_t none = 0;
+        BCryptEncrypt(key, size ? text.data() : &none, static_cast<ULONG>(size), &info, nullptr, 0, cipher.data(), static_cast<ULONG>(size), &done, 0); cipher.resize(size);
+        std::vector<uint8_t> sealed(nonce, nonce + 12); sealed.insert(sealed.end(), cipher.begin(), cipher.end()); sealed.insert(sealed.end(), tag, tag + 16);
+        same &= portable::Seal(mine.data(), nonce, text) == sealed; opens &= portable::Open(mine.data(), sealed, back) && back == text;
+        sealed[size % sealed.size()] ^= 1; rejects &= !portable::Open(mine.data(), sealed, back);
+    }
+    BCryptDestroyKey(key); BCryptCloseAlgorithmProvider(aes, 0);
+    Check(same, "el celular cifra igual que la PC"); Check(opens, "el celular abre lo que cifra la PC"); Check(rejects, "el celular rechaza mensajes alterados");
+}
 
 // Minimal ntfy: stores lines per topic; GET .../raw replays or streams them.
 struct FakeMailbox {
@@ -93,6 +120,7 @@ int main(int argc, char** argv) {
         if (ok) { client.SendJoinInfo("PruebaRemota", 3); Until(5s, nullptr, &client, [] { return false; }); std::cout << "PING " << client.GetRtt() << " ms, conectado " << client.IsConnected() << ", ruta " << client.Route() << std::endl; }
         return !ok;
     }
+    PhoneCrypto();
     std::string code;
     Check(Rendezvous::ParseCode("k7qm 3xta", code) && code == "K7QM-3XTA", "codigo en minusculas y con espacio");
     for (const char* bad : {"", "K7QM", "K7QM-3XT0", "192.168.1.5", "K7QM-3XTAA", "sala.net"}) Check(!Rendezvous::ParseCode(bad, code), std::string("no es codigo: ") + bad);

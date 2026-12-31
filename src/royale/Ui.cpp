@@ -112,6 +112,7 @@ bool Ui::Slider(int id, Rectangle r, float& value, float lo, float hi) {
 bool Ui::TextField(int id, Rectangle r, std::string& text, size_t max, const char* placeholder, bool address) {
     if (pressed) focus = Hover(r) ? id : focus == id ? -1 : focus;
     const bool editing = focus == id && enabled;
+    if (focus == id && pressed && address) upper = true;
     bool submit = false;
     if (editing) {
         auto accept = [&](int c) {
@@ -123,7 +124,10 @@ bool Ui::TextField(int id, Rectangle r, std::string& text, size_t max, const cha
         for (int c = GetCharPressed(); c > 0; c = GetCharPressed()) accept(c);
         if ((IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE))) Utf8Pop(text);
         if ((IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL)) && IsKeyPressed(KEY_V)) if (const char* clip = GetClipboardText()) for (int size = 0; *clip; clip += size) accept(GetCodepointNext(clip, &size));
-        if (IsKeyPressed(KEY_ENTER)) { focus = -1; submit = true; }
+        for (int c : typed) accept(c);
+        if (erase) Utf8Pop(text);
+        if (IsKeyPressed(KEY_ENTER) || this->submit) { focus = -1; submit = true; }
+        typed.clear(); erase = this->submit = false; live = 3; this->editing = text;
     }
     DrawRectangleRec({r.x - 1, r.y - 1, r.width + 2, r.height + 2}, editing ? ink::Gold : ink::Line);
     DrawRectangleRec(r, {18, 14, 36, 255});
@@ -131,5 +135,55 @@ bool Ui::TextField(int id, Rectangle r, std::string& text, size_t max, const cha
     if (text.empty() && !editing) Text(placeholder, r.x + 6, ty, 10, {112, 104, 150, 255});
     else Text((text + (editing && std::fmod(time, 1.0f) < .5f ? "_" : "")).c_str(), r.x + 6, ty, 10);
     return submit;
+}
+
+namespace {
+constexpr float kKeysTop = 196;
+constexpr int kKeyShift = -1, kKeyErase = -2, kKeySpace = -3, kKeyDone = -4;
+struct Key { Rectangle box; int code; };
+const std::vector<Key>& KeyList() {
+    static const std::vector<Key> all = [] {
+        std::vector<Key> keys;
+        const int rows[4][10] = {{'1', '2', '3', '4', '5', '6', '7', '8', '9', '0'}, {'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'}, {'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 0xF1}, {kKeyShift, 'z', 'x', 'c', 'v', 'b', 'n', 'm', '-', kKeyErase}};
+        for (int r = 0; r < 4; ++r) for (int c = 0; c < 10; ++c) keys.push_back({{22 + c * 60.0f, kKeysTop + 22 + r * 28.0f, 56, 25}, rows[r][c]});
+        const float y = kKeysTop + 22 + 4 * 28.0f;
+        for (int c = 0; c < 3; ++c) keys.push_back({{22 + c * 60.0f, y, 56, 25}, "?!."[c]});
+        keys.push_back({{202, y, 236, 25}, kKeySpace}); keys.push_back({{442, y, 56, 25}, ':'}); keys.push_back({{502, y, 116, 25}, kKeyDone});
+        return keys;
+    }();
+    return all;
+}
+int Upper(int c) { return c >= 'a' && c <= 'z' ? c - 32 : c == 0xF1 ? 0xD1 : c; }
+}  // namespace
+
+void Ui::Keys() {
+    if (live > 0) --live;
+    if (!Typing()) { typed.clear(); erase = submit = false; keyDown = -1; return; }
+    if (!down) keyDown = -1;
+    if (down && mouse.y >= kKeysTop) {
+        if (pressed) for (const Key& k : KeyList()) if (CheckCollisionPointRec(mouse, {k.box.x - 2, k.box.y - 2, k.box.width + 4, k.box.height + 4})) {
+            keyDown = k.code; Click();
+            if (k.code == kKeyShift) upper = !upper; else if (k.code == kKeyErase) { erase = true; eraseT = .45f; } else if (k.code == kKeyDone) submit = true;
+            else typed.push_back(k.code == kKeySpace ? ' ' : upper ? Upper(k.code) : k.code);
+            break;
+        }
+        if (keyDown == kKeyErase && !pressed && (eraseT -= dt) <= 0) { erase = true; eraseT = .07f; }
+        pressed = down = false; mouse = {-50, -50};
+    }
+}
+
+void Ui::DrawKeyboard() {
+    if (!Typing()) return;
+    DrawRectangleRec({0, kKeysTop, kUiW, kUiH - kKeysTop}, {14, 11, 28, 250}); DrawRectangleRec({0, kKeysTop, kUiW, 1}, ink::Line);
+    Text((editing + (std::fmod(time, 1.0f) < .5f ? "_" : "")).c_str(), kUiW * .5f, kKeysTop + 6, 10, ink::Gold, Align::Center);
+    for (const Key& k : KeyList()) {
+        const bool special = k.code < 0, held = keyDown == k.code;
+        Panel(k.box, held ? ink::Line : k.code == kKeyDone ? Color{44, 110, 70, 255} : special ? ink::Night : ink::Panel, k.code == kKeyShift && upper ? ink::Gold : ink::Line);
+        std::string label;
+        if (special) label = k.code == kKeyShift ? "ABC" : k.code == kKeyErase ? "BORRAR" : k.code == kKeyDone ? "LISTO" : "espacio";
+        else { int n = 0; const char* utf = CodepointToUTF8(upper ? Upper(k.code) : k.code, &n); label.assign(utf, static_cast<size_t>(n)); }
+        const int size = special ? 10 : 20;
+        Text(label.c_str(), k.box.x + k.box.width * .5f, k.box.y + (special ? 8 : 4), size, WHITE, Align::Center);
+    }
 }
 }  // namespace ac::royale

@@ -1,0 +1,73 @@
+# Apps for Android and iPhone. Runs only on the branch "celular" and leaves the
+# results in its folder "descargas". It never touches the releases of the PC.
+name: Celular
+on:
+  push:
+    branches: [celular]
+    paths-ignore: ["descargas/**", "**.md"]
+permissions:
+  contents: read
+concurrency:
+  group: celular
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      # The same signature every time, so a new version installs over the old one.
+      - uses: actions/cache@v4
+        with: { path: ~/firma, key: firma-android-1 }
+      - name: Firma
+        run: mkdir -p ~/firma; [ -f ~/firma/llave.jks ] || keytool -genkeypair -keystore ~/firma/llave.jks -storepass arenacoliseum -alias arena -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Arena Coliseum"
+      - run: sudo apt-get install -y ninja-build >/dev/null
+      - name: Armar las apps
+        run: |
+          (bash mobile/android/armar.sh salida/ArenaColiseum-Android.apk ~/firma/llave.jks arm64-v8a armeabi-v7a > armar.txt 2>&1) & A=$!
+          bash mobile/android/armar.sh salida/prueba.apk ~/firma/llave.jks x86_64 > armar-prueba.txt 2>&1 || { cat armar-prueba.txt; exit 1; }
+          wait $A || { cat armar.txt; exit 1; }
+          tail -3 armar.txt
+      - name: Probarla en un Android virtual
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          timeout 900 bash mobile/android/probar.sh salida/prueba.apk salida/pruebas
+      - if: always()
+        run: mkdir -p salida/pruebas; cp armar*.txt salida/pruebas/ 2>/dev/null; rm -f salida/prueba.apk
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: android, path: salida }
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Iconos
+        run: for p in "2 120" "3 180"; do set -- $p; sips -z $2 $2 mobile/android/res/drawable/icono.png --out "mobile/ios/Icono60@$1x.png" >/dev/null; done
+      - name: Armar la app
+        run: |
+          mkdir -p salida/pruebas
+          arma() { cmake -S mobile -B build-$1 -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$1 -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 && cmake --build build-$1 --config Release --target arena -- -quiet CODE_SIGNING_ALLOWED=NO; }
+          arma iphoneos > salida/pruebas/armar-iphone.txt 2>&1 & A=$!
+          arma iphonesimulator > salida/pruebas/armar-simulador.txt 2>&1 || { grep -E 'error|Error' -A4 salida/pruebas/armar-simulador.txt | head -80; tail -20 salida/pruebas/armar-simulador.txt; exit 1; }
+          wait $A || { tail -60 salida/pruebas/armar-iphone.txt; exit 1; }
+          mkdir Payload; cp -R build-iphoneos/Release-iphoneos/ArenaColiseum.app Payload/; zip -qry salida/ArenaColiseum-iPhone.ipa Payload; ls -l salida; find Payload | head -30
+      - name: Probarla en un iPhone virtual
+        run: bash mobile/ios/probar.sh build-iphonesimulator/Release-iphonesimulator/ArenaColiseum.app salida/pruebas
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: iphone, path: salida }
+  guardar:
+    needs: [android, iphone]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: nuevas, merge-multiple: true }
+      - run: |
+          rm -rf descargas; mkdir descargas; cp -r nuevas/. descargas/ || true
+          echo "android ${{ needs.android.result }}, iphone ${{ needs.iphone.result }}, codigo $GITHUB_SHA" > descargas/estado.txt
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f descargas; git commit -qm "Apps de celular armadas"; git pull -q --rebase; git push

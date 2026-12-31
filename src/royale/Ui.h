@@ -3,6 +3,7 @@
 #include "raylib.h"
 #include "royale/Sfx.h"
 #include <string>
+#include <vector>
 namespace ac::royale {
 inline constexpr int kUiW = 640, kUiH = 360;
 namespace ink {
@@ -23,6 +24,9 @@ void Bar(Rectangle r, float value, Color color, Color back = {24, 20, 44, 255});
 void Keycap(const char* key, float x, float y);
 float KeycapWidth(const char* key);
 
+// Escape on a PC, the back gesture on Android.
+inline bool BackPressed() { return IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_BACK); }
+
 enum class Look { Normal, Primary, Danger, Tab };
 struct Ui {
     Vector2 mouse{};
@@ -35,7 +39,16 @@ struct Ui {
     bool Hover(Rectangle r) const { return enabled && CheckCollisionPointRec(mouse, r); }
     bool TextField(int id, Rectangle r, std::string& text, size_t max, const char* placeholder, bool address = false);
     void Click() { if (sfx) sfx->Play(Snd::Click); }
+    // Phones: a keyboard drawn by the game while a text field is being edited.
+    // Keys() takes the touches that fall on it before the page sees them.
+    void Keys();
+    void DrawKeyboard();
+    bool Typing() const { return touch && focus >= 0 && live > 0; }
+    bool touch{false};
     int focus{-1};       // text field being edited
+    int live{0};         // frames since that field was last drawn, counting down
+    std::string editing; // what it says now
+    std::vector<int> typed; bool erase{false}, submit{false}, upper{false}; int keyDown{-1}; float eraseT{0};
     float hover[160]{};  // eased hover amount per id
     int hot{-1}, lastHot{-1}, drag{-1};
 };

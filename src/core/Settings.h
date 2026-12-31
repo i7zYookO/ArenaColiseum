@@ -6,8 +6,13 @@
 #include <cstdlib>
 namespace ac {
 inline std::filesystem::path UserDataDir() {
+#if defined(__APPLE__)
+    const char* base = std::getenv("HOME");  // the folder of the app
+    auto p = base ? std::filesystem::path(base)/"Documents" : std::filesystem::path("userdata");
+#else
     const char* base = std::getenv("LOCALAPPDATA");
     auto p = base ? std::filesystem::path(base)/"ArenaColiseum" : std::filesystem::path("userdata");
+#endif
     std::error_code ec; std::filesystem::create_directories(p,ec); return p;
 }
 struct Settings {

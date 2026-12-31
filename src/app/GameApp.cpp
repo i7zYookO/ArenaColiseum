@@ -21,9 +21,14 @@ void GameApp::InitAmmo() {
 }
 
 void GameApp::Init() {
+#if defined(ARENA_MOBILE)
+    SetConfigFlags(FLAG_FULLSCREEN_MODE | FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
+    InitWindow(0, 0, "Arena Coliseum");
+#else
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
     InitWindow(VIRTUAL_W * 4, VIRTUAL_H * 4, "Arena Coliseum");
     ToggleBorderlessWindowed();
+#endif
     SetExitKey(KEY_NULL);
     SetTargetFPS(60);
     rt_ = LoadRenderTexture(VIRTUAL_W, VIRTUAL_H);

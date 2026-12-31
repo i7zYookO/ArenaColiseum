@@ -505,9 +505,10 @@ void View::DrawWorld(const Match& m, int me) {
             const Vector2 at = chest >= 0 ? m.chests[chest].pos : m.drops[drop].pos;
             const char* label = chest >= 0 ? "Abrir" : Weapon(m.drops[drop].weapon).name;
             const Color c = chest >= 0 ? RarityColor(m.chests[chest].rarity) : RarityColor(Weapon(m.drops[drop].weapon).rarity);
-            const float w = TextWidth(label) + 17, x = std::floor(at.x - w * .5f), y = std::floor(at.y - 40);
+            const float key = touch ? 0.0f : 17.0f, w = TextWidth(label) + key, x = std::floor(at.x - w * .5f), y = std::floor(at.y - 40);
             DrawRectangleRec({x - 4, y - 3, w + 8, 20}, Dim(ink::Night, .85f)); DrawRectangleRec({x - 4, y + 16, w + 8, 1}, c);
-            Keycap("E", x, y); Text(label, x + 17, y + 2, 10, c);
+            if (!touch) Keycap("E", x, y);
+            Text(label, x + key, y + 2, 10, c);
         }
     }
     EndMode2D();
@@ -589,13 +590,13 @@ void View::DrawMinimap(const Match& m, int me, Rectangle box) {
 void View::DrawOffers(const Match& m, const Fighter& f) {
     (void)m;
     const Offer& offer = f.offers.front();
-    const float ease = 1 - (1 - offerT_) * (1 - offerT_), cw = 142, ch = 66, gap = 8, x0 = (kUiW - cw * 3 - gap * 2) * .5f, y = 242 + (1 - ease) * 100;
+    const float ease = 1 - (1 - offerT_) * (1 - offerT_), cw = OfferCard(0).width, ch = OfferCard(0).height, y = OfferCard(0).y + (1 - ease) * 100;
     const std::string head = "ELIGE UNA MEJORA" + (f.offers.size() > 1 ? "  (quedan " + std::to_string(f.offers.size()) + ")" : std::string());
     OutlinedText(head.c_str(), kUiW * .5f, y - 25, 10, ink::Gold, Align::Center);
     for (int i = 0; i < 3; ++i) {
         if (offer.perks[i] >= P_COUNT) continue;
         const int id = offer.perks[i]; const PerkDef& p = PerkInfo(id); const Color rc = RarityColor(p.rarity);
-        const Rectangle r{x0 + i * (cw + gap), y, cw, ch};
+        const Rectangle r{OfferCard(i).x, y, cw, ch};
         Panel(r, Dim(Mix(ink::Panel, rc, .10f), .96f), rc);
         DrawRectangleRec({r.x + 5, r.y + 6, 28, 28}, Dim(ink::Night, .8f));
         art_.DrawPerkIcon(id, {r.x + 8, r.y + 9}, 2, WHITE, rc);
@@ -604,7 +605,7 @@ void View::DrawOffers(const Match& m, const Fighter& f) {
         Text(TextFormat("%s  %d/%d", RarityName(p.rarity), f.perks[id] + 1, p.maxStacks), r.x + 38, r.y + 19, 10, rc);
         Wrapped(p.effect, {r.x + 7, r.y + 38, cw - 12, 24}, 10, {222, 216, 242, 255});
         const char* key = TextFormat("%d", i + 1);
-        Keycap(key, r.x + cw - 16, r.y - 6);
+        if (!touch) Keycap(key, r.x + cw - 16, r.y - 6);
         if (combo) { const float w = TextWidth(TextFormat("¡COMBO! %s", combo)) + 10; const Rectangle t{r.x + 4, r.y - 9, w, 13}; DrawRectangleRec(t, {120, 26, 98, 255}); DrawRectangleRec({t.x, t.y, t.width, 1}, {255, 150, 230, 255}); Text(TextFormat("¡COMBO! %s", combo), t.x + 5, t.y + 2, 10, std::fmod(time_, .5f) < .25f ? WHITE : Color{255, 170, 236, 255}); }
     }
 }
@@ -613,7 +614,7 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
     // Top centre: how many are left and what the zone is doing, or the score.
     const bool chaos = m.config.mode == GameMode::Chaos, test = m.config.mode == GameMode::Test, ladder = m.config.mode == GameMode::GunGame;
     std::string zone = ZoneText(m.zone), left = std::to_string(m.InPlay()) + " en pie";
-    if (test) { left = "MODO DE PRUEBA"; zone = "F1: panel"; }
+    if (test) { left = "MODO DE PRUEBA"; zone = touch ? "+: panel" : "F1: panel"; }
     else if (!chaos) {
         const int s = std::max(0, static_cast<int>(std::ceil(m.TimeLimit() - m.time))), lead = m.Leader(), goal = ladder ? kLadder : kDeathmatchKills;
         left = TextFormat("%s   %d:%02d", ModeName(m.config.mode), s / 60, s % 60);
@@ -679,7 +680,7 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
 
     if (f.alive) {
         // Bottom left: health, shield and dashes.
-        const float x = 8, y = kUiH - 46;
+        const float x = healthAt.x, y = healthAt.y;
         Panel({x, y, 172, 40}, Dim(ink::Night, .82f), Dim(ink::Line, .8f));
         BeginScissorMode(static_cast<int>(x) + 3, static_cast<int>(y) + 3, 28, 34);
         art_.DrawCharacter(f.outfit, f.color, PoseIdle, {x + 16, y + 49}, false, WHITE, 2); EndScissorMode();
@@ -691,7 +692,7 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
 
         // Bottom right: weapons.
         const WeaponDef& w = Weapon(f.WeaponId()); const Color rc = RarityColor(w.rarity);
-        const float wx = kUiW - 180, wy = kUiH - 46;
+        const float wx = weaponAt.x, wy = weaponAt.y;
         Panel({wx, wy, 172, 40}, Dim(ink::Night, .82f), Dim(rc, .9f));
         art_.DrawWeaponIcon(f.WeaponId(), {wx + 4, wy + 4, 52, 32}, WHITE, f.outfit.skin);
         Text(w.name, wx + 60, wy + 6, 10, rc);
@@ -700,9 +701,9 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
         else { Text(std::to_string(f.ammo[f.hand]).c_str(), wx + 60, wy + 17, 20, f.ammo[f.hand] * 4 <= mag ? ink::Bad : WHITE); Text(m.EndlessAmmo(me, f.WeaponId()) ? TextFormat("/ %d", mag) : TextFormat("+ %d", f.reserve[f.hand]), wx + 64 + TextWidth(std::to_string(f.ammo[f.hand]).c_str(), 20), wy + 25, 10, ink::Dim); }
         const int other = f.weapons[1 - f.hand];
         DrawRectangleRec({wx + 130, wy + 15, 36, 20}, Dim(ink::Panel, .9f));
-        if (other >= 0) { art_.DrawWeaponIcon(other, {wx + 131, wy + 16, 34, 18}, Dim(WHITE, .75f), f.outfit.skin); Keycap("Q", wx + 153, wy + 6); }
+        if (other >= 0) { art_.DrawWeaponIcon(other, {wx + 131, wy + 16, 34, 18}, Dim(WHITE, .75f), f.outfit.skin); if (touch) Text("toca", wx + 148, wy + 5, 10, ink::Dim, Align::Center); else Keycap("Q", wx + 153, wy + 6); }
         if (!f.offers.empty()) DrawOffers(m, f);
-        else if (time_ < 14) {
+        else if (time_ < 14 && !touch) {
             std::vector<std::array<const char*, 2>> tips{{"WASD", "Moverte"}, {"Espacio", "Mantén: salto largo"}, {"Clic", "Disparar"}, {"Clic der.", "Escudo"}, {"E", "Abrir / tomar"}, {"R", "Recargar"}};
             if (f.stats.dashCharges) tips.insert(tips.begin() + 2, {"Shift", "Dash"});
             float total = 0; for (auto& t : tips) total += KeycapWidth(t[0]) + TextWidth(t[1]) + 14;
@@ -717,12 +718,12 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
     } else if (f.active && !m.over) {
         if (f.respawn > 0) {
             OutlinedText("TE ELIMINARON", kUiW * .5f, 142, 20, ink::Bad, Align::Center);
-            OutlinedText(TextFormat(m.config.mode == GameMode::Deathmatch ? "Regresas en %d. Con B cambias tus armas" : "Regresas en %d. Conservas tus mejoras", static_cast<int>(std::ceil(f.respawn))), kUiW * .5f, 168, 10, WHITE, Align::Center);
+            OutlinedText(TextFormat(m.config.mode == GameMode::Deathmatch ? (touch ? "Regresas en %d. Con + cambias tus armas" : "Regresas en %d. Con B cambias tus armas") : "Regresas en %d. Conservas tus mejoras", static_cast<int>(std::ceil(f.respawn))), kUiW * .5f, 168, 10, WHITE, Align::Center);
             if (!f.offers.empty()) DrawOffers(m, f);
         } else {
             Panel({kUiW * .5f - 130, 306, 260, 40}, Dim(ink::Night, .85f));
             Text(TextFormat("Quedaste en el lugar %d", f.place), kUiW * .5f, 311, 10, ink::Gold, Align::Center);
-            if (watching >= 0) Text(TextFormat("Viendo a %s   (A / D para cambiar)", m.fighters[watching].name.c_str()), kUiW * .5f, 326, 10, WHITE, Align::Center);
+            if (watching >= 0) Text(TextFormat(touch ? "Viendo a %s   (toca a un lado para cambiar)" : "Viendo a %s   (A / D para cambiar)", m.fighters[watching].name.c_str()), kUiW * .5f, 326, 10, WHITE, Align::Center);
         }
     }
     if (showScores) {
