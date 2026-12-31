@@ -60,36 +60,8 @@ file(WRITE "${CMAKE_BINARY_DIR}/generated/raylib_actual.h"
 file(WRITE "${CMAKE_BINARY_DIR}/generated/raymath_actual.h"
     "#pragma once\n#include \"${raylib_SOURCE_DIR}/src/raymath.h\"\n")
 
-add_executable(ArenaColiseum
-  src/main.cpp
-  src/app/GameApp_Options.cpp
-  src/core/UpdateService.cpp
-  src/app/GameApp.cpp
-  src/app/Coliseum.cpp src/app/Wardrobe.cpp src/app/TestPanel.cpp src/app/ArenaEditor.cpp
-  src/app/GameApp_Playing.cpp
-  src/app/GameApp_Render.cpp
-  src/core/Viewport.cpp
-  src/game/Balance.cpp
-  src/world/Map.cpp
-  src/world/MapIO.cpp
-  src/world/Collision.cpp
-  src/world/Endless.cpp
-  src/entities/Entities.cpp
-  src/render/Assets.cpp
-  src/ui/Widgets.cpp
-  src/royale/Content.cpp
-  src/royale/Arenas.cpp src/royale/ArenaFile.cpp
-  src/royale/Match.cpp src/royale/Chaos.cpp
-  src/royale/Bots.cpp
-  src/royale/Session.cpp
-  src/royale/Art.cpp
-  src/royale/Sfx.cpp
-  src/royale/Ui.cpp
-  src/royale/View.cpp
-  src/net/NetRuntime.cpp
-  src/net/NetHost.cpp
-  src/net/NetClient.cpp src/net/Rendezvous.cpp
-)
+include(sources.cmake)
+add_executable(ArenaColiseum ${ARENA_GAME_SOURCES})
 
 if (ARENA_ADMIN)
   target_sources(ArenaColiseum PRIVATE src/app/CosmeticEditor.cpp)
@@ -230,7 +202,7 @@ if (BUILD_TESTING)
   endforeach()
   # Manual: renders bot matches to reports/screenshots for a visual check.
   add_executable(ArenaRoyalePreview tests/RoyalePreview.cpp src/royale/Content.cpp src/royale/Arenas.cpp src/royale/ArenaFile.cpp
-    src/royale/Match.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/royale/Art.cpp src/royale/Sfx.cpp src/royale/Ui.cpp src/royale/View.cpp
+    src/royale/Match.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/royale/Art.cpp src/royale/Sfx.cpp src/royale/Ui.cpp src/royale/View.cpp src/royale/Weather.cpp
     src/world/Map.cpp src/world/Collision.cpp src/render/Assets.cpp)
   target_include_directories(ArenaRoyalePreview PRIVATE "${CMAKE_BINARY_DIR}/generated" src)
   target_link_libraries(ArenaRoyalePreview PRIVATE raylib)

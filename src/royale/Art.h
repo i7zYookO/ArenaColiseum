@@ -16,8 +16,10 @@ extern const char* const kCharacterBlurbs[kCharacterCount];
 extern const Color kTeamColors[kColorCount];
 
 // Frames of a character sheet.
-enum Pose { PoseIdle = 0, PoseRun = 2, PoseJump = 8, PoseFall = 9, PoseDash = 10, PoseHurt = 11, PoseClimb = 12, PoseCount = 14 };
-inline constexpr int kFrameSize = 28;
+enum Pose { PoseIdle = 0, PoseRun = 2, PoseJump = 10, PoseFall = 11, PoseDash = 12, PoseHurt = 13, PoseClimb = 14, PoseCount = 16 };
+inline constexpr int kRunFrames = PoseJump - PoseRun;
+inline constexpr int kFrameSize = 32;
+int NeckRow(int frame);  // first row of the sheet below the head
 
 struct ThemeArt {
     Texture2D tiles{};         // atlas of 16x16 tiles
@@ -35,6 +37,11 @@ public:
     Texture2D Character(const Outfit& outfit, int color);
     // Draws a frame with its feet at `feet`.
     void DrawCharacter(const Outfit& outfit, int color, int frame, Vector2 feet, bool left, Color tint = WHITE, float scale = 1, bool silhouette = false);
+    // The arm that holds the weapon, from the shoulder to the hand.
+    void DrawArm(const Outfit& outfit, int color, Vector2 shoulder, Vector2 hand, float scale, Color tint = WHITE);
+    // The giant boss: its trunk, 150x240 with the core in the middle, and one fist.
+    Texture2D GiantBody() const { return giant_; }
+    Texture2D GiantFist() const { return fist_; }
     // The grip of the weapon is placed at `hand` and it points along `angle`.
     void DrawWeapon(int weapon, Vector2 hand, float angle, float scale = 1, Color tint = WHITE, int skin = 0);
     void DrawWeaponIcon(int weapon, Rectangle box, Color tint = WHITE, int skin = 0);
@@ -57,7 +64,7 @@ private:
     std::array<Texture2D, kWeaponCount> weapons_{};
     std::array<ThemeArt, kThemeCount> themes_{};
     std::array<bool, kThemeCount> themeReady_{};
-    Texture2D perks_{}, chests_{}, glow_{}, heart_{}, whiteCharacters_{};
+    Texture2D perks_{}, chests_{}, glow_{}, heart_{}, whiteCharacters_{}, giant_{}, fist_{};
 };
 const char* SkinName(int skin);
 Color InkColor(char letter, int color);     // of a drawing; '.' is transparent

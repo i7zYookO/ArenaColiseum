@@ -6,6 +6,7 @@
 #include "royale/Content.h"
 
 #include <array>
+#include <bitset>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -13,9 +14,11 @@
 
 namespace ac::royale {
 
-inline constexpr int kContestants = 12;  // people and bots who can win
-inline constexpr int kMaxFighters = 20;  // plus the creatures of the arena
+inline constexpr int kContestants = 100;  // people and bots who can win
+inline constexpr int kMaxFighters = 112;  // plus the creatures of the arena
+using Mask = std::bitset<kMaxFighters>;
 inline constexpr Vector2 kBodySize{10, 16};
+inline constexpr float kDashRefill = 2.0f;  // seconds per charge
 
 struct FighterInput {
     float move{0};
@@ -38,7 +41,7 @@ enum BodyEvent : uint32_t {
 struct Body {
     Vector2 pos{}, vel{};       // top-left corner
     bool onGround{false}, jumpHeld{false}, dashHeld{false}, climbing{false};
-    int facing{1}, airJumps{0}, wallDir{0}, dashes{1};
+    int facing{1}, airJumps{0}, wallDir{0}, dashes{0};
     float coyote{0}, jumpBuffer{0}, dashTime{0}, dashCooldown{0}, dropTime{0};
     Vector2 Center() const { return {pos.x + kBodySize.x * .5f, pos.y + kBodySize.y * .5f}; }
 };
@@ -53,9 +56,12 @@ inline constexpr int kModeCount = 3;  // the ones everybody can play
 inline constexpr int kLadder = 15;   // kills that win a Gun Game
 inline constexpr int kDeathmatchKills = 20;
 const char* ModeName(GameMode mode);
+// Chaos is a crowd; the modes that count kills need room to come back.
+constexpr int MostFighters(GameMode mode) { return mode == GameMode::Chaos || mode == GameMode::Test ? kContestants : 30; }
 
 // Enemies that belong to the arena. They never win and never fight each other.
-enum Kind : uint8_t { K_Contestant, K_Guard, K_Brute, K_Queen, K_Titan, K_COUNT };
+enum Kind : uint8_t { K_Contestant, K_Guard, K_Brute, K_Queen, K_Titan, K_Colossus, K_COUNT };
+enum Special : uint8_t { S_Ring, S_Stomp, S_Summon, S_Laser, S_Fist, S_Hail, S_Roar };
 struct CreatureDef { const char* name; float hp, scale, damage, speed; int look; Rarity reward; };
 const CreatureDef& Creature(int kind);
 
@@ -75,7 +81,7 @@ struct Fighter {
     std::array<int8_t, 2> weapons{0, -1};
     std::array<int16_t, 2> ammo{0, 0}, reserve{0, 0};
     int beamCount{0};
-    uint8_t lives{2};  // returns left once the arena is small
+    uint8_t lives{1};  // Chaos: how many times this fighter can come back
     uint8_t hand{0};
     float fireCooldown{0}, reloadTime{0}, reloadTotal{1}, burstDelay{0};
     int burstLeft{0};
@@ -89,6 +95,7 @@ struct Fighter {
     uint8_t epoch{0};  // changes whenever the host moves the body by itself
     float remoteGap{0};
     Vector2 net{};  // last position the host reported, on guests
+    bool hidden{false};  // guests: too far away for the host to tell where exactly
     std::array<uint8_t, 6> moves{};
     float respawn{0};  // seconds until this fighter returns (early game only)
     int deaths{0};
@@ -113,8 +120,9 @@ struct Shot {
     int bounces{0}, pierce{0};
     uint32_t flags{0};
     Element element{Element::None};
-    uint32_t hitMask{0};
+    Mask hitMask;
     bool crit{false}, returning{false}, stuck{false}, fragment{false}, drone{false};
+    float lag{0};  // shots of guests also hit what they were seeing when they fired
 };
 
 struct Chest { Vector2 pos{}; Rarity rarity{Rarity::Common}; bool open{false}; float openTime{0}; bool late{false}; };
@@ -137,14 +145,16 @@ struct Zone {
 };
 
 // What the arena does to everybody in Chaos.
-enum class HazardKind : uint8_t { None, Meteors, Lava, Tsunami, LowGravity, Loot, Quake, Count };
+enum class HazardKind : uint8_t { None, Meteors, Lava, Tsunami, LowGravity, Loot, Quake, Tornado, Storm, Blizzard, Night, Fog, ZeroGravity, BigHeads, BlackHole, Turbo, Count };
 struct Hazard {
     HazardKind kind{HazardKind::None};
     float warn{0}, left{0}, total{1};  // seconds until it starts, and until it ends
     int dir{1};
+    Vector2 at{};  // where it happens, for the ones with a place
     bool Active() const { return kind != HazardKind::None && warn <= 0; }
 };
 const char* HazardName(HazardKind kind);
+inline constexpr float kWaveWidth = 280, kWaveSpeed = 330, kTornadoRadius = 105, kHoleRadius = 430;
 
 enum class EventType : uint8_t {
     ShotSpawn, ShotEnd, Blast, Hit, Block, Kill, ChestOpen, Pickup, PerkTaken, ComboUnlocked,
@@ -173,6 +183,16 @@ struct MatchConfig {
 
 struct PlayerEntry { std::string name; Outfit outfit; uint8_t color{0}; bool active{false}; };
 
+// Where the others were, as the host told it: guests draw them a moment later,
+// between two known places, so a late packet does not show.
+struct Track {
+    struct Point { double time{0}; Vector2 pos{}, vel{}; float angle{0}; uint8_t flags{0}; };
+    std::array<Point, 16> points{};
+    int count{0};
+    void Add(const Point& p);
+    bool At(double time, Point& out) const;
+};
+
 class Match {
 public:
     Match();
@@ -193,9 +213,9 @@ public:
     void Shoot(int slot);
     int AliveCount() const;
     int InPlay() const;  // alive or about to return
-    // Chaos: free returns at first, then the lives that are left, then none.
-    bool ReturnsAllowed() const { return !over && (config.mode != GameMode::Chaos || zone.phase < 3); }
-    bool CanReturn(int slot) const { return ReturnsAllowed() || (!over && config.mode == GameMode::Chaos && zone.phase < 5 && fighters[slot].lives > 0); }
+    // Chaos: a single extra life. The other modes: always.
+    bool ReturnsAllowed() const { return !over && config.mode != GameMode::Chaos; }
+    bool CanReturn(int slot) const { return ReturnsAllowed() || (!over && zone.phase < 5 && fighters[slot].lives > 0); }
     bool Contestant(int slot) const { return fighters[slot].active && !fighters[slot].kind; }
     int Leader() const;            // most kills, for the modes that count them
     float TimeLimit() const { return config.mode == GameMode::Deathmatch ? 300.0f : config.mode == GameMode::GunGame ? 480.0f : 0.0f; }
@@ -207,14 +227,21 @@ public:
     // Used by the rules and by the test mode of the admin edition.
     int Spawn(int kind, Vector2 at);  // -1 when there is no room
     void Remove(int slot);
+    void MakeOffer(int slot, int quality);
     void SetPerk(int slot, Perk perk, int stacks);
     void SetWeapon(int slot, int hand, int weapon);
     void StartHazard(HazardKind kind, float warn = 3);
+    int SummonColossus(Vector2 near);
+    bool InWave(Vector2 p) const;
+    Vector2 TornadoAt() const;           // foot of the tornado
+    bool Roofed(Vector2 p) const;        // something solid overhead
+    bool HeadShot(int slot, Vector2 p) const;  // only while heads are huge
     int Dig(Vector2 at, float radius);   // blocks broken
     void BreakTiles(Vector2 at, uint32_t mask);  // what Dig decided; guests repeat it
     Vector2 Middle() const;              // best place at the centre of the arena
     bool god{false}, endlessAmmo{false}, sleepers{false};  // test mode
-    int NearestEnemy(Vector2 from, int self, float range, bool needSight, uint32_t ignore = 0) const;
+    std::array<float, 16> lag{};  // seconds that each person sees the others late
+    int NearestEnemy(Vector2 from, int self, float range, bool needSight, const Mask& ignore = {}) const;
     bool Foes(int a, int b) const { return a != b && !(a >= 0 && fighters[a].kind && fighters[b].kind); }
     bool Sees(Vector2 a, Vector2 b) const;
     void SetStats(int slot);
@@ -224,6 +251,7 @@ public:
     world::Map map;
     NavGraph nav;
     std::array<Fighter, kMaxFighters> fighters{};
+    std::vector<Track> tracks;  // only on guests
     std::vector<Shot> shots;
     std::vector<Chest> chests;
     std::vector<Drop> drops;
@@ -259,7 +287,6 @@ private:
     void OpenChest(int slot, int chest);
     void TakeDrop(int slot, int drop);
     void DropWeapon(Vector2 at, int weapon, int ammo, int reserve = -1);
-    void MakeOffer(int slot, int quality);
     void Choose(int slot, int index);
     void Respawn(int slot);
     void Die(int slot, int killer, int weapon);
@@ -283,10 +310,12 @@ private:
 
     bool replica_{false}, retiring_{false};
     uint16_t nextId_{1};
-    struct Rock { Vector2 at; float time; };
+    void StepColossus(int slot, float dt);
+    struct Rock { Vector2 at; float time; bool bolt{false}; };
     std::vector<Rock> meteors_;
-    float nextHazard_{40}, hazardTick_{0}, navOld_{0}, creatureT_{20};
-    int lastHazard_{0};
+    float nextHazard_{30}, hazardTick_{0}, navOld_{0}, creatureT_{20};
+    int lastHazard_{0}, colossi_{0};
+    std::vector<int> pastHazards_;
     std::unique_ptr<class BotBrain> brain_;
 };
 
@@ -297,16 +326,21 @@ public:
     void Replan();  // the arena changed: forget every route
     FighterInput Think(Match& m, int slot, float dt);
 private:
+    using Route = std::vector<int>;
     struct State {
-        std::vector<int> route;
+        std::shared_ptr<const Route> route;
         int goalNode{-1}, fromNode{-1}, toNode{-1};
         NavGraph::Move move{NavGraph::Move::Walk};
-        float replan{0}, react{0}, wobbleT{0}, stuck{0}, linkTime{0}, shieldT{0}, jumpRelease{0}, strafeT{0};
+        float replan{0}, react{0}, wobbleT{0}, stuck{0}, linkTime{0}, shieldT{0}, jumpRelease{0}, strafeT{0}, look{0};
         int target{-1}, strafe{1};
-        Vector2 wobble{}, lastPos{};
+        Vector2 wobble{}, lastPos{}, heading{};
         FighterInput in{};
     };
+    // Many bots head for the same places: each route is worked out once.
+    std::shared_ptr<const Route> RouteFor(const Match& m, int goal);
     std::array<State, kMaxFighters> states_{};
+    struct Known { int goal; float time; std::shared_ptr<const Route> route; };
+    std::vector<Known> known_;
 };
 
 }  // namespace ac::royale

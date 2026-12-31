@@ -94,6 +94,9 @@ struct PerkDef {
     uint8_t maxStacks;
 };
 const PerkDef& PerkInfo(int id);
+// Ways to list the perks: by kind (as they are declared), by name or by rarity.
+enum class PerkSort : uint8_t { Kind, Name, Rarity };
+const std::array<uint8_t, P_COUNT>& PerkOrder(PerkSort sort);
 
 enum Combo : uint8_t {
     C_Pinball, C_LeadStorm, C_Bombardier, C_ThermalShock, C_Superconductor, C_Plague, C_NightVampire,
@@ -123,7 +126,7 @@ struct Stats {
     float shieldMax{50}, shieldSize{1}, shieldRegen{1}, mirror{0}, shieldSpikes{0};
     int jumps{1};
     float jump{1}, speed{1}, dashCooldown{1};
-    int dashCharges{1};
+    int dashCharges{0};  // nobody starts with the dash
     bool dashGhost{false}, dashFire{false}, glide{false};
     float stomp{0};
     float maxHp{150}, regen{0}, vampire{0}, taken{1}, thorns{0}, killHeal{0};
@@ -136,6 +139,8 @@ struct Stats {
     // World around the fighter, filled by the match while an event lasts.
     float gravity{1}, lavaY{1e9f}, waveX{0}, waveTop{1e9f};
     int waveDir{0};
+    Vector2 carry{};         // speed that wind and water force on the body
+    float carryRate{0};      // how strongly, 0 = nothing
     uint32_t combos{0};
     bool Has(Combo c) const { return (combos >> c) & 1u; }
 };

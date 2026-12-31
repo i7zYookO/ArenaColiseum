@@ -64,6 +64,12 @@ private:
     void Send(const void* data, size_t size, const ENetAddress& to);
     void SendPunch(uint8_t kind, const ENetAddress& to);
     void Publish();
+    // Mobile data often gives every destination a different, unpredictable port.
+    // The guest then knocks from many sockets at once while the host tries many
+    // ports; soon one pair matches, and that socket becomes the one of the game.
+    void Scatter(Clock::time_point now);
+    void CloseExtra();
+    struct Guess { uint32_t host{0}; std::array<uint16_t, 2> seen{}; int sent{0}; Clock::time_point until{}; };
 
     ENetHost* host_{nullptr};
     bool hosting_{false}, heard_{false}, known_{false}, found_{false}, quiet_{false};
@@ -72,6 +78,9 @@ private:
     std::array<ENetAddress, 2> mapped_{}, stun_{};
     std::array<uint8_t, 12> transaction_{};
     std::vector<Target> targets_;
+    std::vector<ENetSocket> extra_;
+    std::vector<Guess> guesses_;
+    Clock::time_point nextExtra_{}, lastGuess_{};
     Clock::time_point begun_{}, nextStun_{}, nextPunch_{}, nextPublish_{};
     int published_{0};
     bool dirty_{false};

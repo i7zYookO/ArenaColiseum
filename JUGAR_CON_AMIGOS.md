@@ -1,6 +1,6 @@
 # Jugar con amigos, cada quien desde su casa
 
-Hasta 4 personas por sala. Solo hace falta el juego, en Windows 10 u 11.
+Hasta 8 personas por sala, y en Chaos los demás luchadores son bots hasta juntar 100. Solo hace falta el juego, en Windows 10 u 11.
 
 ## 1. Instalar (una vez cada quien)
 
@@ -14,7 +14,9 @@ Después el juego se actualiza solo: si hay versión nueva, avisa al abrirlo, la
 
 **Quien hace la sala (su PC es el host):** En línea, **Crear sala**, **Copiar** el código (por ejemplo `K7QM-3XTA`) y mándalo por WhatsApp o Discord. Cuando estén todos, **Empezar**.
 
-**Los demás:** En línea, pegar el código con Ctrl+V y **Unirme**.
+**Los demás:** En línea, pegar el código con Ctrl+V (o escribirlo; el guion se pone solo) y **Unirme**.
+
+Debajo del mapa se ve la conexión: verde es buena, amarillo regular y rojo mala. Juega más fluido quien está por cable o cerca del módem.
 
 La sala vive en la PC del host: si cierra el juego, se acaba la partida. Si Windows pregunta por el firewall al crear la sala, puedes darle Permitir.
 

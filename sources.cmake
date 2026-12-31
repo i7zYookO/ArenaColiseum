@@ -1,0 +1,31 @@
+# The game itself, shared by the PC build and the phones (mobile/CMakeLists.txt).
+set(ARENA_GAME_SOURCES
+  src/main.cpp
+  src/app/GameApp_Options.cpp
+  src/core/UpdateService.cpp
+  src/app/GameApp.cpp
+  src/app/Coliseum.cpp src/app/Touch.cpp src/app/Wardrobe.cpp src/app/TestPanel.cpp src/app/ArenaEditor.cpp
+  src/app/GameApp_Playing.cpp
+  src/app/GameApp_Render.cpp
+  src/core/Viewport.cpp
+  src/game/Balance.cpp
+  src/world/Map.cpp
+  src/world/MapIO.cpp
+  src/world/Collision.cpp
+  src/world/Endless.cpp
+  src/entities/Entities.cpp
+  src/render/Assets.cpp
+  src/ui/Widgets.cpp
+  src/royale/Content.cpp
+  src/royale/Arenas.cpp src/royale/ArenaFile.cpp
+  src/royale/Match.cpp src/royale/Chaos.cpp
+  src/royale/Bots.cpp
+  src/royale/Session.cpp
+  src/royale/Art.cpp
+  src/royale/Sfx.cpp
+  src/royale/Ui.cpp
+  src/royale/View.cpp src/royale/Weather.cpp
+  src/net/NetRuntime.cpp
+  src/net/NetHost.cpp
+  src/net/NetClient.cpp src/net/Rendezvous.cpp
+)

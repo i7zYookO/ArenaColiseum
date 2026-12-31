@@ -22,6 +22,7 @@ Rectangle Fit(float w, float h) {
     const float s = std::max(.01f, std::min(GetScreenWidth() / w, GetScreenHeight() / h));
     return {(GetScreenWidth() - w * s) * .5f, (GetScreenHeight() - h * s) * .5f, w * s, h * s};
 }
+constexpr Rectangle kHudPanel{208, 70, 224, 214};
 }  // namespace
 
 bool ParseEndpoint(const std::string& text, std::string& host, uint16_t& port) {
@@ -59,6 +60,9 @@ void Coliseum::Load() {
     arenas_ = BuildArenas();
     profile_.all = admin_; profile_.Load(); ReloadArenas(); address_ = profile_.address;
     if (!admin_) profile_.mode = std::min(profile_.mode, kModeCount - 1);
+    if (std::getenv("ARENA_TACTIL")) touch_ = true;  // try the phone controls on a PC, with the mouse as a finger
+    if (const char* room = std::getenv("ARENA_SALA")) { address_ = room; autoJoin_ = 90; }  // automatic tests on a phone
+    pad_.Load();
     art_.Load(); sfx_.Load(); ui_.sfx = &sfx_;
     world_ = LoadRenderTexture(kViewW, kViewH); canvas_ = LoadRenderTexture(kUiW, kUiH);
     SetTextureFilter(world_.texture, TEXTURE_FILTER_POINT); SetTextureFilter(canvas_.texture, TEXTURE_FILTER_POINT);
@@ -129,6 +133,7 @@ void Coliseum::Hero(const Outfit& outfit, int color, Vector2 feet, float scale, 
 }
 
 void Coliseum::UpdateCloud() {
+    if (kMobile) { Text("Versión " ARENA_VERSION_STRING " para celular", kUiW - 12, kUiH - 18, 10, ink::Dim, Align::Right); return; }
     using S = UpdateService::State;
     const S s = updater_.state;
     const Color c = s == S::Current ? ink::Good : s == S::Outdated ? ink::Bad : s == S::Checking ? ink::Sky : ink::Gold;
@@ -165,7 +170,7 @@ void Coliseum::AutoUpdate(float dt) {
     Text(TextFormat("El juego se actualiza y se abre solo en %d", static_cast<int>(std::ceil(std::max(0.0f, updateT_)))), 320, 168, 10, ink::Dim, Align::Center);
     Bar({190, 186, 260, 5}, 1 - updateT_ / 6, ink::Gold);
     const bool now = ui_.Button(5, {190, 206, 146, 24}, "Actualizar ahora", Look::Primary);
-    if (ui_.Button(6, {346, 206, 104, 24}, "Después") || IsKeyPressed(KEY_ESCAPE)) { updateT_ = -1; return; }
+    if (ui_.Button(6, {346, 206, 104, 24}, "Después") || BackPressed()) { updateT_ = -1; return; }
     if (!now && updateT_ > 0) return;
     updateT_ = -1;
     { std::ofstream out(mark); out << updater_.detail; }
@@ -176,12 +181,14 @@ void Coliseum::HomePage() {
     const float bob = std::sin(time_ * 1.6f) * 2;
     Title("ARENA", 40, 24 + bob, 30, Align::Left, {255, 255, 255, 255}, {190, 182, 226, 255});
     Title("COLISEUM", 40, 54 + bob, 50, Align::Left);
-    Text("Doce entran. Junta mejoras, arma combos y sobrevive.", 42, 114, 10, {216, 208, 240, 255});
+    Text("Cien entran, uno sale. Junta mejoras y arma combos.", 42, 114, 10, {216, 208, 240, 255});
     if (ui_.Button(10, {40, 136, 204, 38}, "JUGAR", Look::Primary)) Go(Page::Setup);
     if (ui_.Button(11, {40, 182, 204, 32}, "EN LÍNEA")) Go(Page::Online);
     if (ui_.Button(12, {40, 224, 98, 24}, "Personaje")) { characterBack_ = Page::Home; Go(Page::Character); }
     if (ui_.Button(13, {146, 224, 98, 24}, "Arsenal")) Go(Page::Arsenal);
-    if (ui_.Button(14, {40, 256, 98, 24}, "Más modos")) Go(Page::Modes);
+    // The other modes and the arena editor need a keyboard.
+    if (touch_) { if (ui_.Button(14, {40, 256, 98, 24}, "Controles")) hud_ = true; }
+    else if (ui_.Button(14, {40, 256, 98, 24}, "Más modos")) Go(Page::Modes);
     if (ui_.Button(15, {146, 256, 98, 24}, "Opciones")) { optionsBack_ = Page::Home; Go(Page::Options); }
     if (ui_.Button(16, {40, 288, 204, 22}, "Salir")) action_ = Action::Quit;
     if (admin_ && ui_.Button(18, {40, 318, 204, 22}, "MODO DE PRUEBA", Look::Tab, true)) { profile_.mode = static_cast<int>(GameMode::Test); Go(Page::Setup); }
@@ -242,17 +249,18 @@ void Coliseum::SetupPage() {
     Text(kSkillBlurbs[profile_.skill], 34, 329, 10, ink::Dim);
     if (test) Wrapped("Empiezas solo. Agrega rivales y jefes desde el panel.", {290, 290, 140, 40}, 10, ink::Dim);
     else {
-        Text("Rivales", 290, 288, 10, ink::Dim);
-        if (ui_.Button(33, {290, 302, 24, 20}, "-", Look::Normal, false, profile_.fighters > 2)) --profile_.fighters;
-        Text(TextFormat("%d", profile_.fighters - 1), 336, 303, 20, WHITE, Align::Center);
-        if (ui_.Button(34, {358, 302, 24, 20}, "+", Look::Normal, false, profile_.fighters < kContestants)) ++profile_.fighters;
+        int& count = profile_.Fighters(profile_.mode); const int step = Profile::Step(profile_.mode), least = Profile::Least(profile_.mode), most = MostFighters(static_cast<GameMode>(profile_.mode));
+        Text("Luchadores", 290, 288, 10, ink::Dim);
+        if (ui_.Button(33, {290, 302, 24, 20}, "-", Look::Normal, false, count > least)) count = std::max(least, count - step);
+        Text(TextFormat("%d", count), 339, 303, 20, WHITE, Align::Center);
+        if (ui_.Button(34, {364, 302, 24, 20}, "+", Look::Normal, false, count < most)) count = std::min(most, count + step);
     }
     if (ui_.Button(35, {440, 292, 164, 40}, test ? "PROBAR" : "¡A PELEAR!", Look::Primary) || (IsKeyPressed(KEY_ENTER) && !typing_)) StartOffline();
 }
 
 void Coliseum::StartOffline() {
     profile_.Save();
-    MatchConfig c; c.arena = profile_.arena; c.skill = static_cast<BotSkill>(profile_.skill); c.totalFighters = profile_.fighters;
+    MatchConfig c; c.arena = profile_.arena; c.skill = static_cast<BotSkill>(profile_.skill); c.totalFighters = profile_.Fighters(testing_ ? 0 : profile_.mode);
     c.mode = testing_ ? GameMode::Chaos : static_cast<GameMode>(profile_.mode);
     if (c.mode == GameMode::Test) c.totalFighters = 1;
     c.seed = static_cast<uint32_t>(GetRandomValue(1, 2000000000));
@@ -269,13 +277,13 @@ void Coliseum::OnlinePage() {
     Title("CREAR SALA", 175, 82, 20);
     Wrapped("Te damos un código. Mándaselo a tus amigos y empieza cuando estén todos.", {56, 112, 238, 40}, 10, ink::Dim, Align::Center);
     if (ui_.Button(40, {75, 172, 200, 34}, "Crear sala", Look::Primary, false, !busy)) {
-        if (session_.Open(profile_.me)) { MatchConfig c; c.arena = profile_.arena; c.skill = static_cast<BotSkill>(profile_.skill); c.totalFighters = std::max(4, profile_.fighters); c.mode = static_cast<GameMode>(std::min(profile_.mode, kModeCount - 1)); session_.SetLobby(c); chatSeen_ = 0; Go(Page::Lobby); return; }
+        if (session_.Open(profile_.me)) { MatchConfig c; c.arena = profile_.arena; c.skill = static_cast<BotSkill>(profile_.skill); c.mode = static_cast<GameMode>(std::min(profile_.mode, kModeCount - 1)); c.totalFighters = std::max(4, profile_.Fighters(static_cast<int>(c.mode))); session_.SetLobby(c); chatSeen_ = 0; Go(Page::Lobby); return; }
         notice_ = session_.error();
     }
     Panel({330, 70, 270, 150});
     Title("UNIRTE", 465, 82, 20);
     Text("Código que te pasó tu amigo", 465, 112, 10, ink::Dim, Align::Center);
-    const bool enter = ui_.TextField(41, {350, 130, 230, 22}, address_, 60, "Por ejemplo K7QM-3XTA", true);
+    const bool enter = ui_.TextField(41, {350, 130, 230, 22}, address_, 60, "Por ejemplo K7QM-3XTA", true) || (autoJoin_ > 0 && --autoJoin_ == 0);
     if (ui_.Button(42, {365, 172, 200, 34}, busy ? "Conectando..." : "Unirme", Look::Primary, false, !busy && !address_.empty()) || (enter && !busy)) {
         std::string host, code; uint16_t port = 0;
         if (net::Rendezvous::ParseCode(address_, code)) { address_ = code; notice_ = "Buscando la sala " + code + "..."; chatSeen_ = 0; if (!session_.JoinRoom(code, profile_.me)) notice_ = session_.error(); }
@@ -286,7 +294,7 @@ void Coliseum::OnlinePage() {
     Panel({40, 260, 560, 84}, Alpha(ink::Panel, .85f));
     Text("Cada quien desde su casa, sin instalar nada más", 54, 268, 10, ink::Gold);
     Text("1.", 54, 285, 10, WHITE); Text("Uno crea la sala y manda el código por WhatsApp o Discord.", 70, 285, 10, ink::Dim);
-    Text("2.", 54, 301, 10, WHITE); Text("Los demás lo escriben aquí (o Ctrl+V) y tocan Unirme. Todos con la misma versión.", 70, 301, 10, ink::Dim);
+    Text("2.", 54, 301, 10, WHITE); Text(touch_ ? "Los demás lo escriben aquí y tocan Unirme. Celular y PC entran a la misma sala." : "Los demás lo escriben aquí (o Ctrl+V) y tocan Unirme. Todos con la misma versión.", 70, 301, 10, ink::Dim);
     Text("3.", 54, 317, 10, WHITE); Text("¿No conecta? Usen Tailscale y escriban aquí la dirección que ve el anfitrión.", 70, 317, 10, ink::Dim);
     if (ui_.Button(43, {496, 264, 96, 18}, "Ver la guía")) OpenURL(kGuideUrl);
 }
@@ -304,6 +312,7 @@ void Coliseum::ChatBox(Rectangle r, bool always) {
     EndScissorMode();
     if (log.empty() && always) Text("Aquí sale el chat de la sala", r.x + 7, r.y + 6, 10, {112, 104, 150, 255});
     if (always || chatting_) {
+        if (chatting_ && ui_.cancelled) { chatting_ = false; chatText_.clear(); ui_.focus = -1; return; }
         if (chatting_) ui_.focus = 90;
         if (ui_.TextField(90, {r.x + 4, r.y + r.height - 22, r.width - 8, 18}, chatText_, 90, "Escribe y presiona Enter")) {
             session_.Chat(chatText_); chatText_.clear(); chatting_ = false; if (always) ui_.focus = 90;
@@ -319,13 +328,18 @@ void Coliseum::LobbyPage() {
     if (ui_.Button(1, {14, 14, 76, 22}, "Salir") || Escape()) { session_.Leave(); Go(Page::Online); return; }
     if (ui_.Button(2, {550, 14, 76, 22}, "Opciones")) { optionsBack_ = Page::Lobby; Go(Page::Options); return; }
     for (int i = 0; i < net::MAX_PLAYERS; ++i) {
-        const Rectangle r{22 + i * 101.0f, 52, 94, 122}; const bool here = (lobby.activePlayerMask >> i) & 1, mine = here && i == lobby.yourSlot;
+        const Rectangle r{22 + (i % 4) * 101.0f, 48 + (i / 4) * 65.0f, 94, 61}; const bool here = (lobby.activePlayerMask >> i) & 1, mine = here && i == lobby.yourSlot;
         const Color team = kTeamColors[lobby.colors[i] % kColorCount];
         Panel(r, here ? Mix(ink::Panel, team, .14f) : Alpha(ink::Panel, .6f), mine ? ink::Gold : here ? team : ink::Line);
-        if (!here) { Text("Libre", r.x + 47, r.y + 52, 10, {112, 104, 150, 255}, Align::Center); Text("(entra un bot)", r.x + 47, r.y + 66, 10, {92, 84, 126, 255}, Align::Center); continue; }
-        Hero(FromWire(lobby.outfits[i]), lobby.colors[i], {r.x + 47, r.y + 86}, 3, PoseIdle + (std::fmod(time_ + i * .2f, .9f) > .45f));
-        Text(lobby.names[i], r.x + 47, r.y + 93, 10, WHITE, Align::Center);
-        Text(i == 0 ? "Anfitrión" : mine ? "Tú" : "Listo", r.x + 47, r.y + 107, 10, i == 0 ? ink::Gold : ink::Good, Align::Center);
+        if (!here) { Text("Libre", r.x + 47, r.y + 25, 10, {112, 104, 150, 255}, Align::Center); continue; }
+        Hero(FromWire(lobby.outfits[i]), lobby.colors[i], {r.x + 24, r.y + 44}, 1.6f, PoseIdle + (std::fmod(time_ + i * .2f, .9f) > .45f));
+        Text(i == 0 ? "Anfitrión" : mine ? "Tú" : "Listo", r.x + 88, r.y + 7, 10, i == 0 ? ink::Gold : ink::Good, Align::Right);
+        if (i > 0 && (host || mine)) {
+            const int q = session_.Quality(i); const Color c = q >= 3 ? ink::Good : q == 2 ? ink::Gold : ink::Bad;
+            for (int b = 0; b < 3; ++b) DrawRectangleRec({r.x + 76 + b * 4, r.y + 34 - b * 3.0f, 3, 3 + b * 3.0f}, b < q ? c : Color{74, 66, 104, 255});
+            Text(TextFormat("%d ms", session_.PingOf(i)), r.x + 73, r.y + 27, 10, c, Align::Right);
+        }
+        Text(lobby.names[i], r.x + 47, r.y + 47, 10, WHITE, Align::Center);
     }
     ChatBox({22, 182, 397, 118}, true);
 
@@ -334,7 +348,7 @@ void Coliseum::LobbyPage() {
     if (theirs && guestVersion_ != session_.hostArenaVersion) { if (guestPreview_.id) UnloadRenderTexture(guestPreview_); guestPreview_ = MakePreview(*theirs); guestVersion_ = session_.hostArenaVersion; }
     const int arena = std::clamp<int>(lobby.arena, 0, static_cast<int>(host ? arenas_.size() : kArenaCount) - 1);
     theme_ = static_cast<int>(theirs ? theirs->theme : arenas_[arena].theme);
-    MatchConfig c; c.arena = arena; c.skill = static_cast<BotSkill>(std::min<int>(lobby.skill, 2)); c.totalFighters = std::clamp<int>(lobby.fighters, 4, kContestants); c.mode = static_cast<GameMode>(std::min<int>(lobby.mode, kModeCount - 1));
+    MatchConfig c; c.arena = arena; c.skill = static_cast<BotSkill>(std::min<int>(lobby.skill, 2)); c.mode = static_cast<GameMode>(std::min<int>(lobby.mode, kModeCount - 1)); c.totalFighters = std::clamp<int>(lobby.fighters, 4, MostFighters(c.mode));
     const MatchConfig before = c;
     if (theirs) ArenaCard(50, *theirs, &guestPreview_, {428, 52, 190, 122}, false, false);
     else if (!host && lobby.arena == net::CUSTOM_ARENA) { Panel({428, 52, 190, 122}); Text("Recibiendo la arena...", 523, 106, 10, ink::Dim, Align::Center); }
@@ -356,13 +370,15 @@ void Coliseum::LobbyPage() {
     else Text(kSkillNames[static_cast<int>(c.skill)], 474, 214, 10);
     Text("Luchadores", 438, 258, 10, ink::Dim);
     if (host) {
-        if (ui_.Button(56, {510, 254, 22, 18}, "-", Look::Normal, false, c.totalFighters > 4)) --c.totalFighters;
-        if (ui_.Button(57, {584, 254, 22, 18}, "+", Look::Normal, false, c.totalFighters < kContestants)) ++c.totalFighters;
+        const int mode = static_cast<int>(c.mode), step = Profile::Step(mode), least = std::max(4, Profile::Least(mode)), most = MostFighters(c.mode);
+        if (c.mode != before.mode) c.totalFighters = std::max(4, profile_.Fighters(mode));  // each kind of match remembers its own
+        if (ui_.Button(56, {510, 254, 22, 18}, "-", Look::Normal, false, c.totalFighters > least)) c.totalFighters = std::max(least, c.totalFighters - step);
+        if (ui_.Button(57, {584, 254, 22, 18}, "+", Look::Normal, false, c.totalFighters < most)) c.totalFighters = std::min(most, c.totalFighters + step);
     }
     Text(TextFormat("%d", c.totalFighters), 558, 253, 20, WHITE, Align::Center);
     Text(host ? "Tú eliges las reglas" : "El anfitrión elige las reglas", 438, 280, 10, {112, 104, 150, 255});
     if (host) {
-        if (c.arena != before.arena || c.skill != before.skill || c.totalFighters != before.totalFighters || c.mode != before.mode) { profile_.mode = static_cast<int>(c.mode); profile_.arena = c.arena; profile_.skill = static_cast<int>(c.skill); profile_.fighters = c.totalFighters; session_.SetLobby(c); }
+        if (c.arena != before.arena || c.skill != before.skill || c.totalFighters != before.totalFighters || c.mode != before.mode) { profile_.mode = static_cast<int>(c.mode); profile_.arena = c.arena; profile_.skill = static_cast<int>(c.skill); profile_.Fighters(profile_.mode) = c.totalFighters; session_.SetLobby(c); }
         const auto& room = session_.host()->Room(); const std::string code = session_.host()->RoomCode();
         Panel({22, 306, 397, 42}, Alpha(ink::Night, .9f), room.Announced() ? ink::Gold : ink::Line);
         Text("Código de la sala", 32, 312, 10, ink::Dim); Text(code.empty() ? "---- ----" : code.c_str(), 32, 324, 20, room.Announced() ? ink::Gold : ink::Dim);
@@ -376,7 +392,7 @@ void Coliseum::LobbyPage() {
     } else {
         const char* text = lobby.inMatch ? "Hay una partida en curso. Entras en la siguiente" : "Esperando a que el anfitrión empiece";
         Text((std::string(text) + std::string(1 + static_cast<int>(time_ * 2) % 3, '.')).c_str(), 22, 320, 10, WHITE);
-        Text(TextFormat("Conexión: %d ms", session_.Ping()), 618, 320, 10, session_.Ping() < 90 ? ink::Good : ink::Gold, Align::Right);
+        Text("Caben 8 personas y los demás son bots", 618, 320, 10, ink::Dim, Align::Right);
     }
 }
 
@@ -387,9 +403,11 @@ void Coliseum::ArsenalPage() {
     static int picked[3] = {0, 0, 0};
     const Rectangle side{446, 78, 172, 268};
     if (tab_ < 2) {
-        const int count = tab_ ? static_cast<int>(P_COUNT) : kWeaponCount, cols = tab_ ? 8 : 7; const float cw = tab_ ? 51 : 59, ch = tab_ ? 44 : 33;
-        for (int i = 0; i < count; ++i) {
-            const Rectangle r{22 + (i % cols) * cw, 78 + (i / cols) * ch, cw - 5, ch - 5}; const bool over = ui_.Hover(r);
+        const int count = tab_ ? static_cast<int>(P_COUNT) : kWeaponCount, cols = tab_ ? 10 : 7; const float cw = tab_ ? 41 : 59, ch = tab_ ? 52 : 33;
+        if (tab_) SortTabs(83, 480 - 74, 18);
+        for (int k = 0; k < count; ++k) {
+            const int i = tab_ ? PerkOrder(perkSort_)[k] : k;
+            const Rectangle r{22 + (k % cols) * cw, 78 + (k / cols) * ch, cw - 5, ch - 5}; const bool over = ui_.Hover(r);
             if (over && picked[tab_] != i) { picked[tab_] = i; sfx_.Play(Snd::Hover); }
             const Color rc = RarityColor(tab_ ? PerkInfo(i).rarity : Weapon(i).rarity); const bool sel = picked[tab_] == i;
             DrawRectangleRec({r.x, r.y, r.width, r.height}, sel ? WHITE : Mix({12, 9, 24, 255}, rc, .55f)); DrawRectangleRec({r.x + 1, r.y + 1, r.width - 2, r.height - 2}, Mix(ink::Night, rc, sel ? .32f : .14f));
@@ -438,7 +456,7 @@ void Coliseum::ModesPage() {
     for (int i = 0; i < 3; ++i) {
         const Rectangle r{30 + i * 197.0f, 70, 186, 230}; Panel(r, Mix(ink::Panel, modes[i].color, .08f), Mix(ink::Line, modes[i].color, .5f));
         BeginBlendMode(BLEND_ADDITIVE); art_.DrawGlow({r.x + 93, r.y + 56}, 56, Alpha(modes[i].color, .4f)); EndBlendMode();
-        const int who[3] = {0, 1, 2}, pose[3] = {PoseIdle, PoseRun + static_cast<int>(time_ * 11) % 6, PoseJump};
+        const int who[3] = {0, 1, 2}, pose[3] = {PoseIdle, PoseRun + static_cast<int>(time_ * 13) % kRunFrames, PoseJump};
         art_.DrawCharacter(Outfit::Set(who[i]), i * 2, pose[i], {r.x + 93, r.y + 92}, false, WHITE, 3);
         Title(modes[i].name, r.x + 93, r.y + 106, 20, Align::Center, WHITE, modes[i].color);
         Wrapped(modes[i].text, {r.x + 14, r.y + 136, 158, 60}, 10, {214, 206, 238, 255}, Align::Center);
@@ -476,16 +494,25 @@ void Coliseum::OptionsPage() {
     if (ui_.Button(1, {14, 14, 76, 22}, "< Volver") || Escape()) { Go(optionsBack_); return; }
     Panel({40, 60, 270, 200}); Text("Sonido y pantalla", 56, 72, 10, ink::Gold);
     AudioOptions(56, 94, 238);
+    if (touch_) {
+        Text("Todo se guarda solo", 175, 244, 10, {112, 104, 150, 255}, Align::Center);
+        Panel({330, 60, 270, 200}); Text("Controles", 346, 72, 10, ink::Gold);
+        Wrapped("Izquierda: caminar. Hacia abajo te bajas de una plataforma. Derecha: apuntar; empújala hasta el borde para disparar, o dale un toque para tirarle al más cercano.", {346, 92, 238, 60}, 10, ink::Text);
+        Wrapped("Toca tu arma para cambiarla. Dash y Abrir aparecen cuando los puedes usar.", {346, 158, 238, 40}, 10, ink::Dim);
+        if (ui_.Button(116, {346, 214, 238, 30}, "Acomodar los controles", Look::Primary)) hud_ = true;
+        return;
+    }
     if (ui_.Button(115, {56, 208, 238, 26}, IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) ? "Pasar a ventana (F11)" : "Pantalla completa (F11)")) ToggleBorderlessWindowed();
     Panel({330, 60, 270, 270}); Text("Controles", 346, 72, 10, ink::Gold);
-    static const char* const keys[][2] = {{"A  D", "Moverte"}, {"W / Espacio", "Saltar"}, {"S", "Bajar de una plataforma"}, {"Shift", "Dash"}, {"Clic", "Disparar"}, {"Clic derecho", "Escudo"}, {"E", "Abrir cofre o tomar arma"}, {"B", "Elegir armas (Deathmatch)"}, {"Q / Rueda", "Cambiar de arma"}, {"R", "Recargar"}, {"1  2  3", "Elegir mejora"}, {"Tab", "Tabla de luchadores"}, {"T", "Chat en línea"}, {"Esc", "Pausa"}};
-    float y = 92; for (const auto& k : keys) { Keycap(k[0], 346, y); Text(k[1], 440, y + 2, 10); y += 18; }
+    static const char* const keys[][2] = {{"A  D", "Moverte"}, {"W / Espacio", "Saltar"}, {"S", "Bajar de una plataforma"}, {"Shift", "Dash (cuando lo consigas)"}, {"Clic", "Disparar"}, {"Clic derecho", "Escudo"}, {"E", "Abrir cofre o tomar arma"}, {"B", "Elegir armas (Deathmatch)"}, {"Q / Rueda", "Cambiar de arma"}, {"R", "Recargar"}, {"1  2  3", "Elegir mejora"}, {"Tab", "Tabla de luchadores"}, {"T", "Chat en línea"}, {"Esc", "Pausa"}};
+    float y = 92; for (const auto& k : keys) { Keycap(k[0], 346, y); Text(k[1], 440, y + 2, 10); y += 17; }
     Text("Todo se guarda solo", 175, 244, 10, {112, 104, 150, 255}, Align::Center);
 }
 
 FighterInput Coliseum::ReadControls() {
     FighterInput in = counters_;
     in.aim = view_.ToWorld({ui_.mouse.x * kViewW / kUiW, ui_.mouse.y * kViewH / kUiH});
+    if (touch_) { const Vector2 c = session_.match.fighters[session_.me()].Center(); in.aim = {c.x + lastAim_.x * 160, c.y + lastAim_.y * 160}; }
     if (paused_ || chatting_) return in;
     in.move = static_cast<float>(IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) - static_cast<float>(IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT));
     in.jump = IsKeyDown(KEY_SPACE) || IsKeyDown(KEY_W) || IsKeyDown(KEY_UP); in.down = IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN);
@@ -493,10 +520,11 @@ FighterInput Coliseum::ReadControls() {
     if (IsKeyPressed(KEY_E)) ++counters_.interact;
     if (IsKeyPressed(KEY_Q) || GetMouseWheelMove() != 0) ++counters_.swap;
     if (IsKeyPressed(KEY_R)) ++counters_.reload;
+    if (touch_) TouchControls(in);
     const royale::Match& m = session_.match; const Fighter& f = m.fighters[session_.me()];
     if (m.config.mode == GameMode::Deathmatch) {  // ask again until the host agrees
         for (int h = 0; h < 2 && resend_ <= 0 && f.alive && !m.over; ++h) if (f.weapons[h] != profile_.loadout[h]) { counters_.choice = static_cast<uint8_t>(profile_.loadout[h] | h << 7); ++counters_.choose; resend_ = .35f; }
-    } else if (view_.watching < 0) for (int i = 0; i < 3; ++i) if (IsKeyPressed(KEY_ONE + i) || IsKeyPressed(KEY_KP_1 + i)) { counters_.choice = static_cast<uint8_t>(i); ++counters_.choose; }
+    } else if (view_.watching < 0) for (int i = 0; i < 3; ++i) if (IsKeyPressed(KEY_ONE + i) || IsKeyPressed(KEY_KP_1 + i) || (touch_ && now_.card == i)) { counters_.choice = static_cast<uint8_t>(i); ++counters_.choose; }
     in.interact = counters_.interact; in.swap = counters_.swap; in.reload = counters_.reload; in.choose = counters_.choose; in.choice = counters_.choice;
     return in;
 }
@@ -505,13 +533,13 @@ void Coliseum::PlayingPage(float dt) {
     royale::Match& m = session_.match; const int me = session_.me(); const Fighter& f = m.fighters[me];
     const bool out = !f.alive && f.respawn <= 0, finished = m.over && overTime_ > 2.2f;
     const GameMode mode = m.config.mode;
-    if (!paused_ && !chatting_ && !m.over && ((mode == GameMode::Test && IsKeyPressed(KEY_F1)) || (mode == GameMode::Deathmatch && IsKeyPressed(KEY_B)))) { panel_ = !panel_; ui_.Click(); }
-    if (panel_ && IsKeyPressed(KEY_ESCAPE)) { panel_ = false; }
-    else if (chatting_ && IsKeyPressed(KEY_ESCAPE)) { chatting_ = false; chatText_.clear(); ui_.focus = -1; }
-    else if (IsKeyPressed(KEY_ESCAPE) && !finished) { paused_ = !paused_; ui_.focus = ui_.drag = -1; }
-    else if (IsKeyPressed(KEY_T) && session_.Online() && !paused_ && !chatting_) { chatting_ = true; while (GetCharPressed() > 0) {} }
+    if (!paused_ && !chatting_ && !m.over && ((mode == GameMode::Test && IsKeyPressed(KEY_F1)) || (mode == GameMode::Deathmatch && IsKeyPressed(KEY_B)) || now_.panel)) { panel_ = !panel_; ui_.Click(); }
+    if (panel_ && BackPressed()) { panel_ = false; }
+    else if (chatting_ && BackPressed()) { chatting_ = false; chatText_.clear(); ui_.focus = -1; }
+    else if ((BackPressed() || now_.pause) && !finished && !hud_) { paused_ = !paused_; ui_.focus = ui_.drag = -1; }
+    else if ((IsKeyPressed(KEY_T) || now_.chat) && session_.Online() && !paused_ && !chatting_) { chatting_ = true; while (GetCharPressed() > 0) {} }
     if (out && !m.over && !chatting_) {
-        const int step = IsKeyPressed(KEY_D) - IsKeyPressed(KEY_A);
+        const int step = touch_ && now_.freePressed && !paused_ ? (now_.freeAt.x > PadWidth() * .5f ? 1 : -1) : IsKeyPressed(KEY_D) - IsKeyPressed(KEY_A);
         for (int k = 1; step && k <= kContestants; ++k) { const int i = ((view_.watching < 0 ? me : view_.watching) + step * k + kContestants * 2) % kContestants; if (m.fighters[i].active && m.fighters[i].alive) { view_.watching = i; break; } }
     }
     resend_ -= dt; view_.lean = panel_ && mode == GameMode::Test && !paused_ ? 126.0f : 0.0f;
@@ -519,10 +547,13 @@ void Coliseum::PlayingPage(float dt) {
     if (!frozen) {
         const FighterInput in = ReadControls();
         // Once eliminated there is nobody to wait for offline: hold to skip ahead.
-        const int speed = out && !m.over && !session_.Online() && IsKeyDown(KEY_SPACE) ? 6 : 1;
+        const int speed = out && !m.over && !session_.Online() && (IsKeyDown(KEY_SPACE) || (touch_ && now_.freeTime > .4f)) ? 6 : 1;
+        // On a phone the camera looks where the stick points.
+        const Vector2 look = touch_ ? Vector2{kViewW * .5f + now_.aim.x * 95, kViewH * .5f + now_.aim.y * 70} : Vector2{ui_.mouse.x * kViewW / kUiW, ui_.mouse.y * kViewH / kUiH};
         for (int i = 0; i < speed; ++i) { session_.Update(in, dt);
             for (const Event& e : session_.events) if (e.type == EventType::Kill && e.b == me && e.a >= kContestants && e.a < kMaxFighters && m.fighters[e.a].kind >= K_Brute) ++bossKills_;
-            view_.Consume(m, session_.events, me); session_.events.clear(); view_.Update(m, me, {ui_.mouse.x * kViewW / kUiW, ui_.mouse.y * kViewH / kUiH}, dt); }
+            view_.Consume(m, session_.events, me); session_.events.clear(); session_.BeginPicture(); view_.Update(m, me, look, dt); session_.EndPicture(); }
+        session_.watch = out ? view_.watching : -1;
         if (m.over) overTime_ += dt;
     }
     if (m.over && !recorded_) {
@@ -531,6 +562,10 @@ void Coliseum::PlayingPage(float dt) {
         if (!testing_ && mode != GameMode::Test) { EarnCoins(m, me); ++profile_.matches; profile_.kills += f.kills; profile_.wins += won; newRecord_ = f.kills > profile_.best && f.kills > 0; profile_.best = std::max(profile_.best, f.kills); profile_.Save(); }
         sfx_.Play(won ? Snd::Win : Snd::Last); if (won) sfx_.Play(Snd::Cheer, .7f); view_.Say(won ? "¡VICTORIA!" : m.winner >= 0 ? "Ganó " + m.fighters[m.winner].name : "Nadie quedó en pie", won ? (mode == GameMode::Chaos ? "Eres el último en pie" : "Llegaste primero a la meta") : TextFormat("Quedaste en el lugar %d", std::max(1, f.place)), won ? ink::Gold : ink::Sky, 3);
     }
+    // How good the connection of each person is, in the corner below the map.
+    view_.links.clear();
+    if (session_.mode() == Session::Mode::Client) view_.links.push_back({"Tu conexión", session_.Ping(), session_.Quality(me)});
+    else if (session_.host()) for (const auto& p : session_.host()->GetPlayers()) if (p.slot > 0) view_.links.push_back({p.name, session_.PingOf(p.slot), session_.Quality(p.slot)});
     if (session_.chat.size() != chatSeen_) { chatSeen_ = session_.chat.size(); chatT_ = 8; }
     chatT_ = std::max(0.0f, chatT_ - dt);
 }
@@ -541,8 +576,10 @@ void Coliseum::PauseMenu() {
     if (session_.Online()) Text("En línea la partida sigue mientras estás aquí", 320, 78, 10, ink::Gold, Align::Center);
     Panel({210, 94, 220, 224});
     if (ui_.Button(120, {226, 108, 188, 30}, "Seguir", Look::Primary)) paused_ = false;
+
     AudioOptions(226, 154, 188);
-    if (ui_.Button(121, {226, 260, 188, 20}, IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) ? "Pasar a ventana" : "Pantalla completa")) ToggleBorderlessWindowed();
+    if (touch_) { if (ui_.Button(123, {226, 260, 188, 20}, "Acomodar los controles")) hud_ = true; }
+    else if (ui_.Button(121, {226, 260, 188, 20}, IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) ? "Pasar a ventana" : "Pantalla completa")) ToggleBorderlessWindowed();
     if (ui_.Button(122, {226, 288, 188, 20}, session_.mode() == Session::Mode::Host ? "Terminar partida" : "Salir de la partida", Look::Danger)) {
         paused_ = false;
         if (session_.mode() == Session::Mode::Host) { session_.BackToLobby(); Go(Page::Lobby); }
@@ -580,7 +617,9 @@ void Coliseum::Results() {
     }
     std::vector<int> order; for (int i = 0; i < kContestants; ++i) if (m.fighters[i].active || m.fighters[i].place > 0) order.push_back(i);
     std::sort(order.begin(), order.end(), [&](int a, int b) { const int pa = a == m.winner ? 0 : m.fighters[a].place, pb = b == m.winner ? 0 : m.fighters[b].place; return pa < pb; });
-    y = 92; for (size_t k = 0; k < order.size(); ++k) { const Fighter& o = m.fighters[order[k]]; if (order[k] == me) DrawRectangleRec({418, y - 2, 196, 15}, Alpha(ink::Gold, .25f)); Text(TextFormat("%d", static_cast<int>(k) + 1), 436, y, 10, k ? ink::Dim : ink::Gold, Align::Right); Text(o.name.c_str(), 443, y, 10, Mix(kTeamColors[o.color], WHITE, .4f)); Text(TextFormat("%d", o.kills), 560, y, 10, WHITE, Align::Right); Text(TextFormat("%d", static_cast<int>(o.damageDone)), 608, y, 10, WHITE, Align::Right); y += 17; }
+    const int mine = static_cast<int>(std::find(order.begin(), order.end(), me) - order.begin()); constexpr int rows = 11;
+    if (static_cast<int>(order.size()) > rows) { if (mine >= rows) order[rows - 1] = me; order.resize(rows); }  // the first ones and you
+    y = 92; for (size_t k = 0; k < order.size(); ++k) { const Fighter& o = m.fighters[order[k]]; if (order[k] == me) DrawRectangleRec({418, y - 2, 196, 15}, Alpha(ink::Gold, .25f)); Text(TextFormat("%d", order[k] == me ? mine + 1 : static_cast<int>(k) + 1), 438, y, 10, k ? ink::Dim : ink::Gold, Align::Right); Text(o.name.c_str(), 444, y, 10, Mix(kTeamColors[o.color], WHITE, .4f)); Text(TextFormat("%d", o.kills), 560, y, 10, WHITE, Align::Right); Text(TextFormat("%d", static_cast<int>(o.damageDone)), 608, y, 10, WHITE, Align::Right); y += 18; }
     if (session_.mode() == Session::Mode::Offline) {
         if (ui_.Button(130, {208, 312, 196, 34}, "OTRA PARTIDA", Look::Primary) || IsKeyPressed(KEY_ENTER)) { StartOffline(); return; }
         if (ui_.Button(131, {22, 318, 176, 24}, testing_ ? "Volver al editor" : "Menú principal") || Escape()) { session_.Leave(); Go(testing_ ? Page::Editor : Page::Home); testing_ = false; return; }
@@ -593,7 +632,83 @@ void Coliseum::Results() {
     }
 }
 
-Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake) {
+float Coliseum::PadWidth() const { return static_cast<float>(GetScreenWidth()) / (Fit(kUiW, kUiH).height / kUiH); }
+
+// Fingers become a pointer for the menus and controls for the match.
+void Coliseum::ReadFingers(const std::vector<Finger>* fake, float dt) {
+    const Rectangle fit = Fit(kUiW, kUiH); const float unit = fit.height / kUiH, width = PadWidth(), side = (width - kUiW) * .5f;
+    std::vector<Finger> fingers;
+    if (fake) fingers = *fake;
+    else {
+        for (int i = 0; i < std::min(GetTouchPointCount(), 10); ++i) { const Vector2 at = GetTouchPosition(i); fingers.push_back({GetTouchPointId(i), {at.x / unit, (at.y - fit.y) / unit}}); }
+        if (!kMobile && IsMouseButtonDown(MOUSE_BUTTON_LEFT)) { const Vector2 at = GetMousePosition(); fingers.assign(1, {1, {at.x / unit, (at.y - fit.y) / unit}}); }
+    }
+    context_ = {}; context_.playing = page_ == Page::Playing && !paused_ && !hud_ && !chatting_ && !(session_.match.over && overTime_ > 2.2f);
+    if (page_ == Page::Playing) {
+        const royale::Match& m = session_.match; const int me = session_.me(); const Fighter& f = m.fighters[me];
+        context_.dead = !f.alive; context_.dash = f.stats.dashCharges > 0; context_.dashes = f.body.dashes;
+        context_.dashFill = 1 - f.body.dashCooldown / (kDashRefill * f.stats.dashCooldown);
+        context_.chest = f.alive && m.NearChest(me) >= 0; context_.use = context_.chest || (f.alive && m.NearDrop(me) >= 0);
+        context_.panel = !m.over && (m.config.mode == GameMode::Test || m.config.mode == GameMode::Deathmatch); context_.chat = session_.Online();
+        if (panel_) { const Rectangle r = PanelRect(); context_.covered = {r.x + side, r.y, r.width, r.height}; }
+        if (!f.offers.empty() && view_.watching < 0) for (int i = 0; i < 3; ++i) { Rectangle r = royale::View::OfferCard(i); r.x += side; if (f.offers.front().perks[i] < P_COUNT) context_.cards.push_back(r); }
+    }
+    now_ = pad_.Update(fingers, width, context_, dt);
+    ui_.mouse = now_.free ? Vector2{now_.freeAt.x - side, now_.freeAt.y} : Vector2{-50, -50}; ui_.pressed = now_.freePressed; ui_.down = now_.free;
+    view_.touch = true;
+    const Rectangle health = pad_.Box(TouchPad::Health, width), weapon = pad_.Box(TouchPad::Weapon, width);
+    view_.healthAt = {std::floor(health.x - side), std::floor(health.y)}; view_.weaponAt = {std::floor(weapon.x - side), std::floor(weapon.y)};
+}
+
+void Coliseum::TouchControls(FighterInput& in) {
+    const royale::Match& m = session_.match; const int me = session_.me(); const Fighter& f = m.fighters[me]; const Vector2 c = f.Center();
+    in.move = now_.move.x; in.jump = now_.jump; in.down = now_.down; in.dash = now_.dash; in.shield = now_.shield; in.fire = now_.fire && fade_ <= 0;
+    if (now_.aiming) lastAim_ = now_.aim; else if (!now_.quick && std::fabs(now_.move.x) > .3f) lastAim_ = {now_.move.x > 0 ? 1.0f : -1.0f, 0};
+    // A light help: a thumb is away less precise than a mouse. It only snaps to
+    // rivals in sight that are already close to where the stick points.
+    int best = -1; float score = 1e9f;
+    if (now_.quick || (now_.aiming && pad_.assist)) for (int i = 0; i < kMaxFighters; ++i) {
+        const Fighter& e = m.fighters[i]; if (!e.active || !e.alive || !m.Foes(me, i)) continue;
+        const Vector2 at = e.kind ? e.Heart() : e.Center(), d = Vector2Subtract(at, c); const float away = Vector2Length(d);
+        if (away > 380 || away < 1 || !m.Sees(c, at)) continue;
+        const float angle = std::acos(std::clamp(Vector2DotProduct(Vector2Scale(d, 1 / away), lastAim_), -1.0f, 1.0f));
+        if (!now_.quick && angle > .20f + std::min(.25f, 12 / away)) continue;
+        if (const float s = now_.quick ? away : angle; s < score) { score = s; best = i; }
+    }
+    in.aim = {c.x + lastAim_.x * 160, c.y + lastAim_.y * 160};
+    if (best >= 0) { const Fighter& e = m.fighters[best]; in.aim = e.kind ? e.Heart() : e.Center(); if (now_.quick) lastAim_ = Vector2Normalize(Vector2Subtract(in.aim, c)); }
+    if (now_.use) ++counters_.interact;
+    if (now_.swap) ++counters_.swap;
+    if (now_.reload) ++counters_.reload;
+}
+
+void Coliseum::HudEditorDrag() {
+    if (CheckCollisionPointRec(ui_.mouse, kHudPanel) && ui_.pressed) return;
+    if (ui_.drag >= 0) return;
+    const float side = (PadWidth() - kUiW) * .5f;
+    static bool dragging = false;
+    if (ui_.pressed) dragging = true;
+    pad_.Edit({ui_.mouse.x + side, ui_.mouse.y}, ui_.pressed, ui_.down && dragging, PadWidth());
+    if (!ui_.down) dragging = false;
+}
+
+void Coliseum::HudEditor() {
+    const Rectangle r = kHudPanel; const float x = r.x + 14, w = r.width - 28;
+    Panel(r, ink::Panel, ink::Gold); Text("Arrastra cada control a su lugar", r.x + r.width * .5f, r.y + 8, 10, ink::Gold, Align::Center);
+    Text("Transparencia", x, r.y + 26, 10); Text(TextFormat("%d%%", static_cast<int>(std::lround((1 - pad_.opacity) * 100))), x + w, r.y + 26, 10, ink::Gold, Align::Right);
+    float clear = 1 - pad_.opacity; if (ui_.Slider(124, {x, r.y + 41, w, 7}, clear, 0, .8f)) pad_.opacity = 1 - clear;
+    const int s = pad_.selected; const bool sized = s >= 0 && s < TouchPad::Health;
+    Text(s < 0 ? "Toca un control para elegirlo" : TextFormat(sized ? "Tamaño: %s" : "%s", TouchPad::Name(s)), x, r.y + 60, 10, s < 0 ? ink::Dim : ink::Text);
+    if (sized) { Text(TextFormat("%d%%", static_cast<int>(std::lround(pad_.places[s].size * 100))), x + w, r.y + 60, 10, ink::Gold, Align::Right); ui_.Slider(125, {x, r.y + 75, w, 7}, pad_.places[s].size, .6f, 1.8f); }
+    auto toggle = [&](int id, float y, const char* label, bool& value) { Text(label, x, y + 5, 10); if (ui_.Button(id, {x + w - 46, y, 46, 18}, value ? "Sí" : "No", Look::Tab, value)) value = !value; };
+    toggle(126, r.y + 94, "Ayuda de puntería", pad_.assist);
+    toggle(127, r.y + 117, "Zurdo (cambia los lados)", pad_.lefty);
+    toggle(128, r.y + 140, "Saltar con el joystick", pad_.stickJump);
+    if (ui_.Button(129, {x, r.y + 178, 92, 24}, "Restaurar")) pad_.Reset();
+    if (ui_.Button(130, {x + w - 96, r.y + 178, 96, 24}, "Listo", Look::Primary) || BackPressed()) { hud_ = false; pad_.selected = -1; pad_.Save(); }
+}
+
+Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake, const std::vector<Finger>* fakeFingers) {
     time_ += dt; action_ = Action::None;
     fade_ = std::max(0.0f, fade_ - dt * 5); status_ = std::max(0.0f, status_ - dt);
     typing_ = ui_.focus >= 0;
@@ -602,11 +717,15 @@ Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake) {
     if (fake) p = *fake;
     else { const Vector2 at = GetMousePosition(); p = {{(at.x - uiRect.x) * kUiW / uiRect.width, (at.y - uiRect.y) * kUiH / uiRect.height}, IsMouseButtonPressed(MOUSE_BUTTON_LEFT), IsMouseButtonDown(MOUSE_BUTTON_LEFT)}; }
     ui_.mouse = {std::clamp(p.at.x, 0.0f, kUiW - 1.0f), std::clamp(p.at.y, 0.0f, kUiH - 1.0f)};
-    ui_.pressed = p.pressed; ui_.down = p.down; ui_.dt = dt; ui_.time = time_; ui_.lastHot = ui_.hot; ui_.hot = -1; ui_.enabled = true;
+    ui_.pressed = p.pressed; ui_.down = p.down;
+    if (touch_) ReadFingers(fakeFingers, dt);
+    ui_.touch = touch_; ui_.Keys();
+    ui_.dt = dt; ui_.time = time_; ui_.lastHot = ui_.hot; ui_.hot = -1; ui_.enabled = !hud_;
 
     // The session decides when matches begin and end, for hosts and guests alike.
     const bool wasOnline = session_.Online();
     session_.Poll();
+    if (autoJoin_ > 0 && page_ == Page::Home) Go(Page::Online);
     if (wasOnline && !session_.Online() && page_ != Page::Home) { const std::string why = session_.error(); Go(Page::Online); notice_ = why.empty() ? "Se cerró la conexión" : why; session_.ClearError(); }
     if (page_ == Page::Online && session_.InLobby()) Go(Page::Lobby);
     if (page_ == Page::Playing && session_.mode() == Session::Mode::Client && !session_.playing()) Go(Page::Lobby);
@@ -624,7 +743,7 @@ Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake) {
 
     BeginLayer(world_, false);
     const bool match = page_ == Page::Playing;
-    if (match) view_.DrawWorld(session_.match, session_.me()); else if (page_ == Page::Editor) view_.DrawBackdrop(editor_.arena.theme, {600, 0}, time_); else Background(dt);
+    if (match) { session_.BeginPicture(); view_.DrawWorld(session_.match, session_.me()); session_.EndPicture(); } else if (page_ == Page::Editor) view_.DrawBackdrop(editor_.arena.theme, {600, 0}, time_); else Background(dt);
     EndLayer(false);
     BeginLayer(canvas_, true);
     switch (page_) {
@@ -641,16 +760,18 @@ Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake) {
         case Page::Playing: {
             const royale::Match& m = session_.match; const Fighter& f = m.fighters[session_.me()];
             const bool results = m.over && overTime_ > 2.2f;
-            if (!results) view_.DrawHud(m, session_.me(), paused_ || OverPanel() ? Vector2{-50, -50} : ui_.mouse, IsKeyDown(KEY_TAB) && !chatting_);
-            if (!f.alive && f.respawn <= 0 && !m.over && !paused_) Text(session_.Online() ? "Esc: salir de la partida" : "Mantén Espacio: acelerar     Esc: salir", 320, 290, 10, ink::Dim, Align::Center);
+            if (!results) view_.DrawHud(m, session_.me(), paused_ || OverPanel() ? Vector2{-50, -50} : !touch_ ? ui_.mouse : now_.aiming ? view_.ToCanvas({f.Center().x + now_.aim.x * 95, f.Center().y + now_.aim.y * 95}) : Vector2{-50, -50}, (IsKeyDown(KEY_TAB) || now_.scores) && !chatting_);
+            if (!f.alive && f.respawn <= 0 && !m.over && !paused_) Text(touch_ ? (session_.Online() ? "" : "Deja el dedo puesto para acelerar") : session_.Online() ? "Esc: salir de la partida" : "Mantén Espacio: acelerar     Esc: salir", 320, 290, 10, ink::Dim, Align::Center);
             if (session_.Online()) ChatBox({7, 190, 240, 112}, false);
-            if (m.config.mode == GameMode::Deathmatch && !panel_ && !m.over && m.time < 12) Text("B: elige tus armas", 320, 306, 10, ink::Gold, Align::Center);
+            if (m.config.mode == GameMode::Deathmatch && !panel_ && !m.over && m.time < 12) Text(touch_ ? "Toca + para elegir tus armas" : "B: elige tus armas", 320, 306, 10, ink::Gold, Align::Center);
             if (panel_ && !results && !paused_) { if (m.config.mode == GameMode::Test) TestPanel(); else WeaponPicker(); }
             if (results) Results(); else if (paused_) PauseMenu();
             break;
         }
     }
-    if (page_ != Page::Playing || paused_ || OverPanel() || (session_.match.over && overTime_ > 2.2f)) {  // arrow pointer
+    if (hud_) { ui_.enabled = true; HudEditorDrag(); HudEditor(); }
+    ui_.DrawKeyboard();
+    if (touch_) {} else if (page_ != Page::Playing || paused_ || OverPanel() || (session_.match.over && overTime_ > 2.2f)) {  // arrow pointer
         const Vector2 m{std::floor(ui_.mouse.x), std::floor(ui_.mouse.y)};
         for (int k = 0; k < 11; ++k) DrawRectangleRec({m.x - 1, m.y - 1 + k, std::min(k, 7) + 3.0f, 1}, {12, 9, 24, 255});
         for (int k = 0; k < 8; ++k) DrawRectangleRec({m.x, m.y + k, k + 1.0f, 1}, ui_.hot >= 0 ? ink::Gold : WHITE);
@@ -658,8 +779,12 @@ Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake) {
     EndLayer(true);
     begin();  // a button of this frame may have started a match
 
-    BeginDrawing(); ClearBackground(BLACK);
+    BeginDrawing(); ClearBackground(touch_ ? Color{12, 9, 24, 255} : BLACK);
     PresentLayer(world_, worldRect, false); PresentLayer(canvas_, uiRect, true);
+    if (touch_ && (hud_ || context_.playing)) {
+        Camera2D units{}; units.offset = {0, uiRect.y}; units.zoom = uiRect.height / kUiH;
+        BeginMode2D(units); if (hud_) pad_.DrawEditor(PadWidth()); else pad_.Draw(PadWidth(), context_); EndMode2D();
+    }
     if (fade_ > 0) DrawRectangleRec(uiRect, Alpha({12, 8, 26, 255}, fade_ * .85f));
     EndDrawing();
     return action_;

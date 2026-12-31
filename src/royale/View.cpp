@@ -48,7 +48,8 @@ std::string ZoneText(const Zone& z) {
 void View::Unload() {
     if (mapRt_.id) UnloadRenderTexture(mapRt_);
     if (mini_.id) UnloadTexture(mini_);
-    mapRt_ = {}; mini_ = {};
+    if (veil_.id) UnloadTexture(veil_);
+    mapRt_ = {}; mini_ = {}; veil_ = {};
 }
 
 void View::Begin(const Match& m, int me) {
@@ -63,7 +64,7 @@ void View::Begin(const Match& m, int me) {
         else if (t == '~') ImageDrawPixel(&img, x, y, art_.Theme(m.theme).lavaA);
     }
     mini_ = LoadTextureFromImage(img); UnloadImage(img); SetTextureFilter(mini_, TEXTURE_FILTER_POINT);
-    particles_.clear(); floating_.clear(); flashes_.clear(); bolts_.clear(); feed_.clear(); banners_.clear(); beams_.clear(); warnings_.clear(); rocks_.clear();
+    particles_.clear(); floating_.clear(); flashes_.clear(); bolts_.clear(); feed_.clear(); banners_.clear(); beams_.clear(); warnings_.clear(); rocks_.clear(); strikes_.clear(); sky_ = veilT_ = slam_ = 0; links.clear();
     anim_ = {}; time_ = shake_ = hurtFlash_ = offerT_ = 0; watching = -1; offersSeen_ = 0;
     streakT_ = heartT_ = 0; streak_ = tick_ = 0; held_ = -1; duel_ = false;
     camera_ = m.fighters[std::max(0, me)].Center();
@@ -108,6 +109,7 @@ void View::Consume(const Match& m, const std::vector<Event>& events, int me) {
         const float vary = .93f + rng_.Unit() * .14f;
         auto name = [&](int i) { return i >= 0 && i < kMaxFighters ? m.fighters[i].name : std::string("La zona"); };
         const Fighter& actor = m.fighters[std::min<int>(e.a, kMaxFighters - 1)];
+        const bool giant = actor.kind == K_Colossus;
         switch (e.type) {
             case EventType::ShotSpawn: {
                 if (e.c & 3) { if (e.c & 2) sfx_.Play(Snd::Smg, .25f * ear, 1.6f, pan); break; }
@@ -123,6 +125,7 @@ void View::Consume(const Match& m, const std::vector<Event>& events, int me) {
             case EventType::ShotEnd: if (near) Burst(e.pos, 4, {255, 230, 160, 255}, 90, .2f); break;
             case EventType::Blast: {
                 const bool pull = e.b == 1;
+                if (giant && e.value > 100) shake_ = std::max(shake_, 9 * ear);
                 sfx_.Play(Snd::Blast, std::min(1.0f, .45f + e.value / 90) * ear, vary * std::clamp(1.5f - e.value / 90, .7f, 1.4f), pan);
                 if (!near) break;
                 const Color c = pull ? Color{160, 100, 250, 255} : Color{255, 166, 60, 255};
@@ -148,6 +151,7 @@ void View::Consume(const Match& m, const std::vector<Event>& events, int me) {
             case EventType::Kill: {
                 const int killer = e.b == 255 ? -1 : e.b;
                 if (e.a >= kContestants && actor.kind == K_Guard) { if (near) { Burst(e.pos, 22, {120, 118, 146, 255}, 200, .7f, 380, 3); flashes_.push_back({e.pos, 22, .22f, .22f, WHITE, true}); } sfx_.Play(killer == me ? Snd::Hit : Snd::Death, .5f * ear, .8f, pan); break; }
+                if (killer != me && e.a != me && m.InPlay() > 30 && !feed_.empty() && feed_.front().life > 5.6f) { if (near) Burst(e.pos, 20, TeamColor(actor), 230, .8f, 380, 3); break; }  // a crowd falls too fast to read
                 feed_.push_front({name(killer), actor.name, killer >= 0 ? TeamColor(m.fighters[killer]) : Color{196, 120, 255, 255}, TeamColor(actor), e.c == 255 ? -1 : e.c, 6, killer == me || e.a == me});
                 if (feed_.size() > 5) feed_.pop_back();
                 if (near) { Burst(e.pos, 34, TeamColor(actor), 230, .8f, 380, 3); Burst(e.pos, 12, WHITE, 120, .5f, 0, 2, true); flashes_.push_back({e.pos, 26, .25f, .25f, WHITE, true}); }
@@ -179,13 +183,16 @@ void View::Consume(const Match& m, const std::vector<Event>& events, int me) {
                 break;
             case EventType::Chain: if (near) bolts_.push_back({e.pos, e.vel, .18f}); sfx_.Play(Snd::Zap, .4f * ear, vary, pan); break;
             case EventType::Hazard: {
-                constexpr const char* tips[] = {"", "Mira las marcas rojas del suelo", "¡Sube! Lo de abajo se va a quemar", "Busca un lugar alto", "Todos saltan más y caen lento", "Caen armas del cielo", "El suelo se va a romper"};
-                const int k = std::min<int>(e.a, 6);
-                Say(HazardName(static_cast<HazardKind>(k)), tips[k], k == 5 ? ink::Gold : Color{255, 120, 90, 255}, 3.4f);
+                constexpr const char* tips[] = {"", "Mira las marcas rojas del suelo", "¡Sube! Lo de abajo se va a quemar", "¡Busca un lugar alto o te arrastra!", "Todos saltan más y caen lento", "Caen armas del cielo", "El suelo se va a romper",
+                    "Aléjate: te levanta por los aires", "Ponte bajo techo: los rayos caen donde ves la marca", "Bajo techo caminas más rápido", "Solo los disparos alumbran", "Nadie ve de lejos", "Nada con las teclas hacia donde quieras ir",
+                    "Cabezas gigantes: apunta ahí para hacer críticos", "¡Corre! Se traga todo lo que esté cerca", "Todos corren mucho más rápido"};
+                static_assert(std::size(tips) == static_cast<size_t>(HazardKind::Count));
+                const int k = std::min<int>(e.a, static_cast<int>(HazardKind::Count) - 1);
+                Say(HazardName(static_cast<HazardKind>(k)), touch && k == static_cast<int>(HazardKind::ZeroGravity) ? "Nada con la palanca hacia donde quieras ir" : tips[k], k == 5 || k >= 13 ? ink::Gold : Color{255, 120, 90, 255}, 3.4f);
                 sfx_.Play(Snd::Alarm, .7f); if (k == 3) sfx_.Play(Snd::Wave, .7f);
                 break;
             }
-            case EventType::Meteor: rocks_.push_back({e.pos, e.value, e.value}); sfx_.Play(Snd::Whoosh, .4f * ear, .6f, pan); break;
+            case EventType::Meteor: rocks_.push_back({e.pos, e.value, e.value, e.b == 1}); if (e.b != 1) sfx_.Play(Snd::Whoosh, .4f * ear, .6f, pan); break;
             case EventType::Dig:
                 Repaint(m, e.pos);
                 if (near) { Burst(e.pos, 6 + static_cast<int>(e.value) * 3, Mix(art_.Theme(m.theme).dust, {120, 100, 96, 255}, .5f), 150, .8f, 420, 3.4f); sfx_.Play(Snd::Crumble, .45f * ear, vary, pan); }
@@ -196,16 +203,18 @@ void View::Consume(const Match& m, const std::vector<Event>& events, int me) {
                 if (near) { shake_ = std::max(shake_, 3.5f * ear); for (int k = 0; k < 14; ++k) Burst(Vector2Lerp(e.pos, e.vel, rng_.Unit()), 2, c, 90, .5f, -40, 2.4f, true); }
                 break;
             }
-            case EventType::Warn: warnings_.push_back({e.a, e.b, e.vel, e.value, e.value}); sfx_.Play(Snd::Roar, .6f * ear, 1.1f, pan); break;
+            case EventType::Warn: warnings_.push_back({e.a, e.b, e.vel, e.value, e.value, giant}); sfx_.Play(Snd::Roar, .6f * ear, 1.1f, pan); break;
             case EventType::Step:
                 if (e.a == me) Say(std::string(Weapon(e.b).name), "Arma " + std::to_string(e.c + 1) + " de " + std::to_string(kLadder), RarityColor(Weapon(e.b).rarity), 1.8f);
                 else if (e.c == kLadder - 1) Say("¡" + actor.name + " va por la última arma!", "Detenlo", {255, 120, 90, 255}, 2.6f);
                 break;
             case EventType::Heal: if (e.b == 1) { sfx_.Play(Snd::Ammo, .6f * ear, 1, pan); if (e.a == me) floating_.push_back({{e.pos.x, e.pos.y - 14}, "+ balas", ink::Gold, .9f, 10}); break; } sfx_.Play(Snd::Heal, .5f * ear, 1, pan); if (near) Burst(e.pos, 10, ink::Good, 70, .6f, -120, 2, true); if (e.a == me) floating_.push_back({{e.pos.x, e.pos.y - 14}, "+25", ink::Good, .9f, 10}); break;
             case EventType::Revive: sfx_.Play(Snd::Combo, .6f * ear, 1.3f, pan); if (near) { flashes_.push_back({e.pos, 50, .5f, .5f, {255, 240, 180, 255}, true}); Burst(e.pos, 30, {255, 240, 180, 255}, 160, .9f, -60, 2.5f, true); } if (e.a == me) Say("¡Segundo aliento!", "Volviste de la muerte", {255, 240, 180, 255}); break;
-            case EventType::Respawn: if (near) { flashes_.push_back({e.pos, 40, .4f, .4f, TeamColor(actor), true}); Burst(e.pos, 20, TeamColor(actor), 130, .7f, -80, 2, true); } if (e.a == me) sfx_.Play(Snd::Pad, .5f); break;
+            case EventType::Respawn:
+                if (giant) { Say("¡" + actor.name + "!", "Un jefe gigante cayó en la arena. Rompe todo a su paso", {255, 110, 60, 255}, 4.5f); sfx_.Play(Snd::Roar, 1, .45f); shake_ = std::max(shake_, 8.0f); fists_[0] = fists_[1] = actor.Heart(); break; }
+                if (near) { flashes_.push_back({e.pos, 40, .4f, .4f, TeamColor(actor), true}); Burst(e.pos, 20, TeamColor(actor), 130, .7f, -80, 2, true); } if (e.a == me) sfx_.Play(Snd::Pad, .5f); break;
             case EventType::Reload: if (e.a == me) sfx_.Play(Snd::Reload, .45f); break;
-            case EventType::ZonePhase: Say(e.a >= 5 ? "¡Círculo final!" : e.a >= 2 ? "¡La zona se mueve!" : "¡La zona se cierra!", e.a >= 5 ? "Se cierra sin dejar de moverse" : e.a == 2 ? "Después solo te quedarán dos vidas" : "Corre al círculo blanco. Caen cofres dorados", {204, 130, 255, 255}, 3); sfx_.Play(Snd::Zone, .7f); break;
+            case EventType::ZonePhase: Say(e.a >= 5 ? "¡Círculo final!" : e.a >= 2 ? "¡La zona se mueve!" : "¡La zona se cierra!", e.a >= 5 ? "Ya nadie puede regresar" : "Corre al círculo blanco. Caen cofres dorados", {204, 130, 255, 255}, 3); sfx_.Play(Snd::Zone, .7f); break;
             case EventType::Body: {
                 Anim& a = anim_[e.a]; const Vector2 feet{e.pos.x, e.pos.y + 8};
                 const float v = (e.a == me ? .5f : .3f) * ear;
@@ -243,13 +252,30 @@ void View::Update(const Match& m, int me, Vector2 mouse, float dt) {
     for (int i = 0; i < kMaxFighters; ++i) {
         const Fighter& f = m.fighters[i]; Anim& a = anim_[i];
         if (!f.active || !f.alive) { a.last = f.Center(); continue; }
+        if (f.hidden) { a.last = f.Center(); continue; }
+        if (f.kind == K_Colossus) {
+            const Vector2 c = f.Heart(); const float beat = time_ * 1.7f;
+            Vector2 goal[2] = {{c.x - 98, c.y + 26 + 9 * std::sin(beat)}, {c.x + 98, c.y + 26 - 9 * std::sin(beat)}};
+            float quick = 6;
+            for (const Warning& w : warnings_) if (w.slot == i) {
+                const int near = w.aim.x > c.x;
+                if (w.kind == S_Fist) { if (w.time > .14f) goal[near] = {w.aim.x, w.aim.y - 165}; else { goal[near] = w.aim; quick = 34; slam_ = .5f; } }
+                else if (w.kind == S_Roar || w.kind == S_Hail) { goal[0] = {c.x - 90, c.y - 108}; goal[1] = {c.x + 90, c.y - 108}; }
+                else if (w.kind == S_Laser) { goal[0] = {c.x - 62, c.y + 8}; goal[1] = {c.x + 62, c.y + 8}; }
+            }
+            if ((slam_ -= dt) > 0 && quick < 10) quick = .8f;  // stays on the ground after the blow
+            for (int h = 0; h < 2; ++h) fists_[h] = Vector2Distance(fists_[h], c) > 700 ? c : Vector2Lerp(fists_[h], goal[h], 1 - std::exp(-quick * dt));
+            const float far = Vector2Distance(c, camera_); if (far < 420) shake_ = std::max(shake_, 1.1f);
+            if (Visible(c, 140) && rng_.Chance(.5f)) particles_.push_back({{c.x + rng_.Signed() * 60, c.y + rng_.Signed() * 100}, {rng_.Signed() * 12, -34}, rng_.Chance(.5f) ? kElement[1] : ink::Gold, .8f, .8f, 3, -30, true});
+            a.last = c; a.idle += dt; continue;
+        }
         if (f.kind >= K_Brute && f.body.onGround && std::fabs(f.body.vel.x) > 14 && std::fmod(time_ + i, .5f) < dt) { float pan = .5f; const float ear = Hear(f.Center(), pan); shake_ = std::max(shake_, 1.2f * ear); sfx_.Play(Snd::Land, .5f * ear, .5f, pan); }
         const float moved = f.Center().x - a.last.x;
         if (std::fabs(moved) < 40) {
-            const int stride = static_cast<int>(a.run / 34); a.run += std::fabs(moved);
+            const int stride = static_cast<int>(a.run / 28); a.run += std::fabs(moved);
             float pan = .5f; const float ear = Hear(f.Center(), pan);
             const bool soft = m.theme == Theme::Ice || m.theme == Theme::Jungle || m.theme == Theme::Sky || m.theme == Theme::Desert || m.theme == Theme::Candy;
-            if (f.body.onGround && f.body.dashTime <= 0 && static_cast<int>(a.run / 34) != stride) sfx_.Play(soft ? Snd::StepSoft : Snd::Step, (i == me ? .3f : .16f) * ear, .9f + rng_.Unit() * .25f, pan);
+            if (f.body.onGround && f.body.dashTime <= 0 && static_cast<int>(a.run / 28) != stride) sfx_.Play(soft ? Snd::StepSoft : Snd::Step, (i == me ? .3f : .16f) * ear, .9f + rng_.Unit() * .25f, pan);
         }
         a.idle += dt; a.squash *= std::exp(-11 * dt); a.shield = std::max(0.0f, a.shield - dt); a.last = f.Center();
         if (!Visible(f.Center())) continue;
@@ -287,12 +313,25 @@ void View::Update(const Match& m, int me, Vector2 mouse, float dt) {
     beams_.erase(std::remove_if(beams_.begin(), beams_.end(), [](const Beam& b) { return b.life <= 0; }), beams_.end());
     for (auto& w : warnings_) w.time -= dt;
     warnings_.erase(std::remove_if(warnings_.begin(), warnings_.end(), [&](const Warning& w) { return w.time <= 0 || !m.fighters[w.slot].alive; }), warnings_.end());
-    for (auto& r : rocks_) { r.time -= dt; if (Visible(r.at, 200) && rng_.Chance(.7f)) { const float t = r.time / r.max; particles_.push_back({{r.at.x + t * 120 + rng_.Signed() * 4, r.at.y - t * 330}, {20, -30}, rng_.Chance(.5f) ? kElement[1] : ink::Gold, .4f, .4f, 4, -40, true}); } }
+    for (auto& s : strikes_) s.life -= dt;
+    strikes_.erase(std::remove_if(strikes_.begin(), strikes_.end(), [](const Strike& s) { return s.life <= 0; }), strikes_.end());
+    sky_ = std::max(0.0f, sky_ - dt * 3.2f);
+    for (auto& r : rocks_) if (r.bolt) {
+        if ((r.time -= dt) > 0) continue;
+        float pan = .5f; const float ear = Hear(r.at, pan);
+        strikes_.push_back({r.at, .34f, rng_.Range(0, 9999)}); sky_ = std::max(sky_, .25f + .75f * ear); shake_ = std::max(shake_, 5 * ear);
+        sfx_.Play(Snd::Zap, .8f * ear, .5f, pan); sfx_.Play(Snd::Blast, .5f * ear, 1.5f, pan);
+        if (Visible(r.at, 60)) Burst(r.at, 26, {180, 210, 255, 255}, 240, .5f, 200, 3, true);
+    } else { r.time -= dt; if (Visible(r.at, 200) && rng_.Chance(.7f)) { const float t = r.time / r.max; particles_.push_back({{r.at.x + t * 120 + rng_.Signed() * 4, r.at.y - t * 330}, {20, -30}, rng_.Chance(.5f) ? kElement[1] : ink::Gold, .4f, .4f, 4, -40, true}); } }
     rocks_.erase(std::remove_if(rocks_.begin(), rocks_.end(), [](const Rock& r) { return r.time <= 0; }), rocks_.end());
     if (m.hazard.Active() && !m.over) {
         if (m.hazard.kind == HazardKind::Quake || m.hazard.kind == HazardKind::Tsunami) shake_ = std::max(shake_, m.hazard.kind == HazardKind::Quake ? 2.4f : 1.2f);
+        if (m.hazard.kind == HazardKind::Tornado) shake_ = std::max(shake_, 2.6f * std::clamp(1.3f - std::fabs(m.TornadoAt().x - camera_.x) / 320, 0.0f, 1.0f));
+        if (m.hazard.kind == HazardKind::BlackHole) shake_ = std::max(shake_, 1.8f * std::clamp(1.2f - Vector2Distance(m.hazard.at, camera_) / 460, 0.0f, 1.0f));
+        if ((m.hazard.kind == HazardKind::Tornado || m.hazard.kind == HazardKind::Blizzard) && rng_.Chance(dt * 1.6f)) sfx_.Play(Snd::Wave, .22f, .7f + .3f * rng_.Unit());
+        if (m.hazard.kind == HazardKind::Turbo) for (int i = 0; i < kMaxFighters; ++i) { const Fighter& f = m.fighters[i]; if (f.active && f.alive && !f.hidden && std::fabs(f.body.vel.x) > 90 && particles_.size() < 700 && Visible(f.Center())) particles_.push_back({{f.Center().x, f.Center().y + rng_.Signed() * 9}, {-f.body.vel.x * .3f, 0}, {255, 206, 90, 255}, .25f, .25f, 2, 0, true}); }
         if (m.hazard.kind == HazardKind::Quake && rng_.Chance(.06f)) sfx_.Play(Snd::Crumble, .4f, .6f);
-        if (m.hazard.kind == HazardKind::LowGravity && particles_.size() < 700) for (int k = 0; k < 2; ++k) particles_.push_back({{camera_.x + rng_.Signed() * 250, camera_.y + 140 * rng_.Signed()}, {0, -26}, {190, 170, 255, 255}, 1.6f, 1.6f, 2, -14, true});
+        if ((m.hazard.kind == HazardKind::LowGravity || m.hazard.kind == HazardKind::ZeroGravity) && particles_.size() < 700) for (int k = 0; k < 2; ++k) particles_.push_back({{camera_.x + rng_.Signed() * 250, camera_.y + 140 * rng_.Signed()}, {0, -26}, {190, 170, 255, 255}, 1.6f, 1.6f, 2, -14, true});
     }
     auto dead = [](const auto& x) { return x.life <= 0; };
     particles_.erase(std::remove_if(particles_.begin(), particles_.end(), dead), particles_.end());
@@ -360,18 +399,25 @@ void View::DrawFighter(const Match& m, int i, int me) {
     else if (b.dashTime > 0) frame = PoseDash;
     else if (b.climbing) frame = PoseClimb + (static_cast<int>(std::fabs(c.y) / 7) & 1);
     else if (!b.onGround) frame = b.vel.y < 0 ? PoseJump : PoseFall;
-    else if (std::fabs(b.vel.x) > 14) { int k = static_cast<int>(a.run / 9) % 6; if ((b.vel.x < 0) != left) k = 5 - k; frame = PoseRun + k; }
+    else if (std::fabs(b.vel.x) > 14) { int k = static_cast<int>(a.run / 7) % kRunFrames; if ((b.vel.x < 0) != left) k = kRunFrames - 1 - k; frame = PoseRun + k; }
     const float blink = f.invulnerable > 0 && std::fmod(time_, .16f) < .08f ? .45f : 1;
     const float ghost = f.stats.dashGhost && b.dashTime > 0 ? .4f : 1;
     // Squash and stretch by redrawing the sheet with a different aspect.
     const float sy = 1 - a.squash * .11f, sx = 1 + a.squash * .11f;
     const float size = static_cast<float>(kFrameSize), big = f.scale;
+    if (f.kind == K_Colossus) { DrawGiant(f); return; }
     if (b.onGround) DrawEllipse(static_cast<int>(feet.x), static_cast<int>(feet.y), 7 * big, 1.6f * big, Dim(BLACK, .3f));
     const Texture2D sheet = art_.Character(f.outfit, f.color);
     Color tint = f.frozen > 0 ? Color{150, 215, 255, 255} : f.poison > 0 ? Color{205, 255, 180, 255} : WHITE;
     for (const Warning& w : warnings_) if (w.slot == i && std::fmod(w.time, .16f) < .08f) tint = Mix(tint, {255, 70, 60, 255}, .7f);
-    DrawTexturePro(sheet, {frame * size, 0, left ? -size : size, size}, {std::round(feet.x - size * sx * big * .5f), std::round(feet.y - (size - 1) * sy * big), size * sx * big, size * sy * big}, {}, 0, Dim(tint, blink * ghost));
-    if (f.hurt > .06f) art_.DrawCharacter(f.outfit, f.color, frame, feet, left, Dim(WHITE, f.kind >= K_Brute ? .4f : .85f), big, true);
+    const bool heads = m.hazard.kind == HazardKind::BigHeads && m.hazard.Active();
+    const float neck = heads ? static_cast<float>(NeckRow(frame)) : 0, topY = std::round(feet.y - (size - 1) * sy * big);
+    DrawTexturePro(sheet, {frame * size, neck, left ? -size : size, size - neck}, {std::round(feet.x - size * sx * big * .5f), topY + neck * sy * big, size * sx * big, (size - neck) * sy * big}, {}, 0, Dim(tint, blink * ghost));
+    if (heads) {  // the same head, more than twice as big, bobbing on its neck
+        const float grow = 2.2f * std::min(1.0f, .45f + (m.hazard.total - m.hazard.left) * 2), wobble = std::sin(time_ * 7 + i) * 2 + std::clamp(b.vel.x * .03f, -5.0f, 5.0f);
+        DrawTexturePro(sheet, {frame * size, 0, left ? -size : size, neck}, {std::round(feet.x), topY + (neck + 1) * sy * big, size * sx * big * grow, neck * sy * big * grow}, {size * sx * big * grow * .5f, neck * sy * big * grow}, wobble, Dim(f.hurt > .06f ? Color{255, 130, 130, 255} : tint, blink * ghost));
+    }
+    if (f.hurt > .06f && !heads) art_.DrawCharacter(f.outfit, f.color, frame, feet, left, Dim(WHITE, f.kind >= K_Brute ? .4f : .85f), big, true);
     if (f.frozen > 0) { DrawRectangleRec({feet.x - 8, feet.y - 6, 16, 6}, Dim({170, 230, 255, 255}, .75f)); DrawRectangleRec({feet.x - 8, feet.y - 6, 16, 1}, WHITE); Pixel({feet.x - 5, feet.y - 8}, 3, {200, 242, 255, 255}); Pixel({feet.x + 5, feet.y - 9}, 3, {200, 242, 255, 255}); }
 
     // Weapon in hand, with recoil.
@@ -383,6 +429,7 @@ void View::DrawFighter(const Match& m, int i, int me) {
     const Vector2 hand{std::floor(grip.x + (left ? -2 : 2) * big - std::cos(angle) * kick), std::floor(grip.y + 3 * big - std::sin(angle) * kick)};
     if (!f.shieldUp) {
         const float arm = 1 + (big - 1) * .6f;
+        if (!f.kind || f.kind == K_Guard) art_.DrawArm(f.outfit, f.color, {feet.x + (left ? 3.0f : -3.0f), feet.y - 11 * sy}, {hand.x + std::cos(angle + spin), hand.y + std::sin(angle + spin)}, 1, Dim(tint, blink * ghost));
         art_.DrawWeapon(f.WeaponId(), hand, angle + spin, arm, Dim(WHITE, blink * ghost), f.outfit.skin);
         if (f.muzzle > .02f) { const float len = art_.WeaponLength(f.WeaponId()) * arm; const Vector2 tip{hand.x + std::cos(angle) * len, hand.y + std::sin(angle) * len}; DrawCircleV(tip, 4, {255, 214, 110, 255}); DrawCircleV(tip, 2, WHITE); }
     }
@@ -403,7 +450,7 @@ void View::DrawFighter(const Match& m, int i, int me) {
     if (i != me) {
         const float hp = std::clamp(f.hp / f.stats.maxHp, 0.0f, 1.0f);
         const float bar = std::round(20 * (1 + (big - 1) * .8f));
-        const Vector2 at{feet.x - std::floor(bar * .5f), feet.y - std::round(28 * big)};
+        const Vector2 at{feet.x - std::floor(bar * .5f), feet.y - std::round((heads ? 50 : 28) * big)};
         DrawRectangleRec({at.x - 1, at.y - 1, bar + 2, 4}, {14, 10, 26, 220}); DrawRectangleRec({at.x, at.y, std::ceil(bar * hp), 2}, hp > .5f ? ink::Good : hp > .25f ? ink::Gold : ink::Bad);
         Text(f.name.c_str(), feet.x, at.y - 11, 10, f.kind >= K_Brute ? RarityColor(Creature(f.kind).reward) : f.kind ? Color{255, 150, 140, 255} : f.human ? Mix(TeamColor(f), WHITE, .3f) : Color{214, 208, 232, 255}, Align::Center);
     }
@@ -468,7 +515,7 @@ void View::DrawWorld(const Match& m, int me) {
         const int i = static_cast<int>(-p.size - 1); const Fighter& f = m.fighters[std::clamp(i, 0, kMaxFighters - 1)];
         art_.DrawCharacter(f.outfit, f.color, PoseDash, {p.pos.x, p.pos.y + 8}, f.body.facing < 0, Dim(p.color, .55f * p.life / p.max), f.scale, true);
     }
-    for (int i = 0; i < kMaxFighters; ++i) if (i != me && m.fighters[i].active && m.fighters[i].alive && Visible(m.fighters[i].Center())) DrawFighter(m, i, me);
+    for (int i = kMaxFighters - 1; i >= 0; --i) { const Fighter& f = m.fighters[i]; if (i != me && f.active && f.alive && !f.hidden && (f.kind == K_Colossus ? Visible(f.Heart(), 260) : Visible(f.Center()))) DrawFighter(m, i, me); }
     if (me >= 0 && m.fighters[me].active && m.fighters[me].alive) DrawFighter(m, me, me);
     for (const Shot& p : m.shots) if (Visible(p.pos)) DrawShot(m, p);
     for (const Particle& p : particles_) if (p.size > 0 && !p.glow) Pixel(p.pos, p.size * (.4f + .6f * p.life / p.max), Dim(p.color, std::min(1.0f, 2 * p.life / p.max)));
@@ -483,6 +530,8 @@ void View::DrawWorld(const Match& m, int me) {
     }
     EndBlendMode();
     DrawArenaEvent(m, me, corner);
+    DrawWeather(m, corner);
+    DrawVeil(m, me, corner);
     for (const Flash& f : flashes_) if (f.ring) { const float t = 1 - f.life / f.max, R = f.radius * (.35f + .65f * std::sqrt(t)); DrawRing(f.pos, std::max(0.0f, R - 5 * (1 - t)), R, 0, 360, 36, Dim(Mix(f.color, WHITE, .3f), 1 - t)); }
 
     // The storm: tinted outside, bright border, and the next circle.
@@ -505,9 +554,10 @@ void View::DrawWorld(const Match& m, int me) {
             const Vector2 at = chest >= 0 ? m.chests[chest].pos : m.drops[drop].pos;
             const char* label = chest >= 0 ? "Abrir" : Weapon(m.drops[drop].weapon).name;
             const Color c = chest >= 0 ? RarityColor(m.chests[chest].rarity) : RarityColor(Weapon(m.drops[drop].weapon).rarity);
-            const float w = TextWidth(label) + 17, x = std::floor(at.x - w * .5f), y = std::floor(at.y - 40);
+            const float key = touch ? 0.0f : 17.0f, w = TextWidth(label) + key, x = std::floor(at.x - w * .5f), y = std::floor(at.y - 40);
             DrawRectangleRec({x - 4, y - 3, w + 8, 20}, Dim(ink::Night, .85f)); DrawRectangleRec({x - 4, y + 16, w + 8, 1}, c);
-            Keycap("E", x, y); Text(label, x + 17, y + 2, 10, c);
+            if (!touch) Keycap("E", x, y);
+            Text(label, x + key, y + 2, 10, c);
         }
     }
     EndMode2D();
@@ -518,7 +568,13 @@ void View::DrawWorld(const Match& m, int me) {
         DrawRectangleGradientV(0, 0, kViewW, 46, red, none); DrawRectangleGradientV(0, kViewH - 46, kViewW, 46, none, red);
         DrawRectangleGradientH(0, 0, 60, kViewH, red, none); DrawRectangleGradientH(kViewW - 60, 0, 60, kViewH, none, red);
     }
-    if (m.hazard.Active() && m.hazard.kind == HazardKind::LowGravity) DrawRectangle(0, 0, kViewW, kViewH, Dim({120, 90, 255, 255}, .08f));
+    if (m.hazard.Active()) switch (m.hazard.kind) {
+        case HazardKind::LowGravity: DrawRectangle(0, 0, kViewW, kViewH, Dim({120, 90, 255, 255}, .08f)); break;
+        case HazardKind::ZeroGravity: DrawRectangle(0, 0, kViewW, kViewH, Dim({60, 200, 255, 255}, .09f)); break;
+        case HazardKind::Turbo: DrawRectangleGradientH(0, 0, 70, kViewH, Dim({255, 160, 40, 255}, .22f), Dim({255, 160, 40, 255}, 0)); DrawRectangleGradientH(kViewW - 70, 0, 70, kViewH, Dim({255, 160, 40, 255}, 0), Dim({255, 160, 40, 255}, .22f)); break;
+        default: break;
+    }
+    if (sky_ > 0) DrawRectangle(0, 0, kViewW, kViewH, Dim({216, 228, 255, 255}, sky_ * .55f));
     if (me >= 0 && m.fighters[me].alive && m.config.mode == GameMode::Chaos && Vector2Distance(m.fighters[me].Center(), z.center) > z.radius) DrawRectangle(0, 0, kViewW, kViewH, Dim({130, 40, 200, 255}, .12f + .05f * std::sin(time_ * 7)));
 }
 
@@ -533,20 +589,28 @@ void View::DrawArenaEvent(const Match& m, int me, Vector2 corner) {
         if (particles_.size() < 700 && rng_.Chance(.5f)) particles_.push_back({{corner.x + rng_.Unit() * kViewW, std::max(s.lavaY, corner.y)}, {rng_.Signed() * 20, -90}, art.lavaA, .9f, .9f, 3, 60, true});
     }
     if (s.waveDir) {
-        const float front = s.waveX, back = front - s.waveDir * 130.0f, bottom = corner.y + kViewH;
-        for (int k = 0; k < 33; ++k) {
-            const float t = k / 32.0f, x = front - s.waveDir * t * 130, crest = s.waveTop - std::sin((1 - t) * PI * .5f) * 40 + std::sin(time_ * 6 + k * .7f) * 4;
+        const float front = s.waveX, bottom = corner.y + kViewH; const int columns = static_cast<int>(kWaveWidth / 4);
+        for (int k = 0; k <= columns; ++k) {
+            const float t = k / static_cast<float>(columns), x = front - s.waveDir * t * kWaveWidth;
+            if (x < corner.x - 8 || x > corner.x + kViewW + 8) continue;
+            const float crest = s.waveTop - std::sin((1 - t) * PI * .5f) * 40 + std::sin(time_ * 6 + k * .7f) * 4;
             const float left = std::min(x, x - s.waveDir * 4.2f);
             DrawRectangleRec({std::floor(left), std::floor(crest), 5, bottom - crest}, Dim(Mix({64, 168, 236, 255}, {24, 74, 170, 255}, t), .8f * std::min(1.0f, (1 - t) * 2.4f)));
             DrawRectangleRec({std::floor(left), std::floor(crest), 5, 5 - 3 * t}, {232, 250, 255, 255});
             if (k % 4 == 0) DrawRectangleRec({std::floor(left), std::floor(crest + 24 + std::fmod(time_ * 90 + k * 37, 160.0f)), 3, 8}, Dim({200, 238, 255, 255}, .5f));
         }
         if (Visible({front, camera_.y}, 60) && particles_.size() < 800) for (int k = 0; k < 4; ++k) particles_.push_back({{front, s.waveTop + rng_.Unit() * 200}, {s.waveDir * (60 + 80 * rng_.Unit()), -110 * rng_.Unit()}, {210, 242, 255, 255}, .7f, .7f, 3, 300, false});
-        (void)back;
     }
     for (const Rock& r : rocks_) {
         if (!Visible(r.at, 360)) continue;
         const float t = r.time / r.max, pulse = .5f + .5f * std::sin(time_ * 18);
+        if (r.bolt) {  // a thin spark comes down before the real one
+            const float top = corner.y - 4;
+            DrawRectangleGradientV(static_cast<int>(r.at.x) - 9, static_cast<int>(top), 18, std::max(1, static_cast<int>(r.at.y - top)), Dim({150, 190, 255, 255}, 0), Dim({150, 190, 255, 255}, .18f + .3f * (1 - t)));
+            DrawEllipse(static_cast<int>(r.at.x), static_cast<int>(r.at.y), 40 * (1 - t) + 6, 4, Dim({160, 200, 255, 255}, .3f + .3f * pulse)); DrawEllipseLines(static_cast<int>(r.at.x), static_cast<int>(r.at.y), 44, 5, Dim({200, 224, 255, 255}, .9f));
+            if (pulse > .5f) for (int k = 0; k < 3; ++k) Pixel({r.at.x + rng_.Signed() * 26, r.at.y - rng_.Unit() * 20}, 2, WHITE);
+            continue;
+        }
         DrawEllipse(static_cast<int>(r.at.x), static_cast<int>(r.at.y), 52 * (1 - t) + 8, 4, Dim({255, 60, 50, 255}, .3f + .3f * pulse));
         DrawEllipseLines(static_cast<int>(r.at.x), static_cast<int>(r.at.y), 56, 6, Dim({255, 90, 70, 255}, .9f));
         const Vector2 p{r.at.x + t * 120, r.at.y - t * 330};
@@ -555,7 +619,13 @@ void View::DrawArenaEvent(const Match& m, int me, Vector2 corner) {
     }
     for (const Warning& w : warnings_) {
         const Fighter& f = m.fighters[w.slot]; const float t = 1 - w.time / w.max; const Vector2 c = f.Heart(); const Color red = Dim({255, 70, 60, 255}, .35f + .5f * t);
-        if (w.kind == 1) { DrawRing({c.x, f.Center().y + 4}, 94 * t, 96, 0, 360, 40, Dim(red, .35f)); DrawRing({c.x, f.Center().y + 4}, 94, 96, 0, 360, 40, red); }
+        if (f.kind == K_Colossus) {
+            if (w.kind == S_Fist) { DrawCircleV(w.aim, 125 * t, Dim(red, .22f)); DrawRing(w.aim, 122, 125, 0, 360, 48, red); DrawRing(w.aim, std::max(0.0f, 125 * t - 2), 125 * t, 0, 360, 48, Dim(red, .7f)); }
+            else if (w.kind == S_Laser) { const Vector2 d = Vector2Normalize(Vector2Subtract(w.aim, c)); DrawLineEx(c, Vector2Add(c, Vector2Scale(d, 1000)), 48, Dim(red, .14f + .16f * t)); DrawLineEx(c, Vector2Add(c, Vector2Scale(d, 1000)), 2 + 14 * t, red); }
+            else if (w.kind == S_Roar) { DrawRing(c, 400 * t, 403, 0, 360, 64, Dim(red, .12f)); DrawRing(c, 399, 403, 0, 360, 64, red); DrawRing(c, std::max(0.0f, 400 * t - 3), 400 * t, 0, 360, 64, red); }
+            else DrawRing(c, 150 * (1 - t) + 20, 150 * (1 - t) + 26, 0, 360, 48, red);
+        }
+        else if (w.kind == 1) { DrawRing({c.x, f.Center().y + 4}, 94 * t, 96, 0, 360, 40, Dim(red, .35f)); DrawRing({c.x, f.Center().y + 4}, 94, 96, 0, 360, 40, red); }
         else if (w.kind == 3) { const Vector2 d = Vector2Normalize(Vector2Subtract(w.aim, c)); DrawLineEx(c, Vector2Add(c, Vector2Scale(d, 620)), 1 + 5 * t, red); }
         else DrawRing(c, 26 * f.scale * (1 - t) + 6, 26 * f.scale * (1 - t) + 9, 0, 360, 30, red);
     }
@@ -581,7 +651,11 @@ void View::DrawMinimap(const Match& m, int me, Rectangle box) {
     if (m.zone.radius < 3000 && m.config.mode == GameMode::Chaos) { DrawRing(at(m.zone.center), m.zone.radius * k, 900, 0, 360, 48, Dim({130, 50, 200, 255}, .45f)); DrawRing(at(m.zone.center), m.zone.radius * k - .5f, m.zone.radius * k + .8f, 0, 360, 48, {214, 130, 255, 255}); }
     { const Stats s2 = m.MovingStats(std::max(0, me)); if (s2.lavaY < 1e8f) DrawRectangleRec({o.x, at({0, s2.lavaY}).y, w, h}, Dim(art_.Theme(m.theme).lavaA, .55f)); if (s2.waveDir) DrawRectangleRec({at({s2.waveX, 0}).x - 1, at({0, s2.waveTop}).y, 3, h}, {120, 210, 255, 255}); }
     if (m.zone.shrinking) DrawRing(at(m.zone.nextCenter), std::max(0.0f, m.zone.nextRadius * k - .6f), m.zone.nextRadius * k + .6f, 0, 360, 48, WHITE);
-    for (int i = 0; i < kMaxFighters; ++i) { const Fighter& f = m.fighters[i]; if (i == me || !f.active || !f.alive) continue; if (me < 0 || !m.fighters[me].alive || f.kind >= K_Brute || Vector2Distance(f.Center(), m.fighters[me].Center()) < 520) Pixel(at(f.Center()), f.kind >= K_Brute ? 5.0f : f.kind ? 2.0f : 3.0f, f.kind >= K_Brute ? RarityColor(Creature(f.kind).reward) : f.kind ? Color{255, 160, 150, 255} : ink::Bad); }
+    if (m.hazard.Active()) {
+        if (m.hazard.kind == HazardKind::Tornado) { const float x = at(m.TornadoAt()).x; DrawTriangle({x - 5, o.y}, {x, o.y + h}, {x + 5, o.y}, Dim({226, 226, 236, 255}, .8f)); }
+        if (m.hazard.kind == HazardKind::BlackHole) { const Vector2 p = at(m.hazard.at); DrawCircleV(p, 5, {180, 100, 255, 255}); DrawCircleV(p, 3, {10, 6, 20, 255}); }
+    }
+    for (int i = 0; i < kMaxFighters; ++i) { const Fighter& f = m.fighters[i]; if (i == me || !f.active || !f.alive) continue; if (f.kind == K_Colossus) { const Vector2 p = at(f.Heart()); Pixel(p, 9, {60, 20, 24, 255}); Pixel(p, 7, {255, 110, 50, 255}); continue; } if (me < 0 || !m.fighters[me].alive || f.kind >= K_Brute || Vector2Distance(f.Center(), m.fighters[me].Center()) < 520) Pixel(at(f.Center()), f.kind >= K_Brute ? 5.0f : f.kind ? 2.0f : 3.0f, f.kind >= K_Brute ? RarityColor(Creature(f.kind).reward) : f.kind ? Color{255, 160, 150, 255} : ink::Bad); }
     if (me >= 0 && m.fighters[me].alive) { const Vector2 p = at(m.fighters[me].Center()); Pixel(p, 5, {12, 9, 24, 255}); Pixel(p, 3, WHITE); }
     EndScissorMode();
 }
@@ -589,13 +663,13 @@ void View::DrawMinimap(const Match& m, int me, Rectangle box) {
 void View::DrawOffers(const Match& m, const Fighter& f) {
     (void)m;
     const Offer& offer = f.offers.front();
-    const float ease = 1 - (1 - offerT_) * (1 - offerT_), cw = 142, ch = 66, gap = 8, x0 = (kUiW - cw * 3 - gap * 2) * .5f, y = 242 + (1 - ease) * 100;
+    const float ease = 1 - (1 - offerT_) * (1 - offerT_), cw = OfferCard(0).width, ch = OfferCard(0).height, y = OfferCard(0).y + (1 - ease) * 100;
     const std::string head = "ELIGE UNA MEJORA" + (f.offers.size() > 1 ? "  (quedan " + std::to_string(f.offers.size()) + ")" : std::string());
     OutlinedText(head.c_str(), kUiW * .5f, y - 25, 10, ink::Gold, Align::Center);
     for (int i = 0; i < 3; ++i) {
         if (offer.perks[i] >= P_COUNT) continue;
         const int id = offer.perks[i]; const PerkDef& p = PerkInfo(id); const Color rc = RarityColor(p.rarity);
-        const Rectangle r{x0 + i * (cw + gap), y, cw, ch};
+        const Rectangle r{OfferCard(i).x, y, cw, ch};
         Panel(r, Dim(Mix(ink::Panel, rc, .10f), .96f), rc);
         DrawRectangleRec({r.x + 5, r.y + 6, 28, 28}, Dim(ink::Night, .8f));
         art_.DrawPerkIcon(id, {r.x + 8, r.y + 9}, 2, WHITE, rc);
@@ -604,7 +678,7 @@ void View::DrawOffers(const Match& m, const Fighter& f) {
         Text(TextFormat("%s  %d/%d", RarityName(p.rarity), f.perks[id] + 1, p.maxStacks), r.x + 38, r.y + 19, 10, rc);
         Wrapped(p.effect, {r.x + 7, r.y + 38, cw - 12, 24}, 10, {222, 216, 242, 255});
         const char* key = TextFormat("%d", i + 1);
-        Keycap(key, r.x + cw - 16, r.y - 6);
+        if (!touch) Keycap(key, r.x + cw - 16, r.y - 6);
         if (combo) { const float w = TextWidth(TextFormat("¡COMBO! %s", combo)) + 10; const Rectangle t{r.x + 4, r.y - 9, w, 13}; DrawRectangleRec(t, {120, 26, 98, 255}); DrawRectangleRec({t.x, t.y, t.width, 1}, {255, 150, 230, 255}); Text(TextFormat("¡COMBO! %s", combo), t.x + 5, t.y + 2, 10, std::fmod(time_, .5f) < .25f ? WHITE : Color{255, 170, 236, 255}); }
     }
 }
@@ -613,7 +687,7 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
     // Top centre: how many are left and what the zone is doing, or the score.
     const bool chaos = m.config.mode == GameMode::Chaos, test = m.config.mode == GameMode::Test, ladder = m.config.mode == GameMode::GunGame;
     std::string zone = ZoneText(m.zone), left = std::to_string(m.InPlay()) + " en pie";
-    if (test) { left = "MODO DE PRUEBA"; zone = "F1: panel"; }
+    if (test) { left = "MODO DE PRUEBA"; zone = touch ? "+: panel" : "F1: panel"; }
     else if (!chaos) {
         const int s = std::max(0, static_cast<int>(std::ceil(m.TimeLimit() - m.time))), lead = m.Leader(), goal = ladder ? kLadder : kDeathmatchKills;
         left = TextFormat("%s   %d:%02d", ModeName(m.config.mode), s / 60, s % 60);
@@ -625,13 +699,12 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
     Text(left.c_str(), kUiW * .5f, 9, 10, ink::Gold, Align::Center);
     Text(zone.c_str(), kUiW * .5f, 21, 10, m.zone.shrinking ? Color{224, 156, 255, 255} : ink::Dim, Align::Center);
     float ty = 39;
-    if (chaos && m.ReturnsAllowed()) { Text("Aún puedes regresar si caes", kUiW * .5f, ty, 10, Dim(ink::Good, .85f), Align::Center); ty += 12; }
-    else if (chaos && me >= 0 && m.fighters[me].alive) { const int lives = m.zone.phase < 5 ? m.fighters[me].lives : 0; Text(lives ? TextFormat("Vidas extra: %d", lives) : "Última vida", kUiW * .5f, ty, 10, lives ? ink::Gold : ink::Bad, Align::Center); ty += 12; }
+    if (chaos && me >= 0 && m.fighters[me].alive) { const bool spare = m.CanReturn(me); Text(spare ? "Te queda una vida extra" : "Última vida", kUiW * .5f, ty, 10, spare ? ink::Good : ink::Bad, Align::Center); ty += 12; }
     if (m.hazard.kind != HazardKind::None && m.hazard.left > 0 && banners_.empty()) DrawRectangleRec({kUiW * .5f - 80, ty - 2, 160, 14}, Dim(ink::Night, .75f));
     if (m.hazard.kind != HazardKind::None && m.hazard.left > 0 && banners_.empty()) Text(m.hazard.warn > 0 ? TextFormat("%s  %d", HazardName(m.hazard.kind), static_cast<int>(std::ceil(m.hazard.warn))) : HazardName(m.hazard.kind), kUiW * .5f, ty, 10, std::fmod(time_, .5f) < .3f ? Color{255, 140, 100, 255} : WHITE, Align::Center);
     // The boss in front of us.
     int boss = -1; float near = 330;
-    for (int i = kContestants; i < kMaxFighters; ++i) if (m.fighters[i].active && m.fighters[i].alive && m.fighters[i].kind >= K_Brute) { const float d = Vector2Distance(m.fighters[i].Center(), camera_); if (d < near) { near = d; boss = i; } }
+    for (int i = kContestants; i < kMaxFighters; ++i) if (m.fighters[i].active && m.fighters[i].alive && m.fighters[i].kind >= K_Brute) { const float d = Vector2Distance(m.fighters[i].Heart(), camera_) - (m.fighters[i].kind == K_Colossus ? 260 : 0); if (d < near) { near = d; boss = i; } }
     if (boss >= 0 && banners_.empty()) {
         const Fighter& b = m.fighters[boss]; const Color c = RarityColor(Creature(b.kind).reward);
         const float mid = kUiW * .5f + lean * 4 / 3;
@@ -639,7 +712,8 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
     }
 
     DrawMinimap(m, me, {kUiW - 136, 7, 130, 62});
-    float fy = 78;
+    linksBottom_ = 78; DrawLinks();
+    float fy = linksBottom_;
     for (const Feed& f : feed_) {
         const float a = std::min(1.0f, f.life), vw = TextWidth(f.victim.c_str()), kw = TextWidth(f.killer.c_str()), w = vw + kw + 38;
         const float x = kUiW - 7 - w;
@@ -679,7 +753,7 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
 
     if (f.alive) {
         // Bottom left: health, shield and dashes.
-        const float x = 8, y = kUiH - 46;
+        const float x = healthAt.x, y = healthAt.y;
         Panel({x, y, 172, 40}, Dim(ink::Night, .82f), Dim(ink::Line, .8f));
         BeginScissorMode(static_cast<int>(x) + 3, static_cast<int>(y) + 3, 28, 34);
         art_.DrawCharacter(f.outfit, f.color, PoseIdle, {x + 16, y + 49}, false, WHITE, 2); EndScissorMode();
@@ -687,11 +761,11 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
         Bar({x + 36, y + 7, 128, 11}, hp, hp > .5f ? Color{70, 200, 106, 255} : hp > .25f ? Color{240, 170, 50, 255} : Color{232, 62, 74, 255});
         Text(TextFormat("%d / %d", static_cast<int>(std::ceil(f.hp)), static_cast<int>(f.stats.maxHp)), x + 100, y + 8, 10, WHITE, Align::Center);
         Bar({x + 36, y + 22, 128, 6}, f.shieldBroken > 0 ? 1 - f.shieldBroken * f.stats.shieldRegen / 7 : f.shield / f.stats.shieldMax, f.shieldBroken > 0 ? Color{120, 116, 150, 255} : Color{74, 172, 246, 255});
-        for (int d = 0; d < f.stats.dashCharges; ++d) { const bool ready = d < f.body.dashes; const float fill = ready ? 1 : d == f.body.dashes ? 1 - f.body.dashCooldown / (1.1f * f.stats.dashCooldown) : 0; Bar({x + 36 + d * 26.0f, y + 33, 22, 3}, fill, ready ? ink::Gold : Color{150, 120, 60, 255}); }
+        for (int d = 0; d < f.stats.dashCharges; ++d) { const bool ready = d < f.body.dashes; const float fill = ready ? 1 : d == f.body.dashes ? 1 - f.body.dashCooldown / (kDashRefill * f.stats.dashCooldown) : 0; Bar({x + 36 + d * 26.0f, y + 33, 22, 3}, fill, ready ? ink::Gold : Color{150, 120, 60, 255}); }
 
         // Bottom right: weapons.
         const WeaponDef& w = Weapon(f.WeaponId()); const Color rc = RarityColor(w.rarity);
-        const float wx = kUiW - 180, wy = kUiH - 46;
+        const float wx = weaponAt.x, wy = weaponAt.y;
         Panel({wx, wy, 172, 40}, Dim(ink::Night, .82f), Dim(rc, .9f));
         art_.DrawWeaponIcon(f.WeaponId(), {wx + 4, wy + 4, 52, 32}, WHITE, f.outfit.skin);
         Text(w.name, wx + 60, wy + 6, 10, rc);
@@ -700,10 +774,11 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
         else { Text(std::to_string(f.ammo[f.hand]).c_str(), wx + 60, wy + 17, 20, f.ammo[f.hand] * 4 <= mag ? ink::Bad : WHITE); Text(m.EndlessAmmo(me, f.WeaponId()) ? TextFormat("/ %d", mag) : TextFormat("+ %d", f.reserve[f.hand]), wx + 64 + TextWidth(std::to_string(f.ammo[f.hand]).c_str(), 20), wy + 25, 10, ink::Dim); }
         const int other = f.weapons[1 - f.hand];
         DrawRectangleRec({wx + 130, wy + 15, 36, 20}, Dim(ink::Panel, .9f));
-        if (other >= 0) { art_.DrawWeaponIcon(other, {wx + 131, wy + 16, 34, 18}, Dim(WHITE, .75f), f.outfit.skin); Keycap("Q", wx + 153, wy + 6); }
+        if (other >= 0) { art_.DrawWeaponIcon(other, {wx + 131, wy + 16, 34, 18}, Dim(WHITE, .75f), f.outfit.skin); if (touch) Text("toca", wx + 148, wy + 5, 10, ink::Dim, Align::Center); else Keycap("Q", wx + 153, wy + 6); }
         if (!f.offers.empty()) DrawOffers(m, f);
-        else if (time_ < 14) {
-            const char* tips[][2] = {{"WASD", "Moverte"}, {"Espacio", "Saltar"}, {"Shift", "Dash"}, {"Clic", "Disparar"}, {"Clic der.", "Escudo"}, {"E", "Abrir / tomar"}, {"R", "Recargar"}};
+        else if (time_ < 14 && !touch) {
+            std::vector<std::array<const char*, 2>> tips{{"WASD", "Moverte"}, {"Espacio", "Mantén: salto largo"}, {"Clic", "Disparar"}, {"Clic der.", "Escudo"}, {"E", "Abrir / tomar"}, {"R", "Recargar"}};
+            if (f.stats.dashCharges) tips.insert(tips.begin() + 2, {"Shift", "Dash"});
             float total = 0; for (auto& t : tips) total += KeycapWidth(t[0]) + TextWidth(t[1]) + 14;
             float tx = (kUiW - total) * .5f; const float a = std::min(1.0f, 14 - time_);
             DrawRectangleRec({tx - 6, 293, total + 4, 19}, Dim(ink::Night, .7f * a));
@@ -716,21 +791,25 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
     } else if (f.active && !m.over) {
         if (f.respawn > 0) {
             OutlinedText("TE ELIMINARON", kUiW * .5f, 142, 20, ink::Bad, Align::Center);
-            OutlinedText(TextFormat(m.config.mode == GameMode::Deathmatch ? "Regresas en %d. Con B cambias tus armas" : "Regresas en %d. Conservas tus mejoras", static_cast<int>(std::ceil(f.respawn))), kUiW * .5f, 168, 10, WHITE, Align::Center);
+            OutlinedText(TextFormat(m.config.mode == GameMode::Deathmatch ? (touch ? "Regresas en %d. Con + cambias tus armas" : "Regresas en %d. Con B cambias tus armas") : m.config.mode == GameMode::Chaos ? "Regresas en %d. Era tu única vida extra" : "Regresas en %d. Conservas tus mejoras", static_cast<int>(std::ceil(f.respawn))), kUiW * .5f, 168, 10, WHITE, Align::Center);
             if (!f.offers.empty()) DrawOffers(m, f);
         } else {
             Panel({kUiW * .5f - 130, 306, 260, 40}, Dim(ink::Night, .85f));
             Text(TextFormat("Quedaste en el lugar %d", f.place), kUiW * .5f, 311, 10, ink::Gold, Align::Center);
-            if (watching >= 0) Text(TextFormat("Viendo a %s   (A / D para cambiar)", m.fighters[watching].name.c_str()), kUiW * .5f, 326, 10, WHITE, Align::Center);
+            if (watching >= 0) Text(TextFormat(touch ? "Viendo a %s   (toca a un lado para cambiar)" : "Viendo a %s   (A / D para cambiar)", m.fighters[watching].name.c_str()), kUiW * .5f, 326, 10, WHITE, Align::Center);
         }
     }
     if (showScores) {
         std::vector<int> order; for (int i = 0; i < kContestants; ++i) if (m.fighters[i].active) order.push_back(i);
         std::sort(order.begin(), order.end(), [&](int a, int b) { return m.fighters[a].kills != m.fighters[b].kills ? m.fighters[a].kills > m.fighters[b].kills : m.fighters[a].damageDone > m.fighters[b].damageDone; });
+        // The best ones, and always the person who is looking.
+        const size_t all = order.size(), rows = 17;
+        const int mine = static_cast<int>(std::find(order.begin(), order.end(), me) - order.begin());
+        if (all > rows) { if (mine >= static_cast<int>(rows)) order[rows - 1] = me; order.resize(rows); }
         const float h = 34 + order.size() * 17.0f, y = (kUiH - h) * .5f; Panel({170, y, 300, h}, Dim(ink::Panel, .96f));
-        Text("LUCHADOR", 204, y + 9, 10, ink::Dim); Text("KILLS", 380, y + 9, 10, ink::Dim, Align::Right); Text("DAÑO", 456, y + 9, 10, ink::Dim, Align::Right);
+        Text(all > rows ? TextFormat("LOS MEJORES DE %d", static_cast<int>(all)) : "LUCHADOR", 204, y + 9, 10, ink::Dim); Text("KILLS", 380, y + 9, 10, ink::Dim, Align::Right); Text("DAÑO", 456, y + 9, 10, ink::Dim, Align::Right);
         for (size_t k = 0; k < order.size(); ++k) { const Fighter& o = m.fighters[order[k]]; const float ry = y + 24 + k * 17; const bool in = o.alive || o.respawn > 0;
-            if (order[k] == me) DrawRectangleRec({174, ry - 1, 292, 16}, Dim(ink::Gold, .22f));
+            if (order[k] == me) { DrawRectangleRec({174, ry - 1, 292, 16}, Dim(ink::Gold, .22f)); if (mine > static_cast<int>(k)) Text(TextFormat("%d.", mine + 1), 184, ry + 2, 10, ink::Gold, Align::Right); }
             BeginScissorMode(178, static_cast<int>(ry) - 1, 24, 15); art_.DrawCharacter(o.outfit, o.color, 0, {190, ry + 21}, false, in ? WHITE : Dim(WHITE, .35f)); EndScissorMode();
             const Color c = in ? ink::Text : Color{112, 104, 140, 255}; Text(o.name.c_str(), 204, ry + 2, 10, c); Text(TextFormat("%d", o.kills), 380, ry + 2, 10, c, Align::Right); Text(TextFormat("%d", static_cast<int>(o.damageDone)), 456, ry + 2, 10, c, Align::Right); }
     }

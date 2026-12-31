@@ -3,6 +3,7 @@
 // only takes over for the classic modes and the map editor.
 #include "app/ArenaEditor.h"
 #include "app/Profile.h"
+#include "app/Touch.h"
 #include "core/UpdateService.h"
 #include "royale/Session.h"
 #include "royale/View.h"
@@ -25,7 +26,7 @@ public:
     void Unload();
     void ApplySettings();
     // One frame: input, simulation and drawing to the window. Tests pass their own pointer.
-    Action Frame(float dt, const Pointer* fake = nullptr);
+    Action Frame(float dt, const Pointer* fake = nullptr, const std::vector<Finger>* fakeFingers = nullptr);
     bool InMenus() const { return page_ != Page::Playing; }
     royale::Art& art() { return art_; }
     const Profile& profile() const { return profile_; }
@@ -62,7 +63,15 @@ private:
     void UpdateCloud();
     void AutoUpdate(float dt);
     void AudioOptions(float x, float y, float w);
-    bool Escape() const { return IsKeyPressed(KEY_ESCAPE) && ui_.focus < 0; }
+    bool Escape() const { return royale::BackPressed() && ui_.focus < 0 && !hud_; }
+    // Phones: fingers, the controls on the screen and their editor.
+    void ReadFingers(const std::vector<Finger>* fake, float dt);
+    void TouchControls(royale::FighterInput& in);
+    void HudEditor();
+    void HudEditorDrag();
+    float PadWidth() const;
+    bool touch_{kMobile}, hud_{false}; TouchPad pad_; TouchPad::State now_; TouchPad::Context context_;
+    Vector2 lastAim_{1, 0};
     royale::FighterInput ReadControls();
     void EnsurePreview();
 
@@ -86,7 +95,7 @@ private:
     float updateT_{-1};    // countdown before updating by itself
     bool updateAsked_{false};
     float time_{0}, fade_{0}, status_{0}, overTime_{0}, chatT_{0};
-    std::string notice_, address_, chatText_;
+    std::string notice_, address_, chatText_; int autoJoin_{0};
     int tab_{0}, theme_{0};
     bool paused_{false}, chatting_{false}, recorded_{false}, typing_{false};
     size_t chatSeen_{0};
@@ -99,6 +108,8 @@ private:
 #endif
     bool panel_{false};             // test panel or weapon picker, over the match
     int panelTab_{0}, panelHand_{0}, panelTip_{-1}; bool panelRemove_{false};
+    royale::PerkSort perkSort_{royale::PerkSort::Kind};
+    void SortTabs(int id, float x, float y);
     float resend_{0};               // Deathmatch weapons are asked for until the host agrees
     int bossKills_{0}, coinsWon_{0}, giftSlot_{-1}, giftId_{0};
     royale::Outfit trial_;          // what is being tried on

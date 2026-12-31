@@ -135,7 +135,7 @@ void ArenaEditor::Window(std::vector<CustomArena>& saved, const std::vector<Aren
     }
     if (pages > 1) { if (ui_.Button(67, {440, 122, 28, 16}, "<", Look::Normal, false, page_ > 0)) { --page_; confirm_ = -1; } if (ui_.Button(68, {476, 122, 28, 16}, ">", Look::Normal, false, page_ + 1 < pages)) { ++page_; confirm_ = -1; } }
     Text("O copia una del juego y cámbiala", 136, 234, 10, ink::Dim);
-    for (int i = 0; i < kArenaCount; ++i) if (ui_.Button(140 + i, {136 + (i % 5) * 74.0f, 248 + (i / 5) * 20.0f, 70, 16}, kThemeNames[i])) { Arena copy = all[i]; copy.map.name = "Mi " + copy.map.name; copy.tagline = "Hecha en el editor"; Open(copy); return; }
+    for (int i = 0; i < kArenaCount; ++i) if (ui_.Button(140 + i, {136 + (i % 6) * 62.0f, 248 + (i / 6) * 20.0f, 59, 16}, kThemeNames[i])) { Arena copy = all[i]; copy.map.name = "Mi " + copy.map.name; copy.tagline = "Hecha en el editor"; Open(copy); return; }
     if (ui_.Button(69, {270, 294, 100, 20}, "Cerrar") || IsKeyPressed(KEY_ESCAPE)) open_ = false;
 }
 

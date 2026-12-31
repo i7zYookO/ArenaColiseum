@@ -4,6 +4,7 @@
 #include "app/GameApp.h"
 #include <chrono>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -17,6 +18,49 @@ struct AppRegression {
         const bool ok = ExportImage(img, ("reports/screenshots/" + name + ".png").c_str()); UnloadImage(img);
         Require(ok, "screenshot export failed");
     }
+    // The same game on a phone: fingers instead of mouse and keyboard.
+    static void Phone(GameApp& app) {
+        Coliseum& c = *app.coliseum_; c.touch_ = true; c.session_.useRooms = false; c.pad_.Reset();
+        ClearWindowState(FLAG_BORDERLESS_WINDOWED_MODE); SetWindowSize(1600, 720); PollInputEvents();
+        const float width = c.PadWidth(), side = (width - 640) * .5f; std::vector<Finger> fingers;
+        Require(std::fabs(width - 800) < 2, "pantalla larga de celular: " + std::to_string(width));
+        auto frames = [&](int n) { for (int i = 0; i < n; ++i) c.Frame(1.0f / 60, nullptr, &fingers); };
+        auto tap = [&](float x, float y) { fingers = {{7, {x + side, y}}}; frames(2); fingers.clear(); frames(12); };
+        auto at = [&](int control, float dx = 0, float dy = 0) { const Vector2 p = c.pad_.Center(control, width); return Vector2{p.x + dx, p.y + dy}; };
+        auto shot = [&](const std::string& name) { frames(3); Image img = LoadImageFromScreen(); ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8); const bool ok = ExportImage(img, ("reports/screenshots/" + name + ".png").c_str()); UnloadImage(img); Require(ok, "captura " + name); };
+        c.Go(Coliseum::Page::Home); frames(20); shot("celular_inicio");
+        tap(140, 197); Require(c.page_ == Page::Online, "tocar En linea"); c.address_.clear();
+        tap(465, 141); Require(c.ui_.Typing(), "tocar el campo abre el teclado");
+        for (char k : std::string("k7qm-3xta")) { const char* rows[4] = {"1234567890", "qwertyuiop", "asdfghjkl", " zxcvbnm-"}; for (int r = 0; r < 4; ++r) if (const char* p = std::strchr(rows[r], k)) tap(50 + (p - rows[r]) * 60.0f, 230 + r * 28.0f); }
+        shot("celular_teclado"); Require(c.address_ == "K7QM-3XTA", "escribir el codigo: " + c.address_);
+        tap(590, 314); Require(c.address_ == "K7QM-3XT", "borrar"); tap(560, 342); Require(!c.ui_.Typing(), "listo cierra el teclado"); tap(50, 25);
+
+        // The editor of the controls: move, resize, left-handed, restore.
+        tap(90, 268); Require(c.hud_, "abrir el editor de controles");
+        const Vector2 from = at(TouchPad::Jump); fingers = {{3, from}}; frames(2); fingers = {{3, {from.x - 60, from.y - 40}}}; frames(2); fingers.clear(); frames(2);
+        Require(std::fabs(at(TouchPad::Jump).x - from.x + 60) < 1 && std::fabs(at(TouchPad::Jump).y - from.y + 40) < 1 && c.pad_.selected == TouchPad::Jump, "arrastrar un control");
+        tap(390, 148); Require(c.pad_.places[TouchPad::Jump].size > 1.3f, "cambiar el tamaño"); shot("celular_editor");
+        TouchPad copy = c.pad_; tap(395, 196); Require(c.pad_.lefty && at(TouchPad::Move).x > width * .5f, "zurdo"); tap(395, 196); tap(370, 260); Require(!c.hud_, "listo");
+        TouchPad saved; saved.Load(); Require(std::fabs(saved.places[TouchPad::Jump].size - copy.places[TouchPad::Jump].size) < .01f && std::fabs(saved.places[TouchPad::Jump].x - copy.places[TouchPad::Jump].x) < 1, "los controles se guardan");
+        tap(90, 268); tap(260, 260); tap(370, 260); Require(c.pad_.places[TouchPad::Jump].size == 1, "restaurar");
+
+        // A match with both thumbs at once.
+        c.profile_.mode = 0; c.profile_.arena = 0; tap(140, 155); tap(520, 312); Require(c.page_ == Page::Playing, "empezar una partida"); frames(30);
+        royale::Match& m = c.session_.match; royale::Fighter& f = m.fighters[0]; const float x0 = f.Center().x; const int ammo = f.ammo[f.hand];
+        fingers = {{1, at(TouchPad::Move)}, {2, at(TouchPad::Aim)}}; frames(2); fingers = {{1, at(TouchPad::Move, 40)}, {2, at(TouchPad::Aim, 25, -30)}}; frames(24);
+        Require(c.now_.move.x == 1 && c.now_.fire && c.now_.aim.y < -.5f, "los dos joysticks a la vez"); Require(std::fabs(f.Center().x - x0) > 6, "caminar"); Require(f.ammo[f.hand] < ammo || f.reloadTime > 0, "disparar"); shot("celular_juego");
+        fingers = {{2, at(TouchPad::Aim, 12)}}; frames(4); Require(c.now_.aiming && !c.now_.fire && c.now_.move.x == 0, "apuntar sin disparar");
+        fingers = {{4, at(TouchPad::Jump)}, {5, at(TouchPad::Shield)}}; frames(3); Require(c.now_.jump && c.now_.shield, "saltar y escudo"); fingers.clear(); frames(40);
+        const int hand = f.hand; const auto keep = f.weapons; if (f.weapons[1] < 0) { f.weapons[1] = 3; f.ammo[1] = 5; }
+        tap(at(TouchPad::Weapon).x - side, at(TouchPad::Weapon).y); Require(f.hand != hand || !f.alive, "tocar el arma la cambia"); f.weapons = keep; f.hand = 0;
+        if (f.alive && f.offers.empty()) m.MakeOffer(0, 0);
+        frames(30); shot("celular_mejoras"); const size_t offers = f.offers.size(); tap(320, 270); frames(3); Require(f.offers.size() + 1 == offers, "elegir una mejora con el dedo");
+        tap(at(TouchPad::Pause).x - side, at(TouchPad::Pause).y); Require(c.paused_, "pausa"); shot("celular_pausa"); tap(320, 270); Require(c.hud_, "acomodar desde la pausa"); tap(370, 260); Require(!c.hud_ && c.paused_, std::string("vuelve a la pausa ") + (c.hud_ ? "hud " : "") + (c.paused_ ? "pausa" : "")); tap(320, 122); Require(!c.paused_, "seguir");
+        c.paused_ = true; tap(320, 298); Require(c.page_ == Page::Home, "salir");
+        tap(190, 268); shot("celular_opciones"); tap(50, 25);
+        c.profile_.mode = 1; tap(140, 155); tap(520, 312); frames(20); tap(at(TouchPad::Panel).x - side, at(TouchPad::Panel).y); Require(c.panel_, "abrir las armas de Deathmatch"); shot("celular_armas"); c.panel_ = false; c.paused_ = true; tap(320, 298);
+        c.profile_.mode = 0; c.touch_ = false; c.view_.touch = false; c.view_.healthAt = {8, 314}; c.view_.weaponAt = {460, 314}; c.now_ = {}; c.context_ = {}; c.ui_.touch = false;
+    }
     static void Run(GameApp& app) {
         Coliseum& c = *app.coliseum_;
         RenderTexture2D all = LoadRenderTexture(1280, 720);
@@ -29,6 +73,7 @@ struct AppRegression {
             Save(all, name);
         };
 
+        for (const auto& [typed, shown] : {std::pair<const char*, const char*>{"k7qm3xta", "K7QM-3XTA"}, {"K7QM", "K7QM"}, {"k7qm3", "K7QM-3"}, {"K7QM-", "K7QM"}, {"100.64.0.1:7777", "100.64.0.1:7777"}, {"", ""}}) Require(royale::TidyCode(typed) == shown, std::string("guion automatico: ") + typed);
         std::string host; uint16_t port = 0;
         struct Case { const char* text; bool ok; const char* host; int port; };
         for (const Case& t : {Case{"192.168.1.25", true, "192.168.1.25", 7777}, Case{"100.101.102.103:7777", true, "100.101.102.103", 7777}, Case{"147.185.221.20:42001", true, "147.185.221.20", 42001}, Case{"sala.ejemplo-1.net:12345", true, "sala.ejemplo-1.net", 12345},
@@ -38,6 +83,11 @@ struct AppRegression {
             if (t.ok) Require(host == t.host && port == t.port, std::string("partes de la direccion: ") + t.text);
         }
 
+        // Every pose of a few characters, to look at how they move.
+        BeginTextureMode(all); ClearBackground({96, 92, 130, 255});
+        constexpr int cast[] = {0, 5, 8, 12, 13, royale::kBasePart};
+        for (int r = 0; r < 6; ++r) for (int f = 0; f < royale::PoseCount; ++f) c.art_.DrawCharacter(royale::Outfit::Set(cast[r]), r, f, {42 + f * 80.0f, 118 + r * 118.0f}, false, WHITE, 3.6f);
+        EndTextureMode(); Save(all, "personajes");
         shot("menu_inicio");
         app.updater_.state = UpdateService::State::Outdated; app.updater_.detail = "99.0.0"; frames(30); Require(c.updateT_ > 4, "la version nueva avisa sola"); shot("menu_version_nueva");
         click(398, 218); Require(c.updateT_ < 0 && c.page_ == Page::Home, "actualizar despues"); frames(30); Require(c.updateT_ < 0, "el aviso no insiste"); app.updater_.state = UpdateService::State::Current;
@@ -68,7 +118,7 @@ struct AppRegression {
         ed.arena.map.name = "Ñandú: la torre?"; click(521, 16); Require(!ed.dirty_ && c.arenas_.size() == royale::kArenaCount + 1 && c.arenas_.back().map.name == "Ñandú: la torre?", "guardar la arena: " + ed.message_);
         click(597, 16); Require(c.page_ == Page::Playing && c.session_.match.map.name == "Ñandú: la torre?", "probar la arena"); frames(120); shot("editor_probar");
         c.paused_ = true; click(320, 298); Require(c.page_ == Page::Editor && !c.session_.playing() && c.profile_.matches == 0, "volver al editor"); click(37, 16); Require(c.page_ == Page::Modes, "salir del editor"); click(50, 25);
-        click(140, 155); click(573, 28); frames(10); Require(c.setupPage_ == 1, "segunda hoja de arenas"); shot("menu_jugar_2"); click(320, 210); Require(c.profile_.arena == royale::kArenaCount, "elegir mi arena"); click(483, 28); click(120, 100); Require(c.profile_.arena == 0, "volver a la primera"); click(320, 100); click(50, 25);
+        click(140, 155); click(573, 28); frames(10); Require(c.setupPage_ == 1, "segunda hoja de arenas"); shot("menu_jugar_2"); click(520, 210); Require(c.profile_.arena == royale::kArenaCount, "elegir mi arena"); click(483, 28); click(120, 100); Require(c.profile_.arena == 0, "volver a la primera"); click(320, 100); click(50, 25);
         click(190, 268); Require(c.page_ == Page::Options, "opciones"); click(80, 112); Require(app.settings_.music < .25f, "deslizador de musica"); shot("menu_opciones"); click(50, 25);
         Profile saved; saved.Load(); Require(saved.me.outfit == c.profile_.me.outfit && saved.me.color == 3 && saved.coins == 90 && saved.Owns(SlotHead, 6) && !saved.Owns(SlotChest, 6), "el perfil se guarda");
 
@@ -94,11 +144,23 @@ struct AppRegression {
         c.admin_ = true; frames(5); shot("admin_inicio"); click(140, 329); Require(c.page_ == Page::Setup && c.profile_.mode == 3, "modo de prueba"); shot("admin_preparar"); click(520, 312);
         royale::Match& lab = c.session_.match; Require(lab.config.mode == royale::GameMode::Test && c.panel_, "la prueba inicia con su panel"); frames(90); shot("prueba_armas");
         click(30, 211); Require(lab.fighters[0].weapons[0] == 40, "dar un arma"); click(300, 89); Require(lab.endlessAmmo, "balas sin gastar");
-        click(120, 63); click(30, 120); click(30, 120); Require(lab.fighters[0].perks[0] >= 1, "dar un poder"); shot("prueba_poderes"); click(120, 89); click(30, 120); click(210, 89); Require(lab.fighters[0].perks == royale::PerkStacks{}, "quitar poderes");
-        click(190, 63); click(90, 254); Require(lab.sleepers, "enemigos dormidos"); click(250, 254); Require(lab.god, "invencible");
-        click(238, 109); click(238, 136); click(238, 217); int living = 0; for (const auto& f : lab.fighters) living += f.active; Require(living == 4, "poner un rival, un guardia y un jefe"); frames(40); shot("prueba_enemigos");
-        click(295, 217); living = 0; for (const auto& f : lab.fighters) living += f.active; Require(living == 3, "quitar un jefe");
-        click(262, 63); shot("prueba_eventos"); click(92, 138); Require(lab.hazard.kind == royale::HazardKind::Tsunami, "empezar un evento"); c.panel_ = false; frames(60 * 6); shot("prueba_tsunami");
+        click(120, 63); click(30, 134); click(30, 134); Require(lab.fighters[0].perks[0] >= 1, "dar un poder"); shot("prueba_poderes"); click(120, 89); click(30, 134); click(210, 89); Require(lab.fighters[0].perks == royale::PerkStacks{}, "quitar poderes");
+        click(185, 110); shot("prueba_poderes_rareza"); Require(c.perkSort_ == royale::PerkSort::Rarity, "ordenar por rareza"); click(129, 110); shot("prueba_poderes_nombre"); click(49, 89); click(30, 134); Require(lab.fighters[0].perks[royale::PerkOrder(royale::PerkSort::Name)[0]] == 1, "poder en su lugar");
+        click(190, 63); click(90, 276); Require(lab.sleepers, "enemigos dormidos"); click(250, 276); Require(lab.god, "invencible");
+        click(238, 107); click(238, 134); click(238, 215); int living = 0; for (const auto& f : lab.fighters) living += f.active; Require(living == 4, "poner un rival, un guardia y un jefe"); frames(40); shot("prueba_enemigos");
+        click(295, 215); living = 0; for (const auto& f : lab.fighters) living += f.active; Require(living == 3, "quitar un jefe");
+        click(262, 63); shot("prueba_eventos"); click(280, 108); Require(lab.hazard.kind == royale::HazardKind::Tsunami, "empezar un evento"); c.panel_ = false; frames(60 * 6); shot("prueba_tsunami");
+        // Every event with rivals fighting, one picture each, and then the giant.
+        lab.sleepers = false; for (int i = 0; i < 7; ++i) lab.Spawn(royale::K_Contestant, {lab.fighters[0].Center().x + (i - 3) * 50.0f, lab.fighters[0].Center().y - 10});
+        for (int k = static_cast<int>(royale::HazardKind::Tornado); k < static_cast<int>(royale::HazardKind::Count); ++k) {
+            lab.StartHazard(static_cast<royale::HazardKind>(k), .1f);
+            if (k == static_cast<int>(royale::HazardKind::Tornado) || k == static_cast<int>(royale::HazardKind::BlackHole)) lab.hazard.at.x = lab.fighters[0].Center().x + (k == static_cast<int>(royale::HazardKind::Tornado) ? (lab.hazard.dir > 0 ? -430 : 430) : 120);
+            if (k == static_cast<int>(royale::HazardKind::BlackHole)) lab.hazard.at.y = lab.fighters[0].Center().y - 60;
+            frames(230); shot("evento_" + std::to_string(k)); lab.hazard = {};
+            Require(lab.fighters[0].alive, "sigo vivo en el evento " + std::to_string(k)); frames(60);
+        }
+        const int giant = lab.SummonColossus({lab.fighters[0].Center().x + 90, lab.fighters[0].Center().y - 30}); Require(giant >= royale::kContestants, "llega el jefe gigante"); frames(200); shot("gigante_1"); frames(75); shot("gigante_2"); frames(75); shot("gigante_3"); lab.Remove(giant);
+        c.panel_ = false;
         const int coins = c.profile_.coins; c.paused_ = true; click(320, 298); Require(c.page_ == Page::Home && c.profile_.coins == coins, "la prueba no da monedas"); c.admin_ = false; c.profile_.mode = 0;
 
         // No public services in this test: the room code has its own.
@@ -106,7 +168,7 @@ struct AppRegression {
         // Online: this app hosts and a second player joins over UDP.
         click(140, 197); Require(c.page_ == Page::Online, "en linea"); shot("menu_en_linea");
         c.address_ = "k7qm"; click(465, 188); Require(!c.session_.Online() && !c.notice_.empty(), "codigo incompleto explicado");
-        c.session_.services.mailbox = "http://127.0.0.1:9"; c.session_.services.stun.clear(); c.address_ = "k7qm 3xta"; click(465, 188); Require(c.session_.Connecting() && c.address_ == "K7QM-3XTA", "un codigo busca la sala"); click(50, 25); Require(!c.session_.Online(), "cancelar la busqueda");
+        c.session_.services.mailbox = "http://127.0.0.1:9"; c.session_.services.stun.clear(); c.address_ = "k7qm3xta"; click(465, 188); Require(c.session_.Connecting() && c.address_ == "K7QM-3XTA", "un codigo busca la sala"); click(50, 25); Require(!c.session_.Online(), "cancelar la busqueda");
         c.address_ = "192.168.1.25:0"; click(465, 188); Require(!c.session_.Online() && !c.notice_.empty(), "direccion mala explicada");
         Require(c.session_.Open(c.profile_.me, 0), "abrir sala: " + c.session_.error()); frames(5); Require(c.page_ == Page::Lobby, "la sala se abre");
         royale::Session guest(c.arenas_); guest.Join("127.0.0.1", c.session_.host()->GetPort(), {"Laptop", royale::Outfit::Set(4), 1});
@@ -120,6 +182,8 @@ struct AppRegression {
         click(523, 326); together(60); Require(c.page_ == Page::Playing && guest.playing() && guest.snapshotsSeen > 5, "la partida en linea empieza en los dos"); Require(guest.match.map.rows == c.arenas_.back().map.rows && guest.match.chests.size() == c.session_.match.chests.size(), "los dos juegan en la misma arena propia"); shot("juego_en_linea");
         c.paused_ = true; click(320, 298); together(40); Require(c.page_ == Page::Lobby && !guest.playing() && guest.InLobby(), "todos vuelven a la sala");
         c.session_.Leave(); frames(3); c.Go(Page::Home); guest.Leave();
+
+        Phone(app);
 
         // Classic modes.
         auto capture = [&](Scene scene, const std::string& name) { app.scene_ = scene; app.sceneTransitionT_ = 0; app.hasRenderedFrame_ = false; app.Render(); Save(app.rt_, name); };
@@ -143,7 +207,7 @@ struct AppRegression {
         app.bots_[0].alive = false; app.UpdatePlaying(.016f, {{200, 107}, false, false}); Require(app.scene_ == Scene::GameOver, "sin bots se gana"); app.optionsOpen_ = false;
         UnloadRenderTexture(all);
     }
-    static int Main() {
+    static int Main(bool phone) {
         // Isolate the profile and cosmetics from the player's own.
         const auto temp = std::filesystem::temp_directory_path() / "ArenaAppRegression";
         std::error_code ec; std::filesystem::remove(temp / "ArenaColiseum" / "perfil.txt", ec); std::filesystem::remove(temp / "ArenaColiseum" / "settings.txt", ec); std::filesystem::remove(temp / "ArenaColiseum" / "arenas" / "mapa____and____la_torre_.arena", ec);
@@ -154,11 +218,11 @@ struct AppRegression {
         std::filesystem::create_directories("reports/screenshots");
         GameApp app; app.Init(); SetTargetFPS(0); ClearWindowState(FLAG_VSYNC_HINT); SetMasterVolume(0);
         int result = 0;
-        try { Run(app); std::cout << "OK: direcciones, menus, partida completa, sala en linea y modos clasicos\n"; }
+        try { if (phone) Phone(app); else Run(app); std::cout << "OK: direcciones, menus, partida completa, sala en linea y modos clasicos\n"; }
         catch (const std::exception& e) { std::cerr << "FALLO: " << e.what() << '\n'; result = 1; }
         app.Shutdown();
         return result;
     }
 };
 }
-int main() { return ac::app::AppRegression::Main(); }
+int main(int argc, char**) { return ac::app::AppRegression::Main(argc > 1); }  // any argument: only the phone part

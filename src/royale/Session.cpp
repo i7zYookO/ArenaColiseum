@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <utility>
 
 namespace ac::royale {
 namespace {
@@ -46,38 +47,42 @@ Outfit FromWire(const net::NetOutfit& w) {
     return CleanOutfit(o);
 }
 
-std::vector<uint8_t> WriteSnapshot(const Match& m, int viewer, uint32_t tick) {
+// A snapshot tells everything about the viewer, a lot about whoever is close to
+// what they are looking at, and a little about everybody else, taking turns.
+namespace {
+constexpr float kNearX = 350, kNearY = 250;
+constexpr size_t kNearBytes = 14;
+int Turn(float angle) { return static_cast<int>(std::lround(angle / (2 * PI) * 256)) & 255; }
+bool Around(Vector2 p, Vector2 eye, float margin = 0) { return std::fabs(p.x - eye.x) < kNearX + margin && std::fabs(p.y - eye.y) < kNearY + margin; }
+}  // namespace
+
+std::vector<uint8_t> WriteSnapshot(const Match& m, int viewer, uint32_t tick) { return WriteSnapshot(m, viewer, tick, m.fighters[std::clamp(viewer, 0, kMaxFighters - 1)].Center(), {}); }
+
+std::vector<uint8_t> WriteSnapshot(const Match& m, int viewer, uint32_t tick, Vector2 eye, const Pings& pings) {
     Writer w;
     w.U8(static_cast<int>(net::PacketType::Snapshot));
     w.Raw(tick); w.Raw(m.time);
     w.U8((m.over ? 1 : 0) | (m.zone.shrinking ? 2 : 0) | (m.zone.phase << 2)); w.U8(m.winner < 0 ? 255 : m.winner);
     w.Raw(m.zone.radius); w.Raw(m.zone.fromRadius); w.Raw(m.zone.nextRadius); w.Raw(m.zone.timer); w.Raw(m.zone.duration);
     w.Pos(m.zone.center); w.Pos(m.zone.fromCenter); w.Pos(m.zone.nextCenter);
+    for (size_t s = 1; s < pings.size(); ++s) w.U8(pings[s] / 4);
     w.U8(static_cast<int>(m.hazard.kind) | (m.hazard.dir > 0 ? 128 : 0));
-    if (m.hazard.kind != HazardKind::None) { w.U16(std::max(0.0f, m.hazard.warn) * 100); w.U16(m.hazard.left * 100); w.U16(m.hazard.total * 100); }
-    for (int i = 0; i < kMaxFighters; ++i) {
-        const Fighter& f = m.fighters[i];
-        if (i >= kContestants) {  // creatures: only the ones that exist, and less about them
-            w.U8(!f.active || !f.alive ? 0 : f.kind | (f.body.onGround ? 8 : 0) | (f.burn > 0 ? 16 : 0) | (f.body.facing > 0 ? 32 : 0) | (f.frozen > 0 ? 64 : 0) | (f.poison > 0 ? 128 : 0));
-            if (!f.active || !f.alive) continue;
-            w.Pos(f.body.pos); w.Pos(f.body.vel);
-            const Vector2 a = Vector2Subtract(f.aim, f.Center()); w.Raw(static_cast<int16_t>(std::atan2(a.y, a.x) * 10000));
-            w.U16(f.hp * 10); w.U8(f.WeaponId());
-            continue;
-        }
-        w.U8((f.active ? 1 : 0) | (f.alive ? 2 : 0) | (f.shieldUp ? 4 : 0) | (f.body.onGround ? 8 : 0) | (f.body.climbing ? 16 : 0) | (f.body.facing > 0 ? 32 : 0) | (f.respawn > 0 ? 64 : 0) | (f.body.dashTime > 0 ? 128 : 0));
-        w.U8(f.kills); w.U8(f.place); w.U16(f.damageDone);
-        if (!f.active || !f.alive) continue;
-        w.U8((f.burn > 0 ? 1 : 0) | (f.poison > 0 ? 2 : 0) | (f.frozen > 0 ? 4 : 0) | (f.invulnerable > 0 ? 8 : 0) | (f.adrenaline > 0 ? 16 : 0) | (f.reloadTime > 0 ? 32 : 0) | (f.stats.shieldSpikes > 0 ? 64 : 0) | (f.stats.dashFire ? 128 : 0));
-        w.Pos(f.body.pos); w.Pos(f.body.vel);
-        const Vector2 d = Vector2Subtract(f.aim, f.Center());
-        w.Raw(static_cast<int16_t>(std::atan2(d.y, d.x) * 10000));
-        w.U16(f.hp * 10); w.U16(f.stats.maxHp); w.U16(f.shield * 10); w.U16(f.stats.shieldMax);
-        w.U8(f.WeaponId()); w.U8(static_cast<int>(f.stats.shieldSize * 40)); w.U8(f.stats.drones);
+    if (m.hazard.kind != HazardKind::None) { w.U16(std::max(0.0f, m.hazard.warn) * 100); w.U16(m.hazard.left * 100); w.U16(m.hazard.total * 100); w.Pos(m.hazard.at); }
+    // Everybody: out, alive, about to return or eliminated. Creatures: what they are.
+    for (int i = 0; i < kContestants; i += 4) {
+        int bits = 0;
+        for (int k = 0; k < 4 && i + k < kContestants; ++k) { const Fighter& f = m.fighters[i + k]; bits |= (!f.active ? 0 : f.alive ? 1 : f.respawn > 0 ? 2 : 3) << (k * 2); }
+        w.U8(bits);
+    }
+    for (int i = kContestants; i < kMaxFighters; i += 2) {
+        auto kind = [&](int s) { return s < kMaxFighters && m.fighters[s].active && m.fighters[s].alive ? m.fighters[s].kind : 0; };
+        w.U8(kind(i) | (kind(i + 1) << 4));
     }
     // Private part: what only this player needs to know.
     const Fighter& v = m.fighters[std::clamp(viewer, 0, kMaxFighters - 1)];
     for (int p = 0; p < P_COUNT; p += 2) w.U8(v.perks[p] | ((p + 1 < P_COUNT ? v.perks[p + 1] : 0) << 4));
+    w.U8((v.burn > 0 ? 1 : 0) | (v.poison > 0 ? 2 : 0) | (v.invulnerable > 0 ? 4 : 0) | (v.adrenaline > 0 ? 8 : 0) | (v.shieldUp ? 16 : 0));
+    w.Pos(v.body.pos); w.U16(v.hp * 10); w.U16(v.shield * 10);
     w.U8(v.epoch); w.U8(static_cast<int>(v.respawn * 20));
     w.Raw(static_cast<int8_t>(v.weapons[0])); w.Raw(static_cast<int8_t>(v.weapons[1])); w.U8(v.hand);
     w.Raw(v.ammo[0]); w.Raw(v.ammo[1]); w.Raw(v.reserve[0]); w.Raw(v.reserve[1]); w.U8(v.lives);
@@ -90,71 +95,88 @@ std::vector<uint8_t> WriteSnapshot(const Match& m, int viewer, uint32_t tick) {
     size_t late = 0; for (const Chest& c : m.chests) late += c.late;
     w.U8(static_cast<int>(late));
     for (size_t i = m.chests.size() - late; i < m.chests.size(); ++i) w.Pos(m.chests[i].pos);
-    w.U8(static_cast<int>(m.drops.size()));
-    for (const Drop& d : m.drops) {
-        if (w.bytes.size() + 8 > net::MAX_SNAPSHOT_BYTES) { w.Raw(uint16_t{0}); w.U8(0); w.Pos({}); continue; }
-        w.Raw(d.id); w.U8(d.weapon == -1 ? 255 : d.weapon == -2 ? 254 : d.weapon); w.Pos(d.pos);
+    std::vector<const Drop*> drops;
+    for (const Drop& d : m.drops) if (Around(d.pos, eye) && drops.size() < 26) drops.push_back(&d);
+    w.U8(static_cast<int>(drops.size()));
+    for (const Drop* d : drops) { w.Raw(d->id); w.U8(d->weapon == -1 ? 255 : d->weapon == -2 ? 254 : d->weapon); w.Pos(d->pos); }
+    // Score: a few fighters each time; everybody when the match is over.
+    std::vector<int> turn; int people = 0;
+    for (int i = 0; i < kContestants; ++i) people += m.fighters[i].active;
+    const int round = static_cast<int>(tick / 2 * 6);
+    if (m.over) { for (int i = 0; i < kContestants; ++i) if (m.fighters[i].active) turn.push_back(i); }
+    else if (people) { turn.push_back(std::clamp(viewer, 0, kContestants - 1)); for (int k = 0; k < std::min(6, people); ++k) { int n = (round + k) % people, i = 0; for (;; ++i) if (m.fighters[i].active && n-- == 0) break; if (i != viewer) turn.push_back(i); } }
+    w.U8(static_cast<int>(turn.size()));
+    for (int i : turn) { const Fighter& f = m.fighters[i]; w.U8(i); w.U8(f.kills); w.U8(f.place); w.U16(f.damageDone); w.Pos(f.body.pos); }
+    // And the ones on screen, closest first.
+    std::vector<std::pair<float, int>> close;
+    for (int i = 0; i < kMaxFighters; ++i) {
+        const Fighter& f = m.fighters[i];
+        if (i == viewer || !f.active || !f.alive) continue;
+        if (f.kind == K_Colossus) close.push_back({-1.0f, i}); else if (Around(f.Center(), eye)) close.push_back({Vector2Distance(f.Center(), eye), i});
+    }
+    std::sort(close.begin(), close.end());
+    const size_t room = w.bytes.size() + 1 < net::MAX_SNAPSHOT_BYTES ? (net::MAX_SNAPSHOT_BYTES - w.bytes.size() - 1) / kNearBytes : 0;
+    close.resize(std::min(close.size(), room));
+    w.U8(static_cast<int>(close.size()));
+    for (const auto& [distance, i] : close) {
+        const Fighter& f = m.fighters[i];
+        w.U8(i);
+        w.U8((f.shieldUp ? 4 : 0) | (f.body.onGround ? 8 : 0) | (f.body.climbing ? 16 : 0) | (f.body.facing > 0 ? 32 : 0) | (f.body.dashTime > 0 ? 128 : 0));
+        w.U8((f.burn > 0 ? 1 : 0) | (f.poison > 0 ? 2 : 0) | (f.frozen > 0 ? 4 : 0) | (f.invulnerable > 0 ? 8 : 0) | (f.adrenaline > 0 ? 16 : 0) | (f.reloadTime > 0 ? 32 : 0) | (f.stats.shieldSpikes > 0 ? 64 : 0) | (f.stats.dashFire ? 128 : 0));
+        w.Pos(f.body.pos);
+        w.Raw(static_cast<int8_t>(std::clamp(f.body.vel.x / 8, -127.0f, 127.0f))); w.Raw(static_cast<int8_t>(std::clamp(f.body.vel.y / 8, -127.0f, 127.0f)));
+        const Vector2 from = f.kind == K_Colossus ? f.Heart() : f.Center();
+        w.Raw(static_cast<uint8_t>(Turn(std::atan2(f.aim.y - from.y, f.aim.x - from.x))));
+        w.U8(static_cast<int>(std::ceil(f.hp / std::max(1.0f, f.stats.maxHp) * 255))); w.U8(static_cast<int>(f.shield / std::max(1.0f, f.stats.shieldMax) * 255));
+        w.U8(f.WeaponId()); w.U8(std::min(63, static_cast<int>(f.stats.shieldSize * 20)) | (std::min(3, f.stats.drones) << 6));
     }
     return w.bytes;
 }
 
-bool ReadSnapshot(Match& m, int me, const std::vector<uint8_t>& bytes, uint32_t& lastTick) {
+bool ReadSnapshot(Match& m, int me, const std::vector<uint8_t>& bytes, uint32_t& lastTick, Pings* pings) {
     Reader r(bytes);
     if (r.U8() != static_cast<int>(net::PacketType::Snapshot)) return false;
     const uint32_t tick = r.Raw<uint32_t>();
     if (!r.ok || (lastTick && static_cast<int32_t>(tick - lastTick) <= 0)) return false;
+    m.tracks.resize(kMaxFighters);
+    const double now = tick / 60.0;
     m.time = r.Real();
     const int flags = r.U8(), winner = r.U8();
     m.over = flags & 1; m.zone.shrinking = (flags & 2) != 0; m.zone.phase = flags >> 2; m.winner = winner < kContestants ? winner : -1;
     m.zone.radius = r.Real(); m.zone.fromRadius = r.Real(); m.zone.nextRadius = r.Real(); m.zone.timer = r.Real(); m.zone.duration = std::max(.01f, r.Real());
     m.zone.center = r.Pos(); m.zone.fromCenter = r.Pos(); m.zone.nextCenter = r.Pos();
+    for (size_t s = 1; s < Pings{}.size(); ++s) { const int ping = r.U8() * 4; if (pings) (*pings)[s] = ping; }
     const int hazard = r.U8(); m.hazard = {}; m.hazard.dir = hazard & 128 ? 1 : -1;
     if (hazard & 127) {
         m.hazard.kind = static_cast<HazardKind>(std::min(hazard & 127, static_cast<int>(HazardKind::Count) - 1));
-        m.hazard.warn = r.U16() / 100; m.hazard.left = r.U16() / 100; m.hazard.total = std::max(.1f, r.U16() / 100);
+        m.hazard.warn = r.U16() / 100; m.hazard.left = r.U16() / 100; m.hazard.total = std::max(.1f, r.U16() / 100); m.hazard.at = r.Pos();
     }
-    for (int i = 0; i < kMaxFighters && r.ok; ++i) {
-        Fighter& f = m.fighters[i];
-        if (i >= kContestants) {
-            const int bits = r.U8(), kind = std::min(bits & 7, static_cast<int>(K_COUNT) - 1);
-            if (!kind) { f.active = f.alive = false; continue; }
-            const bool fresh = !f.active || f.kind != kind;
-            if (fresh) { f = Fighter{}; f.active = f.alive = true; m.MakeCreature(f, kind); }
-            const Vector2 pos = r.Pos(), vel = r.Pos(); const float angle = r.Raw<int16_t>() / 10000.0f;
-            f.hp = r.U16() / 10; f.hand = 0; f.weapons[0] = static_cast<int8_t>(std::min(r.U8(), kWeaponCount - 1));
-            f.body.onGround = (bits & 8) != 0; f.burn = bits & 16 ? .2f : 0; f.body.facing = bits & 32 ? 1 : -1; f.frozen = bits & 64 ? .2f : 0; f.poison = bits & 128 ? .2f : 0;
-            f.net = pos; f.body.vel = vel;
-            if (fresh || Vector2Distance(f.body.pos, pos) > 70) f.body.pos = pos;
-            f.aim = {pos.x + kBodySize.x * .5f + std::cos(angle) * 60, pos.y + kBodySize.y * .5f + std::sin(angle) * 60};
-            continue;
+    for (int i = 0; i < kContestants && r.ok; i += 4) {
+        const int bits = r.U8();
+        for (int k = 0; k < 4 && i + k < kContestants; ++k) {
+            Fighter& f = m.fighters[i + k]; const int state = (bits >> (k * 2)) & 3; const bool alive = state == 1;
+            if (alive != f.alive) { m.tracks[static_cast<size_t>(i + k)].count = 0; if (i + k != me) f.hidden = true; }
+            f.active = state != 0; f.alive = alive; f.respawn = state == 2 ? std::max(f.respawn, .1f) : 0;
         }
-        const int s = r.U8();
-        const bool wasAlive = f.alive;
-        f.active = s & 1; f.alive = (s & 2) != 0; f.shieldUp = (s & 4) != 0; f.respawn = (s & 64) ? std::max(f.respawn, .1f) : 0;
-        f.kills = r.U8(); f.place = r.U8(); f.damageDone = r.U16();
-        if (!f.active || !f.alive) continue;
-        const int e = r.U8();
-        f.burn = e & 1 ? .2f : 0; f.poison = e & 2 ? .2f : 0; f.frozen = e & 4 ? .2f : 0; f.invulnerable = e & 8 ? .2f : 0; f.adrenaline = e & 16 ? .2f : 0;
-        const Vector2 pos = r.Pos(), vel = r.Pos();
-        const float angle = r.Raw<int16_t>() / 10000.0f;
-        f.hp = r.U16() / 10; const float maxHp = r.U16(); f.shield = r.U16() / 10; const float shieldMax = r.U16();
-        const int weapon = std::min(r.U8(), kWeaponCount - 1); const float shieldSize = r.U8() / 40.0f; const int drones = r.U8();
-        f.net = pos;  // for ourselves it is only used when the host moves us
-        if (i == me) continue;
-        f.body.onGround = (s & 8) != 0; f.body.climbing = (s & 16) != 0; f.body.facing = s & 32 ? 1 : -1; f.body.dashTime = s & 128 ? .1f : 0;
-        f.stats.maxHp = std::max(1.0f, maxHp); f.stats.shieldMax = std::max(1.0f, shieldMax); f.stats.shieldSize = shieldSize; f.stats.drones = drones;
-        f.stats.shieldSpikes = e & 64 ? 1.0f : 0; f.stats.dashFire = (e & 128) != 0;
-        f.reloadTime = e & 32 ? .3f : 0; f.reloadTotal = .6f;
-        f.hand = 0; f.weapons[0] = static_cast<int8_t>(weapon);
-        // Glide towards what the host says instead of jumping there.
-        f.body.vel = vel;
-        if (!wasAlive || Vector2Distance(f.body.pos, pos) > 70) f.body.pos = pos;
-        f.aim = {pos.x + kBodySize.x * .5f + std::cos(angle) * 60, pos.y + kBodySize.y * .5f + std::sin(angle) * 60};
     }
+    for (int i = kContestants; i < kMaxFighters && r.ok; i += 2) {
+        const int bits = r.U8();
+        for (int k = 0; k < 2 && i + k < kMaxFighters; ++k) {
+            Fighter& f = m.fighters[i + k]; const int kind = std::min((bits >> (k * 4)) & 15, static_cast<int>(K_COUNT) - 1);
+            if (!kind) { f.active = f.alive = false; continue; }
+            if (f.active && f.kind == kind) continue;
+            f = Fighter{}; f.active = f.alive = true; f.hidden = true; m.MakeCreature(f, kind); m.tracks[static_cast<size_t>(i + k)].count = 0;
+        }
+    }
+    if (!r.ok) return false;
     Fighter& v = m.fighters[std::clamp(me, 0, kContestants - 1)];
     PerkStacks perks{};
     for (int p = 0; p < P_COUNT; p += 2) { const int b = r.U8(); perks[p] = b & 15; if (p + 1 < P_COUNT) perks[p + 1] = b >> 4; }
     if (perks != v.perks) { v.perks = perks; v.stats = ComputeStats(perks); }
+    const int state = r.U8();
+    v.burn = state & 1 ? .2f : 0; v.poison = state & 2 ? .2f : 0; v.invulnerable = state & 4 ? .2f : 0; v.adrenaline = state & 8 ? .2f : 0; v.shieldUp = (state & 16) != 0;
+    v.net = r.Pos();  // only used when the host moves us
+    v.hp = r.U16() / 10; v.shield = r.U16() / 10; v.hidden = false;
     v.epoch = static_cast<uint8_t>(r.U8()); const float respawn = r.U8() / 20.0f; v.respawn = respawn;
     for (int h = 0; h < 2; ++h) v.weapons[h] = static_cast<int8_t>(std::min<int>(r.Raw<int8_t>(), kWeaponCount - 1));
     v.weapons[0] = std::max<int8_t>(v.weapons[0], 0);
@@ -174,19 +196,63 @@ bool ReadSnapshot(Match& m, int me, const std::vector<uint8_t>& bytes, uint32_t&
     for (int i = 0; i < drops && r.ok; ++i) {
         Drop d; d.id = r.Raw<uint16_t>(); const int weapon = r.U8(); d.weapon = weapon < kWeaponCount ? static_cast<int8_t>(weapon) : weapon == 254 ? int8_t{-2} : int8_t{-1}; d.pos = r.Pos();
         for (const Drop& old : m.drops) if (old.id == d.id) d.age = old.age;
-        if (d.id) next.push_back(d);
+        next.push_back(d);
+    }
+    const int scores = r.U8();
+    for (int k = 0; k < scores && r.ok; ++k) {
+        const int i = r.U8(); if (i >= kContestants) return false;
+        Fighter& f = m.fighters[i]; f.kills = r.U8(); f.place = r.U8(); f.damageDone = r.U16(); const Vector2 pos = r.Pos();
+        if (i != me && f.hidden) f.body.pos = f.net = pos;
+    }
+    const int close = r.U8(); Mask seen;
+    for (int k = 0; k < close && r.ok; ++k) {
+        const int i = r.U8(), s = r.U8(), e = r.U8(); if (i >= kMaxFighters) return false;
+        Track::Point p; p.time = now; p.flags = static_cast<uint8_t>(s); p.pos = r.Pos();
+        p.vel.x = r.Raw<int8_t>() * 8.0f; p.vel.y = r.Raw<int8_t>() * 8.0f; p.angle = r.U8() * 2 * PI / 256;
+        const float hp = r.U8() / 255.0f, shield = r.U8() / 255.0f; const int weapon = std::min(r.U8(), kWeaponCount - 1), extra = r.U8();
+        Fighter& f = m.fighters[i];
+        if (!r.ok || i == me || !f.active || !f.alive) continue;
+        seen.set(static_cast<size_t>(i));
+        Track& track = m.tracks[static_cast<size_t>(i)];
+        if (f.hidden) { track.count = 0; f.body.pos = p.pos; f.hidden = false; }
+        track.Add(p); f.net = p.pos;
+        f.hp = hp * f.stats.maxHp; f.shield = shield * f.stats.shieldMax; f.shieldUp = (s & 4) != 0;
+        f.burn = e & 1 ? .2f : 0; f.poison = e & 2 ? .2f : 0; f.frozen = e & 4 ? .2f : 0; f.invulnerable = e & 8 ? .2f : 0; f.adrenaline = e & 16 ? .2f : 0;
+        f.stats.shieldSpikes = e & 64 ? 1.0f : 0; f.stats.dashFire = (e & 128) != 0; f.stats.shieldSize = (extra & 63) / 20.0f; f.stats.drones = extra >> 6;
+        f.reloadTime = e & 32 ? .3f : 0; f.reloadTotal = .6f;
+        f.hand = 0; f.weapons[0] = static_cast<int8_t>(weapon);
     }
     if (!r.ok) return false;
+    for (int i = 0; i < kMaxFighters; ++i) if (i != me && !seen[static_cast<size_t>(i)]) m.fighters[i].hidden = true;
     m.drops = std::move(next);
     lastTick = tick;
     return true;
 }
 
-std::vector<uint8_t> WriteEvents(const std::vector<Event>& events, int viewer) {
+// Distant noise stays at home: with a hundred fighters it would fill the line.
+static bool Matters(const Event& e, int viewer, Vector2 eye) {
+    if (e.a == viewer) return e.type != EventType::Body;  // our own steps were already seen here
+    switch (e.type) {
+        case EventType::Impulse: return false;    // only its target needs it
+        case EventType::Kill: case EventType::ChestOpen: case EventType::ZonePhase: case EventType::Hazard: case EventType::Dig: case EventType::Warn: case EventType::Step: return true;
+        case EventType::Respawn: return e.a >= kContestants || Around(e.pos, eye);
+        case EventType::Hit: case EventType::Block: return e.b == viewer || Around(e.pos, eye);
+        case EventType::Blast: return Around(e.pos, eye, 60 + e.value);
+        case EventType::Meteor: case EventType::ShotEnd: return Around(e.pos, eye, 260);
+        case EventType::Beam: { const Vector2 middle = Vector2Lerp(e.pos, e.vel, .5f); return Around(middle, eye, Vector2Distance(e.pos, e.vel) * .5f); }
+        case EventType::ShotSpawn: {  // will it pass near what they see?
+            const Vector2 way = Vector2Scale(e.vel, e.value); const float len = std::max(1.0f, Vector2LengthSqr(way));
+            const float t = std::clamp(Vector2DotProduct(Vector2Subtract(eye, e.pos), way) / len, 0.0f, 1.0f);
+            return Around(e.pos, eye) || Around(Vector2Add(e.pos, Vector2Scale(way, t)), eye);
+        }
+        default: return Around(e.pos, eye);
+    }
+}
+
+std::vector<uint8_t> WriteEvents(const std::vector<Event>& events, int viewer, Vector2 eye) {
     Writer w; w.U8(static_cast<int>(net::PacketType::Events));
     for (const Event& e : events) {
-        if (e.type == EventType::Body && e.a == viewer) continue;       // already seen locally
-        if (e.type == EventType::Impulse && e.a != viewer) continue;    // only its target needs it
+        if (!Matters(e, viewer, eye)) continue;
         w.U8(static_cast<int>(e.type)); w.U8(e.a); w.U8(e.b); w.U8(e.c); w.Raw(e.id); w.Raw(e.extra); w.Pos(e.pos); w.Pos(e.vel); w.Raw(e.value);
     }
     if (w.bytes.size() == 1) w.bytes.clear();
@@ -204,6 +270,7 @@ bool ReadEvents(const std::vector<uint8_t>& bytes, std::vector<Event>& out) {
         // Reject anything that later code would use as an index.
         if (!r.ok || type > static_cast<int>(EventType::Step)) return false;
         e.type = static_cast<EventType>(type);
+        if (e.type == EventType::Meteor && e.b > 1) return false;
         if (e.type != EventType::ZonePhase && e.a >= kMaxFighters && !(e.type == EventType::Blast && e.a == 255)) return false;
         if (e.type == EventType::Hazard && e.a >= static_cast<int>(HazardKind::Count)) return false;
         if (e.type == EventType::Step && e.b >= kWeaponCount) return false;
@@ -312,6 +379,16 @@ void Session::BackToLobby() {
 bool Session::Connecting() const { return client_ && (client_->GetState() == net::ClientState::Connecting || client_->GetState() == net::ClientState::AwaitingLobby); }
 bool Session::InLobby() const { return host_ != nullptr || (client_ && client_->HasLobbyInfo() && !Connecting()); }
 int Session::Ping() const { return client_ ? client_->GetRtt() : 0; }
+int Session::PingOf(int slot) const {
+    if (slot <= 0 || slot >= net::MAX_PLAYERS) return 0;
+    if (host_) return host_->GetRtt(slot);
+    return slot == me_ ? Ping() : pings_[static_cast<size_t>(slot)];
+}
+int Session::Quality(int slot) const {
+    const float rough = host_ ? static_cast<float>(host_->GetJitter(slot)) : slot == me_ ? std::max(client_ ? static_cast<float>(client_->GetJitter()) : 0.0f, late_ * 1000) : 0;
+    const float bad = static_cast<float>(PingOf(slot)) + rough * 2;
+    return client_ && slot == me_ && sinceSnapshot_ > .6f ? 0 : bad < 90 ? 3 : bad < 190 ? 2 : 1;
+}
 
 net::NetLobbyUpdate Session::Lobby() const {
     if (client_) return client_->GetLobbyInfo();
@@ -359,11 +436,12 @@ void Session::Poll() {
         const bool own = start.arena == net::CUSTOM_ARENA;
         if (own ? !hasCustom_ : start.arena >= kArenaCount) { error_ = "No llegó el mapa del anfitrión. Vuelve a entrar"; Leave(); return; }
         const Arena& arena = own ? custom_ : arenas_[start.arena];
-        MatchConfig config; config.arena = start.arena; config.seed = start.seed; config.skill = static_cast<BotSkill>(std::min<int>(start.skill, 2)); config.totalFighters = std::clamp<int>(start.fighters, 2, kContestants); config.mode = static_cast<GameMode>(std::min<int>(start.mode, kModeCount - 1));
+        MatchConfig config; config.arena = start.arena; config.seed = start.seed; config.skill = static_cast<BotSkill>(std::min<int>(start.skill, 2)); config.totalFighters = start.fighters; config.mode = static_cast<GameMode>(std::min<int>(start.mode, kModeCount - 1));
         std::vector<PlayerEntry> people(net::MAX_PLAYERS);
         for (int i = 0; i < net::MAX_PLAYERS; ++i) if ((lobby.activePlayerMask >> i) & 1) people[i] = {lobby.names[i], FromWire(lobby.outfits[i]), lobby.colors[i], true};
         match.Start(arena, config, people, true);
         me_ = lobby.yourSlot; playing_ = started = true; accumulator_ = 0; lastSnapshot_ = 0; snapshotsSeen = 0; sequence_ = 0; moves_ = {}; epoch_ = 0; events.clear();
+        local_ = clock_ = 0; ahead_ = -1e9; late_ = 0; sinceSnapshot_ = 0; pings_ = {}; watch = -1; still_ = true;
         for (int i = 0; i < kMaxFighters; ++i) match.fighters[i].net = match.fighters[i].body.pos;
     }
     if (client_->GetState() == net::ClientState::Disconnected) { error_ = client_->GetLastError(); Leave(); return; }
@@ -384,16 +462,45 @@ void Session::Poll() {
             else if (e.type == EventType::ChestOpen && e.b < match.chests.size()) match.chests[e.b].openTime = 0;
         }
     }
-    if (client_->TakeSnapshot(bytes)) {
-        if (ReadSnapshot(match, me_, bytes, lastSnapshot_)) ++snapshotsSeen;
+    while (client_->TakeSnapshot(bytes)) {
+        if (!ReadSnapshot(match, me_, bytes, lastSnapshot_, &pings_)) continue;
+        ++snapshotsSeen; sinceSnapshot_ = 0;
+        // The packet that travelled fastest says what time it is at the host;
+        // the slower ones, how long to wait before drawing so none is missed.
+        const double ahead = lastSnapshot_ / 60.0 - local_;
+        ahead_ = std::max(ahead_ - .0004, ahead);
+        const float late = static_cast<float>(ahead_ - ahead);
+        late_ = late > late_ ? late_ + (late - late_) * .35f : late_ + (late - late_) * .012f;
     }
+}
+
+// What is on screen: between the last two steps, however fast the display is.
+void Session::BeginPicture() {
+    const float t = std::clamp(accumulator_ / kStep, 0.0f, 1.0f);
+    if (still_ || !playing_) return;
+    pictured_ = true;
+    for (int i = 0; i < kMaxFighters; ++i) {
+        Vector2& p = match.fighters[i].body.pos; real_[static_cast<size_t>(i)] = p;
+        const Vector2 from = before_[static_cast<size_t>(i)];
+        if (Vector2DistanceSqr(from, p) < 40 * 40) p = Vector2Lerp(from, p, t);
+    }
+    for (Shot& s : match.shots) if (!s.stuck) s.pos = Vector2Subtract(s.pos, Vector2Scale(s.vel, kStep * (1 - t)));
+}
+void Session::EndPicture() {
+    if (!pictured_) return;
+    pictured_ = false;
+    const float t = std::clamp(accumulator_ / kStep, 0.0f, 1.0f);
+    for (int i = 0; i < kMaxFighters; ++i) match.fighters[i].body.pos = real_[static_cast<size_t>(i)];
+    for (Shot& s : match.shots) if (!s.stuck) s.pos = Vector2Add(s.pos, Vector2Scale(s.vel, kStep * (1 - t)));
 }
 
 void Session::Update(const FighterInput& input, float dt) {
     if (!playing_) return;
-    accumulator_ = std::min(accumulator_ + dt, .25f);
+    accumulator_ = std::min(accumulator_ + dt, .25f); local_ += dt; sinceSnapshot_ += dt;
     while (accumulator_ >= kStep && playing_) {
         accumulator_ -= kStep;
+        for (int i = 0; i < kMaxFighters; ++i) before_[static_cast<size_t>(i)] = match.fighters[i].body.pos;
+        still_ = false;
         if (mode_ == Mode::Client) StepClient(input); else Step(input);
     }
 }
@@ -415,10 +522,14 @@ void Session::Step(const FighterInput& mine) {
     match.Step(in, kStep);
     ++tick_;
     if (host_) {
+        if (tick_ % 30 == 0) for (int s = 1; s < net::MAX_PLAYERS; ++s) { pings_[static_cast<size_t>(s)] = host_->GetRtt(s); match.lag[static_cast<size_t>(s)] = inMatch_[s] ? std::min(.2f, .07f + host_->GetRtt(s) / 2000.0f) : 0; }
         for (int s = 1; s < net::MAX_PLAYERS; ++s) {
             if (!inMatch_[s]) continue;
-            if (!match.events.empty()) host_->SendTo(s, WriteEvents(match.events, s), true);
-            if (tick_ % 2 == 0) host_->SendTo(s, WriteSnapshot(match, s, tick_), false);
+            // Eliminated people report the place they are watching.
+            const Fighter& f = match.fighters[s]; const Vector2 told = in[static_cast<size_t>(s)].pos;
+            const Vector2 eye = !f.alive && std::isfinite(told.x) && std::isfinite(told.y) && Vector2LengthSqr(told) > 1 ? told : f.Center();
+            if (!match.events.empty()) host_->SendTo(s, WriteEvents(match.events, s, eye), true);
+            if (tick_ % 2 == 0) host_->SendTo(s, WriteSnapshot(match, s, tick_, eye, pings_), false);
         }
         host_->Flush();
     }
@@ -439,18 +550,25 @@ void Session::StepClient(const FighterInput& mine) {
         for (int i = 0; i < 6; ++i) if (ev & bits[i]) ++moves_[i];
         if (ev) events.push_back({EventType::Body, static_cast<uint8_t>(me_), static_cast<uint8_t>(ev), 0, 0, f.Center(), {}, 0, 0});
     }
+    // The others: where they were a moment ago, which is already known. The
+    // moment is as short as the connection allows and changes little by little.
+    const double target = local_ - accumulator_ + ahead_ - std::clamp(.038f + late_ * 1.15f, .045f, .3f), off = target - clock_;
+    if (std::fabs(off) > .4) clock_ = target; else clock_ += kStep * std::clamp(1 + off * 2.5, .85, 1.15);
     for (int i = 0; i < kMaxFighters; ++i) {
-        Fighter& o = match.fighters[i];
-        if (i == me_ || !o.active || !o.alive) continue;
-        o.net = Vector2Add(o.net, Vector2Scale(o.body.vel, kStep));
-        o.body.pos = Vector2Lerp(Vector2Add(o.body.pos, Vector2Scale(o.body.vel, kStep)), o.net, .22f);
+        Fighter& o = match.fighters[i]; Track::Point p;
+        if (i == me_ || !o.active || !o.alive || o.hidden || static_cast<size_t>(i) >= match.tracks.size() || !match.tracks[static_cast<size_t>(i)].At(clock_, p)) continue;
+        o.body.pos = p.pos; o.body.vel = p.vel;
+        o.body.onGround = (p.flags & 8) != 0; o.body.climbing = (p.flags & 16) != 0; o.body.facing = p.flags & 32 ? 1 : -1; o.body.dashTime = p.flags & 128 ? .1f : 0;
+        const Vector2 c = o.kind == K_Colossus ? o.Heart() : o.Center();
+        o.aim = {c.x + std::cos(p.angle) * 60, c.y + std::sin(p.angle) * 60};
     }
     net::NetPlayerInput n;
     n.sequence = ++sequence_; n.move = static_cast<int8_t>(std::clamp(mine.move, -1.0f, 1.0f) * 100);
     n.flags = static_cast<uint8_t>((mine.jump ? net::IN_JUMP : 0) | (mine.down ? net::IN_DOWN : 0) | (mine.dash ? net::IN_DASH : 0) | (mine.fire ? net::IN_FIRE : 0) | (mine.shield ? net::IN_SHIELD : 0) |
         (f.body.onGround ? net::IN_GROUND : 0) | (f.body.dashTime > 0 ? net::IN_DASHING : 0) | (f.body.climbing ? net::IN_CLIMB : 0));
     n.aimX = mine.aim.x; n.aimY = mine.aim.y; n.interact = mine.interact; n.swap = mine.swap; n.reload = mine.reload; n.choose = mine.choose; n.choice = mine.choice;
-    n.epoch = epoch_; n.posX = f.body.pos.x; n.posY = f.body.pos.y; n.velX = f.body.vel.x; n.velY = f.body.vel.y;
+    const Vector2 at = !f.alive && watch >= 0 && watch < kMaxFighters ? match.fighters[watch].Center() : f.body.pos;
+    n.epoch = epoch_; n.posX = at.x; n.posY = at.y; n.velX = f.body.vel.x; n.velY = f.body.vel.y;
     std::copy(moves_.begin(), moves_.end(), n.moves);
     client_->SendInput(n);
 }

@@ -44,7 +44,7 @@ void Coliseum::CharacterPage() {
     BeginBlendMode(BLEND_ADDITIVE); art_.DrawGlow({127, 160}, 90, Alpha(kTeamColors[me.color], .4f)); EndBlendMode();
     // Loops through every animation.
     const float t = std::fmod(time_, 6.0f); int pose = PoseIdle + (std::fmod(time_, .9f) > .45f); float lift = 0;
-    if (t > 2 && t < 4.4f) pose = PoseRun + static_cast<int>(time_ * 11) % 6;
+    if (t > 2 && t < 4.4f) pose = PoseRun + static_cast<int>(time_ * 13) % kRunFrames;
     else if (t >= 4.4f && t < 5.4f) { const float j = t - 4.4f; pose = j < .5f ? PoseJump : PoseFall; lift = std::sin(j * PI) * 26; }
     Hero(trial_, me.color, {127, 232 - lift}, 6, pose, t < 2 || slot_ == SlotSkin);
 
@@ -73,7 +73,7 @@ void Coliseum::CharacterPage() {
         else {
             // Only this garment, on the basic body, so it is clear what is being bought.
             Outfit o; Profile::Part(o, slot_) = static_cast<uint8_t>(id); if (id == kOwnPart) o.sprite = profile_.drawing;
-            art_.DrawCharacter(o, me.color, over || sel ? PoseRun + static_cast<int>(time_ * 11) % 6 : 0, {r.x + r.width * .5f, r.y + 50}, false, WHITE, 1.8f);
+            art_.DrawCharacter(o, me.color, over || sel ? PoseRun + static_cast<int>(time_ * 13) % kRunFrames : 0, {r.x + r.width * .5f, r.y + 50}, false, WHITE, 1.8f);
         }
         const float py = r.y + r.height - 13;
         if (!has) { const char* price = TextFormat("%d", Profile::Price(slot_, id)); const float w = TextWidth(price) + 9, px = std::floor(skin ? r.x + 116 - w : r.x + (r.width - w) * .5f); Coin(px, py + 1); Text(price, px + 10, py, 10, profile_.coins >= Profile::Price(slot_, id) ? ink::Gold : ink::Dim); }
@@ -167,7 +167,7 @@ void Coliseum::DrawPage() {
     }
     Outfit o; o.head = o.chest = o.legs = kOwnPart; o.sprite = sheet_;
     BeginBlendMode(BLEND_ADDITIVE); art_.DrawGlow({572, 120}, 56, Alpha(kTeamColors[color], .4f)); EndBlendMode();
-    Hero(o, color, {572, 160}, 4, std::fmod(time_, 4.0f) < 2 ? PoseIdle + (std::fmod(time_, .9f) > .45f) : PoseRun + static_cast<int>(time_ * 11) % 6);
+    Hero(o, color, {572, 160}, 4, std::fmod(time_, 4.0f) < 2 ? PoseIdle + (std::fmod(time_, .9f) > .45f) : PoseRun + static_cast<int>(time_ * 13) % kRunFrames);
     Wrapped("Los demás verán tu dibujo cuando jueguen en línea.", {px, 228, 206, 30}, 10, ink::Dim);
     const bool blank = std::all_of(sheet_.begin(), sheet_.begin() + kSpriteW * kSpriteH, [](char c) { return c == '.'; });
     if (ui_.Button(68, {px, 282, 206, 34}, "Guardar y usar", Look::Primary, false, !blank)) {

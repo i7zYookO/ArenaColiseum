@@ -1,6 +1,7 @@
 #pragma once
 // What the player chose last time, plus a few lifetime numbers.
 #include "core/Settings.h"
+#include "app/Touch.h"
 #include "royale/Session.h"
 #include <array>
 #include <fstream>
@@ -10,7 +11,12 @@ namespace ac::app {
 enum Slot { SlotHead, SlotChest, SlotLegs, SlotSkin, kSlotCount };
 struct Profile {
     royale::Identity me{};
-    int arena{0}, skill{1}, fighters{royale::kContestants}, shake{100}, mode{0};
+    int arena{0}, skill{1}, fighters{12}, crowd{kMobile ? 60 : 100}, shake{100}, mode{0};
+    // Chaos is played by a crowd; the other modes keep their own number.
+    static bool IsCrowd(int mode) { return mode == static_cast<int>(royale::GameMode::Chaos); }
+    int& Fighters(int mode) { return IsCrowd(mode) ? crowd : fighters; }
+    static int Step(int mode) { return IsCrowd(mode) ? 10 : 1; }
+    static int Least(int mode) { return IsCrowd(mode) ? 10 : 2; }
     int matches{0}, wins{0}, kills{0}, best{0}, bosses{0};
     int coins{250};                     // earned by playing; there is no other way to get them
     std::array<int, kSlotCount> owned{};  // one bit per garment or weapon skin
@@ -54,7 +60,8 @@ struct Profile {
             else if (key == "color") me.color = static_cast<uint8_t>(within(0, 7));
             else if (key == "arena") arena = within(0, 999);
             else if (key == "dificultad") skill = within(0, 2);
-            else if (key == "luchadores") fighters = within(2, royale::kContestants);
+            else if (key == "luchadores") fighters = within(2, royale::MostFighters(royale::GameMode::Deathmatch));
+            else if (key == "multitud") crowd = within(10, royale::kContestants) / 10 * 10;
             else if (key == "sacudida") shake = within(0, 100);
             else if (key == "partidas") matches = within(0, 9999999);
             else if (key == "victorias") wins = within(0, 9999999);
@@ -79,7 +86,7 @@ struct Profile {
             std::ofstream out(temp);
             out << "nombre " << me.name << "\nropa " << int(me.outfit.head) << ' ' << int(me.outfit.chest) << ' ' << int(me.outfit.legs) << ' ' << int(me.outfit.skin)
                 << "\nguardarropa " << owned[0] << ' ' << owned[1] << ' ' << owned[2] << ' ' << owned[3] << "\nmonedas " << coins << "\njefes " << bosses << "\nmodo " << mode << "\narmas " << loadout[0] << ' ' << loadout[1] << "\ncolor " << int(me.color) << "\narena " << arena << "\ndificultad " << skill
-                << "\nluchadores " << fighters << "\nsacudida " << shake << "\npartidas " << matches << "\nvictorias " << wins << "\nkills " << kills << "\nrecord " << best << '\n';
+                << "\nluchadores " << fighters << "\nmultitud " << crowd << "\nsacudida " << shake << "\npartidas " << matches << "\nvictorias " << wins << "\nkills " << kills << "\nrecord " << best << '\n';
             if (!drawing.empty()) out << "dibujo " << drawing << '\n';
             if (!address.empty()) out << "direccion " << address << '\n';
             if (!out) return false;

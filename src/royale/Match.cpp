@@ -25,12 +25,13 @@ char TileUnder(const world::Map& map, Vector2 p) {
 }  // namespace
 
 uint32_t MoveBody(const world::Map& map, Body& b, const FighterInput& in, const Stats& s, float slow, float dt) {
-    constexpr float kSpeed = 132, kFall = 1.35f, kMaxFall = 470, kJump = 325;
+    // About 7 tiles up and 10 across without any upgrade.
+    constexpr float kSpeed = 130, kAir = 1.25f, kFall = 1.3f, kMaxFall = 470, kJump = 412;
     const float kGravity = 740 * s.gravity;
     uint32_t events = 0;
     const float wish = std::clamp(in.move, -1.0f, 1.0f);
     if (wish > .01f) b.facing = 1; else if (wish < -.01f) b.facing = -1;
-    const float maxSpeed = kSpeed * s.speed * slow;
+    const float maxSpeed = kSpeed * s.speed * slow * (b.onGround || b.climbing ? 1.0f : kAir);
     const bool jumpPressed = in.jump && !b.jumpHeld;
     const bool dashPressed = in.dash && !b.dashHeld;
     b.jumpHeld = in.jump; b.dashHeld = in.dash;
@@ -39,8 +40,8 @@ uint32_t MoveBody(const world::Map& map, Body& b, const FighterInput& in, const 
     // Dash charges refill one by one.
     if (b.dashes < s.dashCharges) {
         b.dashCooldown -= dt;
-        if (b.dashCooldown <= 0) { ++b.dashes; b.dashCooldown = 1.1f * s.dashCooldown; }
-    } else { b.dashes = s.dashCharges; b.dashCooldown = 1.1f * s.dashCooldown; }
+        if (b.dashCooldown <= 0) { ++b.dashes; b.dashCooldown = kDashRefill * s.dashCooldown; }
+    } else { b.dashes = s.dashCharges; b.dashCooldown = b.dashes ? kDashRefill * s.dashCooldown : 0; }  // the first one is ready at once
 
     const int tx = static_cast<int>(std::floor(center.x / kTile)), ty = static_cast<int>(std::floor(center.y / kTile));
     const bool ladder = world::IsLadder(map, tx, ty);
@@ -87,14 +88,19 @@ uint32_t MoveBody(const world::Map& map, Body& b, const FighterInput& in, const 
             else if (b.airJumps > 0) { b.vel.y = jump * .92f; b.jumpBuffer = 0; --b.airJumps; events |= BE_AirJump; }
         }
         float g = b.vel.y >= 0 ? kGravity * kFall : kGravity;
-        if (!in.jump && b.vel.y < 0 && b.vel.y > -360 * s.jump) g *= 1.85f;
-        b.vel.y = std::min(b.vel.y + g * dt, kMaxFall);
+        if (!in.jump && b.vel.y < 0) g *= 2.3f;  // a tap is a hop, holding is the whole jump
+        if (s.gravity <= 0) {  // floating: jump and down push the body, otherwise it drifts
+            const float push = in.jump ? -165.0f : in.down ? 165.0f : 0.0f;
+            b.vel.y = Approach(b.vel.y, push, push != 0 ? 3.5f : .6f, dt);
+        } else b.vel.y = std::min(b.vel.y + g * dt, kMaxFall);
         if (b.wallDir) b.vel.y = std::min(b.vel.y, 85.0f);
         if (s.glide && in.jump && b.vel.y > 55) b.vel.y = Approach(b.vel.y, 55, 14, dt);
     }
 
-    if (s.waveDir && center.y > s.waveTop && (s.waveX - center.x) * s.waveDir > 0 && (s.waveX - center.x) * s.waveDir < 130) {
-        b.vel.x = Approach(b.vel.x, s.waveDir * 270.0f, 12, dt); b.vel.y = std::min(b.vel.y, -30.0f); b.climbing = false;
+    if (s.carryRate > 0) {  // water and wind are stronger than the legs
+        b.vel.x = Approach(b.vel.x, s.carry.x, s.carryRate, dt);
+        if (!(s.carry.y < 0 && b.vel.y < s.carry.y)) b.vel.y = Approach(b.vel.y, s.carry.y, s.carryRate, dt);
+        if (s.carryRate > 5) b.climbing = false;
     }
     const float impact = b.vel.y;
     bool ground = false;
@@ -114,6 +120,32 @@ uint32_t MoveBody(const world::Map& map, Body& b, const FighterInput& in, const 
     return events;
 }
 
+void Track::Add(const Point& p) {
+    if (count && p.time <= points[static_cast<size_t>(count) - 1].time) return;
+    if (count == static_cast<int>(points.size())) { std::move(points.begin() + 1, points.end(), points.begin()); --count; }
+    points[static_cast<size_t>(count++)] = p;
+}
+
+bool Track::At(double time, Point& out) const {
+    if (!count) return false;
+    int k = count - 1;
+    while (k > 0 && points[static_cast<size_t>(k)].time > time) --k;
+    out = points[static_cast<size_t>(k)];
+    if (k == count - 1) {  // nothing newer yet: keep going a little
+        const float ahead = std::clamp(static_cast<float>(time - out.time), 0.0f, .12f);
+        out.pos = Vector2Add(out.pos, Vector2Scale(out.vel, ahead));
+        return true;
+    }
+    if (time <= out.time) return true;
+    const Point& b = points[static_cast<size_t>(k) + 1];
+    if (Vector2Distance(out.pos, b.pos) > 120) return true;  // it was moved, not walking
+    const float t = static_cast<float>((time - out.time) / (b.time - out.time));
+    out.pos = Vector2Lerp(out.pos, b.pos, t); out.vel = Vector2Lerp(out.vel, b.vel, t);
+    float turn = std::fmod(b.angle - out.angle + 3 * PI, 2 * PI) - PI; if (turn < -PI) turn += 2 * PI;
+    out.angle += turn * t;
+    return true;
+}
+
 Match::Match() : brain_(std::make_unique<BotBrain>()) {}
 Match::~Match() = default;
 
@@ -130,31 +162,38 @@ Outfit Match::RandomOutfit(Rng& rng) {
 }
 
 void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vector<PlayerEntry>& humans, bool replica) {
-    static const char* const kBotNames[] = {"Bruto", "Lince", "Magma", "Tuerca", "Sombra", "Pixel", "Cobalto", "Nopal",
-        "Rayito", "Chispas", "Colmena", "Zafiro", "Tizne", "Trueno", "Ñandú", "Vudú", "Kiwi", "Titán", "Mezcal", "Neblina"};
+    static const char* const kBotNames[kContestants] = {"Bruto", "Lince", "Magma", "Tuerca", "Sombra", "Pixel", "Cobalto", "Nopal", "Rayito", "Chispas",
+        "Colmena", "Zafiro", "Tizne", "Trueno", "Ñandú", "Vudú", "Kiwi", "Titán", "Mezcal", "Neblina", "Coyote", "Ajolote", "Canela", "Machete", "Relámpago",
+        "Jaguar", "Tlacuache", "Pólvora", "Cascabel", "Obsidiana", "Fénix", "Tornillo", "Panqué", "Chamuco", "Huracán", "Alebrije", "Colibrí", "Cometa", "Grillo", "Tequila",
+        "Piraña", "Búho", "Ceniza", "Ámbar", "Lobo", "Dinamita", "Mapache", "Pantera", "Quetzal", "Rufián", "Sable", "Tiburón", "Ultra", "Víbora", "Wasabi",
+        "Xolo", "Yunque", "Zorro", "Araña", "Bombón", "Cactus", "Dragón", "Eclipse", "Flecha", "Gavilán", "Halcón", "Iguana", "Jalapeño", "Karma", "Lava",
+        "Mango", "Nitro", "Oso", "Pimienta", "Quásar", "Ráfaga", "Salsa", "Tornado", "Uranio", "Volcán", "Atómico", "Yeti", "Zombi", "Aguijón", "Bisonte",
+        "Ciclón", "Duende", "Erizo", "Faro", "Gorila", "Hacha", "Imán", "Jabalí", "Kraken", "Limón", "Martillo", "Ninja", "Ogro", "Pulpo", "Rey"};
     config = cfgIn; theme = arena.theme; map = arena.map; replica_ = replica;
     nav.Build(map);
     rng = Rng(cfgIn.seed * 2654435761u + 77u);
     fighters = {}; shots.clear(); chests.clear(); drops.clear(); events.clear();
     time = 0; over = false; winner = -1; nextId_ = 1; zone = {}; hazard = {};
-    meteors_.clear(); nextHazard_ = 40; hazardTick_ = navOld_ = 0; creatureT_ = 20; lastHazard_ = 0;
-    god = endlessAmmo = sleepers = false;
+    meteors_.clear(); nextHazard_ = 30; hazardTick_ = navOld_ = 0; creatureT_ = 20; lastHazard_ = colossi_ = 0; pastHazards_.clear();
+    tracks.assign(replica ? kMaxFighters : 0, Track{});
+    god = endlessAmmo = sleepers = false; lag = {};
     brain_->Reset();
 
     // Everything below uses only the seed, so clients build the same chests.
     const float w = world::MapWidth(map) * kTile, h = world::MapHeight(map) * kTile;
     const GameMode mode = config.mode;
     std::vector<Vector2> spawns;
+    const int total = std::clamp(cfgIn.totalFighters, mode == GameMode::Test ? 1 : 2, MostFighters(mode)), room = std::max(total, 12);
     if (mode == GameMode::Chaos) {  // everybody arrives from the edges and fights towards the centre
-        spawns = nav.SpreadPoints(kContestants * 3, rng);
+        spawns = nav.SpreadPoints(room > 30 ? room * 5 / 4 : room * 3, rng);
         auto edge = [&](Vector2 p) { return std::max(std::fabs(p.x / w - .5f), std::fabs(p.y / h - .5f) * .7f); };
         std::stable_sort(spawns.begin(), spawns.end(), [&](Vector2 a, Vector2 b) { return edge(a) > edge(b); });
-        spawns.resize(std::min<size_t>(spawns.size(), kContestants));
+        spawns.resize(std::min<size_t>(spawns.size(), room));
         for (int i = static_cast<int>(spawns.size()) - 1; i > 0; --i) std::swap(spawns[i], spawns[rng.Range(0, i)]);
-    } else spawns = nav.SpreadPoints(kContestants, rng);
+    } else spawns = nav.SpreadPoints(room, rng);
     if (mode == GameMode::Chaos || mode == GameMode::Test) {
         const Vector2 middle = Middle();
-        const int chestCount = std::clamp(nav.NodeCount() / 42, 16, 34);
+        const int chestCount = std::clamp(nav.NodeCount() / 42, 16, 34) + std::max(0, total - 12) * 2 / 5;  // a crowd needs more
         std::vector<Vector2> places = nav.SpreadPoints(chestCount, rng, spawns);
         auto far = [&](Vector2 p) { return std::hypot((p.x - middle.x) / w, (p.y - middle.y) / h * .8f); };
         std::stable_sort(places.begin(), places.end(), [&](Vector2 a, Vector2 b) { return far(a) < far(b); });
@@ -172,14 +211,13 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
         for (int k = 1; k < kWeaponCount; ++k) if (Weapon(k).rarity == steps[i] && std::find(ladder.begin(), ladder.begin() + i, k) == ladder.begin() + i) options.push_back(static_cast<uint8_t>(k));
         ladder[i] = i ? options[rng.Range(0, static_cast<int>(options.size()) - 1)] : 0;
     }
-    const int nameShift = rng.Range(0, 19);
-    const int total = std::clamp(cfgIn.totalFighters, mode == GameMode::Test ? 1 : 2, kContestants);
+    const int nameShift = rng.Range(0, kContestants - 1);
     for (int i = 0; i < total && i < static_cast<int>(spawns.size()); ++i) {
         Fighter& f = fighters[i];
         const bool person = i < static_cast<int>(humans.size()) && humans[i].active;
         f.active = f.alive = true;
         f.human = person;
-        f.name = person ? humans[i].name : kBotNames[(i * 7 + nameShift) % 20];
+        f.name = person ? humans[i].name : kBotNames[(i * 7 + nameShift) % kContestants];
         f.outfit = person ? CleanOutfit(humans[i].outfit) : RandomOutfit(rng);
         f.color = person ? humans[i].color : static_cast<uint8_t>(rng.Range(0, kColorCount - 1));
         f.body.pos = {spawns[i].x - kBodySize.x * .5f, spawns[i].y + 8 - kBodySize.y};
@@ -195,7 +233,7 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
         }
     }
     if (mode == GameMode::Chaos) {  // bosses first, the strongest at the centre
-        std::vector<Vector2> homes = nav.SpreadPoints(kMaxFighters - kContestants - 1, rng, spawns);
+        std::vector<Vector2> homes = nav.SpreadPoints(7, rng, spawns);
         homes.insert(homes.begin(), Middle());
         constexpr int kinds[] = {K_Titan, K_Queen, K_Brute, K_Guard, K_Guard, K_Guard, K_Guard, K_Guard};
         for (size_t i = 0; i < homes.size() && i < std::size(kinds); ++i) Spawn(kinds[i], homes[i]);
@@ -284,15 +322,23 @@ bool Match::Sees(Vector2 a, Vector2 b) const {
     return true;
 }
 
-int Match::NearestEnemy(Vector2 from, int self, float range, bool needSight, uint32_t ignore) const {
-    int best = -1; float bestDistance = range * range;
+int Match::NearestEnemy(Vector2 from, int self, float range, bool needSight, const Mask& ignore) const {
+    // Nearest first, so that the line of sight is only checked for who matters.
+    struct Near { float d; int i; };
+    std::array<Near, kMaxFighters> found; int n = 0;
     for (int i = 0; i < kMaxFighters; ++i) {
         const Fighter& f = fighters[i];
-        if (!f.active || !f.alive || !Foes(self, i) || ((ignore >> i) & 1u)) continue;
-        const float d = Vector2DistanceSqr(from, f.Center());
-        if (d < bestDistance && (!needSight || Sees(from, f.Center()))) { best = i; bestDistance = d; }
+        if (!f.active || !f.alive || f.hidden || !Foes(self, i) || ignore[static_cast<size_t>(i)]) continue;
+        const Vector2 c = f.Center();
+        if (std::fabs(c.x - from.x) > range + 80 || std::fabs(c.y - from.y) > range + 240) continue;
+        const float d = f.kind == K_Colossus ? std::max(0.0f, Vector2Distance(from, f.Heart()) - 60) : Vector2Distance(from, c);
+        if (d < range) found[static_cast<size_t>(n++)] = {d, i};
     }
-    return best;
+    const auto begin = found.begin(), end = begin + n;
+    if (!needSight) { const auto best = std::min_element(begin, end, [](const Near& a, const Near& b) { return a.d < b.d; }); return best == end ? -1 : best->i; }
+    std::sort(begin, end, [](const Near& a, const Near& b) { return a.d < b.d; });
+    for (auto it = begin; it != end; ++it) if (fighters[it->i].kind == K_Colossus || Sees(from, fighters[it->i].Center())) return it->i;
+    return -1;
 }
 
 int Match::NearChest(int slot) const {
@@ -325,7 +371,7 @@ int Match::RollWeapon(Rarity chest, int luck) {
 }
 
 void Match::DropWeapon(Vector2 at, int weapon, int ammo, int reserve) {
-    if (drops.size() >= 32) drops.erase(drops.begin());
+    if (drops.size() >= 90) drops.erase(drops.begin());
     drops.push_back({nextId_++, static_cast<int8_t>(weapon), static_cast<int16_t>(ammo), static_cast<int16_t>(reserve), at, {rng.Signed() * 50, -120}, 0});
 }
 
@@ -338,6 +384,7 @@ void Match::MakeOffer(int slot, int quality) {
         for (int p = 0; p < P_COUNT; ++p) {
             weights[p] = 0;
             if (used[p] || f.perks[p] >= PerkInfo(p).maxStacks) continue;
+            if ((p == P_DashCooldown || p == P_DashGhost || p == P_DashFire) && !f.stats.dashCharges) continue;  // they improve a dash that is not there yet
             constexpr float base[] = {40, 26, 13, 6, 3};
             const int r = static_cast<int>(PerkInfo(p).rarity);
             float w = base[r] * (1 + .28f * r * (quality + f.stats.luck));
@@ -423,7 +470,13 @@ void Match::Hurt(int victim, float amount, int attacker, Vector2 from, float kno
     if (god && victim == 0) return;
     if (v.stats.dashGhost && v.body.dashTime > 0) return;
     amount *= v.stats.taken;
-    if (config.mode == GameMode::Chaos && attacker >= 0 && attacker != victim && !v.kind) amount *= config.pace;
+    if (config.mode == GameMode::Chaos && attacker >= 0 && attacker != victim && !v.kind) {
+        amount *= config.pace;
+        // A crowd shoots from everywhere. The bots hold back, most of all among
+        // themselves, so there is still an arena full of them when the zone closes.
+        const float crowd = std::clamp((InPlay() - 8) / 60.0f, 0.0f, 1.0f);
+        if (!fighters[attacker].human) amount *= 1 - (v.human ? .4f : .74f) * crowd;
+    }
     v.hp -= amount; v.hurt = .16f; v.shieldQuiet = 0;
     if (knock > 0 && v.kind < K_Brute) {
         Vector2 d = SafeDirection(Vector2Subtract(v.Center(), from));
@@ -481,7 +534,8 @@ void Match::Die(int slot, int killer, int weapon) {
         }
         if (config.mode == GameMode::Deathmatch && k.kills >= kDeathmatchKills) { Finish(killer); return; }
         if (k.alive && !k.kind) {
-            if (chaos || config.mode == GameMode::Test) MakeOffer(killer, 2);
+            // With a hundred around, a bot does not get stronger with every single kill.
+            if (config.mode == GameMode::Test || (chaos && (k.human || rng.Chance(std::min(1.0f, 20.0f / std::max(1, InPlay())))))) MakeOffer(killer, 2);
             k.hp = std::min(k.stats.maxHp, k.hp + k.stats.killHeal);
             if (k.stats.adrenaline) k.adrenaline = 5;
         }
@@ -520,7 +574,7 @@ int Match::Leader() const {
 }
 
 void Match::SpawnShot(int owner, int weapon, Vector2 at, Vector2 dir, float scale, bool fragment, bool drone) {
-    if (shots.size() >= 420) return;
+    if (shots.size() >= 700) return;
     const WeaponDef& w = Weapon(weapon);
     const Stats& s = fighters[owner].stats;
     Shot p;
@@ -541,6 +595,7 @@ void Match::SpawnShot(int owner, int weapon, Vector2 at, Vector2 dir, float scal
     p.flags = fragment ? w.flags & ~static_cast<uint32_t>(WF_Split | WF_Boomerang | WF_Mine) : w.flags;
     if (s.dig && !drone) p.flags |= WF_Dig;
     p.fragment = fragment; p.drone = drone;
+    p.lag = owner < static_cast<int>(lag.size()) && fighters[owner].human ? lag[static_cast<size_t>(owner)] : 0;
     if (rng.Chance(w.elementChance)) p.element = w.element;
     else if (rng.Chance(s.fire)) p.element = Element::Fire;
     else if (rng.Chance(s.ice)) p.element = Element::Ice;
@@ -595,12 +650,12 @@ void Match::ApplyElement(int victim, Element element, int owner, float damage) {
 void Match::ChainShock(int from, int owner, float damage) {
     const Stats& s = fighters[owner].stats;
     const bool super = s.Has(C_Superconductor);
-    uint32_t visited = (1u << from) | (1u << owner);
+    Mask visited; visited.set(static_cast<size_t>(from)); visited.set(static_cast<size_t>(owner));
     Vector2 at = fighters[from].Center();
     for (int i = 0; i < s.chain; ++i) {
         const int next = NearestEnemy(at, owner, 100, true, visited);
         if (next < 0) break;
-        visited |= 1u << next;
+        visited.set(static_cast<size_t>(next));
         const Vector2 to = fighters[next].Center();
         Emit(EventType::Chain, owner, next, at, to);
         if (super) fighters[next].frozen = std::max(fighters[next].frozen, 1.2f);
@@ -617,7 +672,7 @@ void Match::Explode(Vector2 at, float radius, float damage, int owner, float kno
         if (!f.active || !f.alive) continue;
         const Vector2 c = f.kind >= K_Brute ? f.Heart() : f.Center();
         const float d = std::max(0.0f, Vector2Distance(at, c) - 8 * (f.scale - 1));
-        if (d > radius + 6 || !Sees(at, c)) continue;
+        if (d > radius + 6 || (f.kind != K_Colossus && !Sees(at, c))) continue;
         const float falloff = 1 - .55f * std::clamp(d / radius, 0.0f, 1.0f);
         const Vector2 away = d > 1 ? SafeDirection(Vector2Subtract(c, at)) : Vector2{0, -1};
         if (i == owner) {  // no self damage: explosive jumps are a movement tool
@@ -638,7 +693,7 @@ void Match::Explode(Vector2 at, float radius, float damage, int owner, float kno
 void Match::HitWithShot(Shot& p, int victim) {
     Fighter& v = fighters[victim];
     Fighter& a = fighters[p.owner];
-    p.hitMask |= 1u << victim;
+    p.hitMask.set(static_cast<size_t>(victim));
     if (Blocks(v, p.pos, p.radius)) {
         v.shield -= p.damage; v.shieldQuiet = 0;
         Emit(EventType::Block, victim, p.owner, p.pos);
@@ -655,7 +710,7 @@ void Match::HitWithShot(Shot& p, int victim) {
             Vector2 back = Vector2Negate(SafeDirection(p.vel));
             if (perfect) { const int t = NearestEnemy(v.Center(), victim, 420, true); if (t >= 0) back = SafeDirection(Vector2Subtract(fighters[t].Center(), v.Center())); }
             else back = SafeDirection(Vector2Subtract(v.aim, v.Center()));
-            p.owner = static_cast<int8_t>(victim); p.vel = Vector2Scale(back, speed); p.hitMask = 1u << victim;
+            p.owner = static_cast<int8_t>(victim); p.vel = Vector2Scale(back, speed); p.hitMask.reset(); p.hitMask.set(static_cast<size_t>(victim));
             p.damage *= perfect ? 2.0f : 1.0f; p.life = std::max(p.life, .7f); p.returning = false;
             p.pos = Vector2Add(v.Center(), Vector2Scale(back, 14));
             // Clients replace the old bullet with the reflected one.
@@ -672,6 +727,7 @@ void Match::HitWithShot(Shot& p, int victim) {
     if (v.invulnerable > 0 || (v.stats.dashGhost && v.body.dashTime > 0)) return;
     float damage = p.damage;
     if (p.flags & WF_Grow) damage *= 1 + std::min(.8f, p.age * 1.1f);
+    if (HeadShot(victim, p.pos) && !p.crit) { damage *= std::max(1.8f, a.stats.critDamage); p.crit = true; }  // hard to miss a head like that
     if (a.stats.Has(C_Marksman)) damage *= 1 + .8f * std::clamp(Vector2Distance(p.start, p.pos) / 420, 0.0f, 1.0f);
     if (p.blast <= 0) {
         const Vector2 from = (p.flags & WF_Pull) ? Vector2Add(v.Center(), p.vel) : Vector2Subtract(p.pos, Vector2Scale(SafeDirection(p.vel), 20));
@@ -684,7 +740,7 @@ void Match::HitWithShot(Shot& p, int victim) {
 
 void Match::SteerShot(Shot& p, float dt) {
     if ((p.flags & WF_Boomerang) && p.age > .55f && p.owner >= 0) {
-        if (!p.returning) { p.returning = true; p.hitMask = 0; }
+        if (!p.returning) { p.returning = true; p.hitMask.reset(); }
         const Vector2 to = SafeDirection(Vector2Subtract(fighters[p.owner].Center(), p.pos));
         p.vel = Vector2Lerp(p.vel, Vector2Scale(to, Weapon(p.weapon).speed * 1.1f), std::min(1.0f, 7 * dt));
         return;
@@ -735,7 +791,7 @@ bool Match::MoveShot(Shot& p, float dt) {
     --p.bounces;
     if (hitX || !hitY) p.vel.x = -p.vel.x;
     if (hitY || !hitX) p.vel.y = -p.vel.y * (p.gravity > 0 ? .8f : 1.0f);
-    p.hitMask = 0;
+    p.hitMask.reset();
     if (p.owner >= 0 && fighters[p.owner].stats.Has(C_Pinball)) {
         p.damage *= 1.3f;
         const int t = NearestEnemy(p.pos, p.owner, 260, true);
@@ -767,17 +823,28 @@ void Match::StepShots(float dt) {
             const int near = shots[i].age > .5f ? NearestEnemy(shots[i].pos, shots[i].owner, 30, false) : -1;
             if (near >= 0) shots[i].life = 0;
         }
-        const int steps = std::clamp(static_cast<int>(std::ceil(Vector2Length(shots[i].vel) * dt / 4)), 1, 10);
+        const float travel = Vector2Length(shots[i].vel) * dt;
+        const int steps = std::clamp(static_cast<int>(std::ceil(travel / 4)), 1, 10);
         bool wall = false, direct = false;
+        // Only whoever is close enough to be touched during this step.
+        std::array<uint8_t, kMaxFighters> close; int some = 0;
+        for (int t = 0; t < kMaxFighters; ++t) {
+            const Fighter& f = fighters[t];
+            if (!f.active || !f.alive || !Foes(shots[i].owner, t)) continue;
+            const float reach = travel + shots[i].radius + 24 + 10 * f.scale + shots[i].lag * 200; const Vector2 c = f.Heart();
+            if (std::fabs(c.x - shots[i].pos.x) < reach && std::fabs(c.y - shots[i].pos.y) < reach + (f.scale > 4 ? 60 : 24)) close[static_cast<size_t>(some++)] = static_cast<uint8_t>(t);
+        }
         for (int n = 0; n < steps && shots[i].life > 0 && !wall; ++n) {
             Shot& p = shots[i];
             wall = !MoveShot(p, dt / steps);
             if (p.returning && Vector2Distance(p.pos, fighters[p.owner].Center()) < 12) { p.life = 0; break; }
-            for (int t = 0; t < kMaxFighters && shots[i].life > 0; ++t) {
-                const Fighter& f = fighters[t];
-                if (!f.active || !f.alive || !Foes(shots[i].owner, t) || ((shots[i].hitMask >> t) & 1u)) continue;
-                const bool body = CheckCollisionCircleRec(shots[i].pos, shots[i].radius, f.Box());
-                if (!body && !Blocks(f, shots[i].pos, shots[i].radius)) continue;
+            for (int k = 0; k < some && shots[i].life > 0; ++k) {
+                const int t = close[static_cast<size_t>(k)]; const Fighter& f = fighters[t];
+                if (!f.active || !f.alive || !Foes(shots[i].owner, t) || shots[i].hitMask[static_cast<size_t>(t)]) continue;
+                const bool body = CheckCollisionCircleRec(shots[i].pos, shots[i].radius, f.Box()) || HeadShot(t, shots[i].pos);
+                const Rectangle box = f.Box();
+                const bool seen = shots[i].lag > 0 && !body && CheckCollisionCircleRec(shots[i].pos, shots[i].radius, {box.x - f.body.vel.x * shots[i].lag, box.y - f.body.vel.y * shots[i].lag, box.width, box.height});
+                if (!body && !seen && !Blocks(f, shots[i].pos, shots[i].radius)) continue;
                 HitWithShot(shots[i], t);  // may push new shots through elements or combos
                 direct = true;
             }
@@ -841,7 +908,7 @@ void Match::StepFighter(int slot, const FighterInput& in, float dt) {
     const float slow = (f.frozen > 0 ? .5f : 1.0f) * (f.shieldUp ? .72f : 1.0f);
     const Vector2 before = f.Center();
     const float fall = f.body.vel.y;
-    const uint32_t ev = in.remote ? AcceptRemoteBody(f, in, dt) : MoveBody(map, f.body, in, moving, slow, dt);
+    const uint32_t ev = f.kind == K_Colossus ? 0 : in.remote ? AcceptRemoteBody(f, in, dt) : MoveBody(map, f.body, in, moving, slow, dt);
     if (ev) Emit(EventType::Body, slot, static_cast<int>(ev), f.Center());
     if ((ev & BE_AirJump) && f.stats.Has(C_Kangaroo)) Explode({f.Center().x, f.Center().y + 8}, 42, 18, slot, 40, -1);
     if ((ev & BE_Lava) && f.lavaLock <= 0) { f.lavaLock = .3f; if (!f.kind) Hurt(slot, 16, -1, before, 0, -1); if (!f.alive) return; }
@@ -849,7 +916,8 @@ void Match::StepFighter(int slot, const FighterInput& in, float dt) {
     if ((ev & BE_Land) && f.stats.Has(C_Meteor) && fall > 300) Explode({f.Center().x, f.Center().y + 6}, 52, 34, slot, 60, -1);
 
     // Bodies against bodies: dash trail, stomp and spiked shield.
-    for (int i = 0; i < kMaxFighters; ++i) {
+    const bool touches = (f.body.dashTime > 0 && f.stats.dashFire) || (f.stats.stomp > 0 && f.stompLock <= 0 && fall > 120) || (f.shieldUp && f.stats.shieldSpikes > 0 && f.contactLock <= 0);
+    for (int i = 0; i < kMaxFighters && touches; ++i) {
         Fighter& o = fighters[i];
         if (!o.active || !o.alive || !Foes(slot, i)) continue;
         if (f.body.dashTime > 0 && f.stats.dashFire && Vector2Distance(o.Center(), f.Center()) < 18 && o.burn < 2.5f) {
@@ -894,6 +962,7 @@ void Match::StepFighter(int slot, const FighterInput& in, float dt) {
     }
     f.hp = std::min(f.stats.maxHp, f.hp + f.stats.regen * dt);
 
+    if (f.kind == K_Colossus) return;  // it does not use hands
     // Shield
     if (f.shield <= 0 && f.shieldBroken <= 0) { f.shield = 0; f.shieldBroken = 7 / f.stats.shieldRegen; Emit(EventType::ShieldBreak, slot, 0, f.Center()); }
     if (f.shieldBroken > 0) { f.shieldBroken -= dt; if (f.shieldBroken <= 0) { f.shieldBroken = 0; f.shield = f.stats.shieldMax * .5f; } }
@@ -1024,9 +1093,11 @@ void Match::StepZone(float dt) {
     }
     zone.shrinking = true;
     zone.timer = zone.duration;
+    // Every closing may wake up something enormous.
+    if (rng.Chance(.4f) && colossi_ < 2 && std::none_of(fighters.begin(), fighters.end(), [](const Fighter& f) { return f.active && f.kind == K_Colossus; })) SummonColossus(zone.nextCenter);
     Emit(EventType::ZonePhase, zone.phase, 0, zone.nextCenter, {}, zone.nextRadius);
     // Golden chests fall inside the next circle: a reason to fight for it.
-    if (zone.phase < 4 && chests.size() < 60) {
+    if (zone.phase < 4 && chests.size() < 120) {
         std::vector<int> inside;
         for (int n : area) { const auto c = nav.Cell(n); if (Vector2Distance({c.x * kTile + 8, c.y * kTile + 8}, zone.nextCenter) < zone.nextRadius * .85f) inside.push_back(n); }
         for (int k = 0; k < 2 && !inside.empty(); ++k) {
@@ -1045,7 +1116,8 @@ void Match::Step(const std::array<FighterInput, kMaxFighters>& inputs, float dt)
         if (f.active && f.respawn > 0 && (f.respawn -= dt) <= 0) Respawn(i);
         if (!f.active || !f.alive) continue;
         if (f.kind) StepCreature(i, dt);
-        FighterInput in = f.human ? inputs[i] : sleepers ? f.last : brain_->Think(*this, i, dt);
+        if (!f.active || !f.alive) continue;
+        FighterInput in = f.kind == K_Colossus ? FighterInput{} : f.human ? inputs[i] : sleepers ? f.last : brain_->Think(*this, i, dt);
         if (!f.human && sleepers) { in.move = 0; in.jump = in.down = in.dash = in.fire = in.shield = false; }
         if (!f.active) continue;
         StepFighter(i, in, dt);

@@ -9,8 +9,18 @@
 
 namespace ac::royale {
 
-void BotBrain::Reset() { states_ = {}; }
-void BotBrain::Replan() { for (size_t i = 0; i < states_.size(); ++i) { State& s = states_[i]; s.route.clear(); s.goalNode = s.fromNode = s.toNode = -1; s.replan = static_cast<float>(i) * .02f; } }
+void BotBrain::Reset() { states_ = {}; known_.clear(); for (size_t i = 0; i < states_.size(); ++i) { states_[i].look = static_cast<float>(i % 7) * .02f; states_[i].replan = static_cast<float>(i % 24) * .02f; } }
+
+std::shared_ptr<const BotBrain::Route> BotBrain::RouteFor(const Match& m, int goal) {
+    known_.erase(std::remove_if(known_.begin(), known_.end(), [&](const Known& k) { return m.time - k.time > 2; }), known_.end());
+    for (const Known& k : known_) if (k.goal == goal) return k.route;
+    auto route = std::make_shared<Route>();
+    m.nav.RouteTo(goal, *route);
+    known_.push_back({goal, m.time, route});
+    return route;
+}
+
+void BotBrain::Replan() { known_.clear(); for (size_t i = 0; i < states_.size(); ++i) { State& s = states_[i]; s.route.reset(); s.goalNode = s.fromNode = s.toNode = -1; s.replan = static_cast<float>(i) * .02f; } }
 
 FighterInput BotBrain::Think(Match& m, int slot, float dt) {
     struct Skill { float aimError, react, range, shieldChance; };
@@ -53,9 +63,14 @@ FighterInput BotBrain::Think(Match& m, int slot, float dt) {
         }
     }
 
-    // Target
-    const int seen = m.NearestEnemy(f.kind ? f.Heart() : c, slot, f.kind == K_Guard ? 210 : skill.range, true);
-    if (seen != s.target) { s.target = seen; s.react = skill.react; }
+    // Target: looks around several times per second, not at every step.
+    const HazardKind event = m.hazard.Active() ? m.hazard.kind : HazardKind::None;
+    const float sight = event == HazardKind::Night ? .6f : event == HazardKind::Fog ? .45f : 1.0f;
+    if ((s.look -= dt) <= 0 || (s.target >= 0 && !(m.fighters[s.target].active && m.fighters[s.target].alive))) {
+        s.look = .1f + m.rng.Unit() * .04f;
+        const int seen = m.NearestEnemy(f.kind ? f.Heart() : c, slot, (f.kind == K_Guard ? 210 : skill.range) * sight, true);
+        if (seen != s.target) { s.target = seen; s.react = skill.react; }
+    }
     s.react -= dt;
     const WeaponDef& w = Weapon(f.WeaponId());
     const float reach = std::min(w.speed * w.life * .9f, skill.range);
@@ -113,7 +128,15 @@ FighterInput BotBrain::Think(Match& m, int slot, float dt) {
             const int enemy = m.NearestEnemy(c, slot, 5000, false);
             if (enemy >= 0 && (!found || (s.target >= 0 && best > 130))) { goal = m.fighters[enemy].Center(); found = true; }
         }
-        if (found) { s.goalNode = m.nav.NodeAt(m.map, goal); m.nav.RouteTo(s.goalNode, s.route); }
+        if (found) { s.goalNode = m.nav.NodeAt(m.map, goal); s.route = RouteFor(m, s.goalNode); s.heading = goal; }
+    }
+    if (event == HazardKind::ZeroGravity && !f.body.onGround) {  // swim straight to the goal
+        const Vector2 to = s.target >= 0 ? m.fighters[s.target].Center() : s.heading;
+        const float gap = s.target >= 0 ? 90.0f : 10.0f;
+        in.move = std::fabs(to.x - c.x) < gap ? 0.0f : to.x > c.x ? 1.0f : -1.0f;
+        in.jump = to.y < c.y - 24; in.down = to.y > c.y + 24;
+        s.fromNode = -1;
+        return in;
     }
 
     const bool needsZone = !f.kind && m.config.mode == GameMode::Chaos && Vector2Distance(c, m.zone.center) > m.zone.radius * .9f;
@@ -137,11 +160,11 @@ FighterInput BotBrain::Think(Match& m, int slot, float dt) {
     }
 
     if (f.kind && s.target < 0 && Vector2Distance(c, f.home) < 90) { in.move = 0; return in; }
-    if (here < 0 || here >= static_cast<int>(s.route.size())) { in.move = m.rng.Chance(.5f) ? 1.0f : -1.0f; return in; }
+    if (here < 0 || !s.route || here >= static_cast<int>(s.route->size())) { in.move = m.rng.Chance(.5f) ? 1.0f : -1.0f; return in; }
     // Pick the next link when standing on a node; keep it while in the air.
     if (f.body.onGround || f.body.climbing || s.toNode < 0) {
         if (here != s.fromNode || s.linkTime > 1.4f) {
-            const int next = s.route[here];
+            const int next = (*s.route)[static_cast<size_t>(here)];
             s.fromNode = here; s.toNode = next; s.linkTime = 0; s.move = NavGraph::Move::Walk;
             for (const auto& link : m.nav.Links(here)) if (link.to == next) s.move = link.move;
         }
@@ -155,7 +178,7 @@ FighterInput BotBrain::Think(Match& m, int slot, float dt) {
     if (s.move == NavGraph::Move::Drop) { in.down = f.body.onGround && std::fabs(c.x - (m.nav.Cell(s.fromNode).x * 16.0f + 8)) < 5; in.move = 0; if (!in.down && f.body.onGround) in.move = m.nav.Cell(s.fromNode).x * 16.0f + 8 > c.x ? 1.0f : -1.0f; }
     else if (s.move == NavGraph::Move::Climb) { in.jump = higher; in.down = !higher; }
     else if (s.move == NavGraph::Move::Jump) {
-        if (f.body.onGround) s.jumpRelease = .4f;
+        if (f.body.onGround) s.jumpRelease = dest.y < c.y - 56 ? .6f : dest.y < c.y - 24 ? .4f : .2f;
         in.jump = s.jumpRelease > 0 && !(f.body.onGround && f.body.jumpHeld);
         // Rise next to a wall or ledge before crossing over it.
         if (higher && c.y > dest.y + 10 && std::fabs(dx) > 12 && world::IsSolid(m.map, static_cast<int>((c.x + (dx > 0 ? 10 : -10)) / 16), static_cast<int>(c.y / 16))) in.move *= .2f;

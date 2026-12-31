@@ -49,8 +49,8 @@ Wave BuildAmbient(int theme) {
     constexpr int seconds = 6, n = seconds * kRate;
     struct Air { float wind, tone, second, pulse, sparkle, spark; };
     // wind level, two drone notes (Hz), slow swell (turns per loop), how often and how high the small sounds are
-    static constexpr Air airs[10] = {{.5f, 98, 147, 2, .2f, 1400}, {.16f, 55, 110, 6, .5f, 1900}, {.3f, 82, 123, 3, 3.4f, 2600}, {.55f, 49, 73, 4, 1.4f, 420}, {.85f, 110, 165, 2, .4f, 3100},
-        {.1f, 62, 93, 5, .7f, 1250}, {.75f, 92, 138, 2, .2f, 900}, {.6f, 131, 196, 3, 1.1f, 2300}, {.6f, 69, 98, 1, .5f, 640}, {.14f, 131, 165, 6, 2.2f, 2100}};
+    static constexpr Air airs[11] = {{.5f, 98, 147, 2, .2f, 1400}, {.16f, 55, 110, 6, .5f, 1900}, {.3f, 82, 123, 3, 3.4f, 2600}, {.55f, 49, 73, 4, 1.4f, 420}, {.85f, 110, 165, 2, .4f, 3100},
+        {.1f, 62, 93, 5, .7f, 1250}, {.75f, 92, 138, 2, .2f, 900}, {.6f, 131, 196, 3, 1.1f, 2300}, {.6f, 69, 98, 1, .5f, 640}, {.14f, 131, 165, 6, 2.2f, 2100}, {.22f, 41, 62, 3, 1.1f, 880}};
     const Air& air = airs[theme];
     auto* data = static_cast<int16_t*>(MemAlloc(n * sizeof(int16_t)));
     std::vector<float> mix(n, 0.0f), noise(n);

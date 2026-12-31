@@ -4,11 +4,11 @@ Pedido de YookO (30 dic 2026): battle royale 2D de sinergias, multijugador desde
 arenas grandes con altura y anchura, cofres, personajes pixel art animados y menús renovados.
 
 ## Reglas
-- Hasta 12 peleadores: hasta 4 personas y el resto bots. Gana el último en pie. Al principio se puede regresar tras caer; cuando la zona avanza, cada caída es definitiva.
+- Chaos: hasta 100 luchadores, hasta 8 personas y el resto bots. Una sola vida extra y gana el último en pie. Los otros modos llegan a 30.
 - Todos empiezan con una pistola común y un salto. Dos ranuras de arma.
 - Un cofre suelta un arma y ofrece 3 mejoras; una kill ofrece 3 mejoras de mejor rareza. Se elige con 1/2/3 sin pausar.
 - Las mejoras se acumulan. Una pareja concreta activa un combo con un efecto nuevo, no solo más números.
-- La zona se cierra por fases y daña a quien queda fuera.
+- La zona se cierra por fases y daña a quien queda fuera. En cada cierre puede caer el Coloso Ancestral, un jefe gigante que rompe el mapa.
 
 ## Decisiones técnicas
 - C++/raylib/ENet se conservan; un cambio de motor no resuelve la conexión entre redes.
@@ -21,7 +21,7 @@ arenas grandes con altura y anchura, cofres, personajes pixel art animados y men
 
 ## Dónde está cada cosa
 - `src/royale/Match|Bots|Arenas|Content`: reglas, rivales, mapas, armas, mejoras y combos.
-- `src/royale/Session`: partida sin conexión, anfitrión o invitado con la misma interfaz. `src/net`: transporte ENet (protocolo 3).
+- `src/royale/Session`: partida sin conexión, anfitrión o invitado con la misma interfaz. `src/net`: transporte ENet (protocolo 7).
 - `src/royale/Art|Sfx|View|Ui`: dibujos, sonidos, cámara, marcadores y controles de menú, todo generado por código.
 - `src/app/Coliseum`: menús, sala y pantalla de partida. `src/app/GameApp*`: modos clásicos y editor.
 
