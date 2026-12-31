@@ -1,6 +1,6 @@
 # Jugar con amigos, cada quien desde su casa
 
-Hasta 8 personas por sala, y en Chaos los demás luchadores son bots hasta juntar 75. Se juega en Windows 10 u 11 y en celulares Android, todos en la misma sala.
+Hasta 16 personas por sala. En Chaos los demás luchadores son bots hasta juntar 75, y en 1 contra 1 y 2 contra 2 juegan los que caben y los demás ven y se turnan. Se juega en Windows 10 u 11 y en celulares Android, todos en la misma sala.
 
 ## 1. Instalar (una vez cada quien)
 
@@ -19,9 +19,9 @@ Después el juego se actualiza solo: si hay versión nueva, avisa al abrirlo, la
 
 ## 2. Jugar
 
-**Quien hace la sala (su equipo es el host; mejor si es una PC):** En línea, **Crear sala**, **Copiar** el código (por ejemplo `K7QM-3XTA`) y mándalo por WhatsApp o Discord. Cuando estén todos, **Empezar**.
+**Quien hace la sala (su equipo es el host; mejor si es una PC con buen internet):** **Jugar**, **Custom**, **Crear sala**, **Copiar** el código (por ejemplo `K7QM-3XTA`) y mándalo por WhatsApp o Discord. Cuando estén todos, **Empezar**.
 
-**Los demás:** En línea, pegar el código con Ctrl+V (o escribirlo; el guion se pone solo) y **Unirme**.
+**Los demás:** **Jugar**, **Custom**, pegar el código con Ctrl+V (o escribirlo; el guion se pone solo) y **Unirme**.
 
 Debajo del mapa se ve la conexión: verde es buena, amarillo regular y rojo mala. Juega más fluido quien está por cable o cerca del módem.
 

@@ -375,7 +375,7 @@ float Session::Wait() const {
 
 void Session::SendOrder(net::OrderKind what, const MatchConfig& c, int slot) {
     net::NetOrder o; o.what = static_cast<uint8_t>(what); o.slot = static_cast<uint8_t>(slot);
-    o.arena = static_cast<uint8_t>(c.arena); o.skill = static_cast<uint8_t>(c.skill); o.fighters = static_cast<uint8_t>(c.totalFighters); o.mode = ModeByte(c);
+    o.arena = WireArena(c.arena); o.skill = static_cast<uint8_t>(c.skill); o.fighters = static_cast<uint8_t>(c.totalFighters); o.mode = ModeByte(c);
     client_->SendOrder(o);
 }
 void Session::Report(int slot) { if (client_ && Kind() != net::RoomKind::Friend) { SendOrder(net::OrderKind::Report, lobby_, slot); reported |= 1u << slot; } }
@@ -410,21 +410,27 @@ void Session::SetLobby(const MatchConfig& c) {
     if (client_ && Boss()) SendOrder(net::OrderKind::Options, c);
     if (!host_) return;
     SendArena();
-    host_->SetLobbyOptions(static_cast<uint8_t>(c.arena < kArenaCount ? c.arena : net::CUSTOM_ARENA), static_cast<uint8_t>(c.skill), static_cast<uint8_t>(c.totalFighters), ModeByte(c), playing_);
+    host_->SetLobbyOptions(WireArena(c.arena), static_cast<uint8_t>(c.skill), static_cast<uint8_t>(c.totalFighters), ModeByte(c), playing_);
     host_->BroadcastLobbyUpdate();
 }
 
 void Session::HostStart(const MatchConfig& config) {
     if (client_ && Boss()) { SendOrder(net::OrderKind::Start, config); return; }
-    if (!host_ || config.arena < 0 || config.arena >= static_cast<int>(arenas_.size())) return;
+    if (!host_ || config.arena >= static_cast<int>(arenas_.size())) return;
     lobby_ = config;
+    MatchConfig play = config; Rng rng(config.seed);
+    if (play.arena < 0) play.arena = AnyArena(play.mode, rng, lastArena_);
+    lastArena_ = play.arena;
+    if (const int n = host_->GetPlayerCount(), places = MostFighters(play.mode); IsSmall(play.mode) && n > places) {  // take turns
+        play.seed = std::max(play.seed, 1000u); play.seed += static_cast<uint32_t>((turn_ % n - static_cast<int>(play.seed % static_cast<uint32_t>(n)) + n) % n); turn_ = (turn_ + places) % n;
+    }
     std::vector<PlayerEntry> people(net::MAX_PLAYERS);
     people[0] = {identity_.name, identity_.outfit, identity_.color, true};
     inMatch_ = {}; inMatch_[0] = true;
     for (const auto& p : host_->GetPlayers()) { people[p.slot] = {p.name, FromWire(p.outfit), p.colorIdx, true}; inMatch_[p.slot] = true; }
-    match.Start(arenas_[config.arena], config, people);
+    match.Start(arenas_[play.arena], play, people);
     net::NetGameStart start;
-    start.arena = static_cast<uint8_t>(config.arena < kArenaCount ? config.arena : net::CUSTOM_ARENA); start.skill = static_cast<uint8_t>(config.skill); start.fighters = static_cast<uint8_t>(config.totalFighters); start.mode = ModeByte(config); start.seed = config.seed;
+    start.arena = WireArena(play.arena); start.skill = static_cast<uint8_t>(config.skill); start.fighters = static_cast<uint8_t>(config.totalFighters); start.mode = ModeByte(config); start.seed = play.seed;
     me_ = 0; playing_ = started = true; accumulator_ = 0; events.clear();
     SetLobby(config);  // names and slots arrive before the start
     host_->BroadcastGameStart(start);
@@ -456,9 +462,9 @@ net::NetLobbyUpdate Session::Lobby() const {
     if (!host_) return u;
     auto copy = [](char (&dest)[24], const std::string& s) { std::memset(dest, 0, sizeof(dest)); std::strncpy(dest, s.c_str(), sizeof(dest) - 1); };
     u.playerCount = static_cast<uint8_t>(host_->GetPlayerCount()); u.activePlayerMask = 1; u.inMatch = playing_;
-    u.arena = static_cast<uint8_t>(lobby_.arena); u.skill = static_cast<uint8_t>(lobby_.skill); u.fighters = static_cast<uint8_t>(lobby_.totalFighters); u.mode = ModeByte(lobby_);
+    u.arena = lobby_.arena < 0 ? static_cast<uint8_t>(net::RANDOM_ARENA) : static_cast<uint8_t>(lobby_.arena); u.skill = static_cast<uint8_t>(lobby_.skill); u.fighters = static_cast<uint8_t>(lobby_.totalFighters); u.mode = ModeByte(lobby_);
     copy(u.names[0], identity_.name); u.colors[0] = identity_.color; u.outfits[0] = ToWire(identity_.outfit);
-    for (const auto& p : host_->GetPlayers()) { u.activePlayerMask |= static_cast<uint8_t>(1u << p.slot); copy(u.names[p.slot], p.name); u.colors[p.slot] = p.colorIdx; u.outfits[p.slot] = p.outfit; }
+    for (const auto& p : host_->GetPlayers()) { u.activePlayerMask |= static_cast<uint16_t>(1u << p.slot); copy(u.names[p.slot], p.name); u.colors[p.slot] = p.colorIdx; u.outfits[p.slot] = p.outfit; }
     return u;
 }
 

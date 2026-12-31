@@ -16,12 +16,16 @@ struct Profile {
     int arena{0}, skill{1}, fighters{12}, crowd{royale::kCrowd}, shake{100}, mode{0};
     // Chaos is played by a crowd; the other modes keep their own number.
     static bool IsCrowd(int mode) { return mode == static_cast<int>(royale::GameMode::Chaos); }
-    int& Fighters(int mode) { return IsCrowd(mode) ? crowd : fighters; }
+    static bool IsSmall(int mode) { return royale::IsSmall(static_cast<royale::GameMode>(mode)); }
+    int& Fighters(int mode) { if (IsSmall(mode)) return few = royale::MostFighters(static_cast<royale::GameMode>(mode)); return IsCrowd(mode) ? crowd : fighters; }
+    // The tiny modes have their own arenas, so each kind remembers its choice (-1: a random one).
+    int& Arena(int mode) { return IsSmall(mode) ? tiny : arena; }
     static bool IsTeams(int mode) { return mode == static_cast<int>(royale::GameMode::Teams); }
     static int Step(int mode) { return IsCrowd(mode) ? 5 : IsTeams(mode) ? 2 : 1; }
-    static int Least(int mode) { return IsCrowd(mode) ? 10 : IsTeams(mode) ? 4 : 2; }
+    static int Least(int mode) { return IsSmall(mode) ? royale::MostFighters(static_cast<royale::GameMode>(mode)) : IsCrowd(mode) ? 10 : IsTeams(mode) ? 4 : 2; }
     // Both teams have the same size.
     void Even(int mode) { if (IsTeams(mode)) fighters = std::clamp(fighters + fighters % 2, 4, royale::MostFighters(royale::GameMode::Teams)); }
+    int tiny{royale::kAnyArena}, few{2};
     bool together{true};                // friends on the same team
     int matches{0}, wins{0}, kills{0}, best{0}, bosses{0};
     int coins{250};                     // earned by playing; there is no other way to get them
@@ -75,7 +79,8 @@ struct Profile {
             else if (key == "modo") mode = within(0, royale::kModeCount);
             else if (key == "armas") { std::istringstream s(value); for (int k = 0, v; k < 2 && s >> v; ++k) loadout[k] = std::clamp(v, 0, royale::kWeaponCount - 1); }
             else if (key == "color") me.color = static_cast<uint8_t>(within(0, 7));
-            else if (key == "arena") arena = within(0, 999);
+            else if (key == "arena") arena = within(-1, 999);
+            else if (key == "arenita") tiny = within(-1, royale::kArenaCount - 1);
             else if (key == "dificultad") skill = within(0, 2);
             else if (key == "luchadores") fighters = within(2, royale::MostFighters(royale::GameMode::Deathmatch));
             else if (key == "gentio") crowd = within(10, royale::kContestants) / 5 * 5;  // until 4.0 it was "multitud", with 100 for everybody
@@ -103,7 +108,7 @@ struct Profile {
         {
             std::ofstream out(temp);
             out << "nombre " << me.name << "\nropa " << int(me.outfit.head) << ' ' << int(me.outfit.chest) << ' ' << int(me.outfit.legs) << " 0\nextras " << int(me.outfit.back) << ' ' << int(me.outfit.trail) << "\nvolumenes " << volume[0] << ' ' << volume[1] << ' ' << volume[2] << "\ngraficos " << graphics << "\nbajo " << reached << "\nmedidor " << meter << "\nmonedas " << coins << "\njefes " << bosses << "\nmodo " << mode << "\narmas " << loadout[0] << ' ' << loadout[1] << "\ncolor " << int(me.color) << "\narena " << arena << "\ndificultad " << skill
-                << "\nluchadores " << fighters << "\ngentio " << crowd << "\njuntos " << together << "\nsacudida " << shake << "\npartidas " << matches << "\nvictorias " << wins << "\nkills " << kills << "\nrecord " << best << '\n';
+                << "\narenita " << tiny << "\nluchadores " << fighters << "\ngentio " << crowd << "\njuntos " << together << "\nsacudida " << shake << "\npartidas " << matches << "\nvictorias " << wins << "\nkills " << kills << "\nrecord " << best << '\n';
             for (int k = 0; k < kSlotCount; ++k) if (owned[k].any()) { out << "tengo " << k; for (int i = 0; i < Count(k); ++i) if (owned[k][static_cast<size_t>(i)]) out << ' ' << i; out << '\n'; }
             if (!drawing.empty()) out << "dibujo " << drawing << '\n';
             if (!address.empty()) out << "direccion " << address << '\n';

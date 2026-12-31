@@ -6,10 +6,10 @@
 
 namespace ac::net {
 
-static constexpr uint32_t PROTOCOL_VERSION = 10;
-static constexpr int CUSTOM_ARENA = 255;
+static constexpr uint32_t PROTOCOL_VERSION = 11;
+static constexpr int CUSTOM_ARENA = 255, RANDOM_ARENA = 254;
 static constexpr uint16_t DEFAULT_PORT = 7777;
-static constexpr int MAX_PLAYERS = 8;
+static constexpr int MAX_PLAYERS = 16;
 static constexpr uint8_t CHANNEL_RELIABLE = 0;
 static constexpr uint8_t CHANNEL_UNRELIABLE = 1;
 static constexpr int NUM_CHANNELS = 2;
@@ -67,7 +67,8 @@ struct NetOutfit { uint8_t head{16}, chest{16}, legs{16}, skin{0}, back{0}, trai
 
 struct NetLobbyUpdate {
     PacketHeader header{PacketType::LobbyUpdate};
-    uint8_t playerCount{0}, activePlayerMask{0}, yourSlot{0}, inMatch{0};
+    uint8_t playerCount{0}, yourSlot{0}, inMatch{0};
+    uint16_t activePlayerMask{0};  // one bit for each slot
     uint8_t arena{0}, skill{1}, fighters{12}, mode{0};
     char names[MAX_PLAYERS][24]{};
     uint8_t colors[MAX_PLAYERS]{};

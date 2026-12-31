@@ -28,9 +28,11 @@ std::string Text(const ENetAddress& a) { char ip[64]{}; return enet_address_get_
 
 MatchConfig Rules(GameMode mode, int arena) {
     MatchConfig c; c.mode = mode; c.arena = arena; c.skill = BotSkill::Medium; c.together = false;
-    c.totalFighters = mode == GameMode::Chaos ? kCrowd : 12;
+    c.totalFighters = mode == GameMode::Chaos ? kCrowd : std::min(12, MostFighters(mode));
     return c;
 }
+// How many people an open room waits for.
+int Places(GameMode mode) { return std::min(MAX_PLAYERS, MostFighters(mode)); }
 }  // namespace
 
 Server::Server(Settings settings) : settings_(settings), arenas_(BuildArenas()), rng_(std::random_device{}()) {}
@@ -149,7 +151,7 @@ void Server::Received(Guest& g, const ENetPacket& packet) {
 Server::Room* Server::NewRoom(net::RoomKind kind, GameMode mode) {
     if (Rooms() >= settings_.rooms) return nullptr;
     auto room = std::make_unique<Room>(); room->id = nextId_++; room->kind = kind; room->used = Now();
-    room->config = Rules(mode, rng_.Range(0, kArenaCount - 1));
+    room->config = Rules(mode, AnyArena(mode, rng_));
     if (kind == net::RoomKind::Public) room->startsAt = Now() + settings_.gather;
     else do {  // the S says the room is here and not in the PC of a friend
         room->code = net::Rendezvous::NewCode(); room->code[0] = 'S';
@@ -167,7 +169,7 @@ void Server::Join(Guest& g, const net::NetJoinInfo& info) {
     switch (static_cast<net::Want>(info.want)) {
         case net::Want::Find:
             // The fullest room that still has a place and time to load.
-            for (auto& r : rooms_) if (r->kind == net::RoomKind::Public && !r->playing && r->config.mode == mode && r->Count() < MAX_PLAYERS && r->startsAt - Now() > 1.5 && (!room || r->Count() > room->Count())) room = r.get();
+            for (auto& r : rooms_) if (r->kind == net::RoomKind::Public && !r->playing && r->config.mode == mode && r->Count() < Places(mode) && r->startsAt - Now() > 1.5 && (!room || r->Count() > room->Count())) room = r.get();
             if (!room) room = NewRoom(net::RoomKind::Public, mode);
             break;
         case net::Want::Create: room = NewRoom(net::RoomKind::Private, mode); if (room) room->config.together = true; break;
@@ -191,7 +193,7 @@ void Server::Seat(Guest& g, Room& room) {
     room.seats[static_cast<size_t>(slot)] = &g; room.inMatch[static_cast<size_t>(slot)] = false;
     g.room = &room; g.slot = slot; g.reports = 0; g.heard = false; room.used = Now();
     if (room.kind == net::RoomKind::Private && room.leader == 255) room.leader = slot;
-    if (room.Count() == MAX_PLAYERS && room.startsAt > 0) room.startsAt = std::min(room.startsAt, Now() + 4);
+    if (room.Count() == Places(room.config.mode) && room.startsAt > 0) room.startsAt = std::min(room.startsAt, Now() + 4);
     for (Guest* other : room.seats) if (other) other->reports &= ~(1u << slot);
     Tell(room);
 }
@@ -223,8 +225,8 @@ void Server::Order(Guest& g, const net::NetOrder& o) {
     if (static_cast<net::OrderKind>(o.what) == net::OrderKind::Lobby) { if (room.playing) BackToLobby(room); return; }
     if (room.playing || o.what > static_cast<uint8_t>(net::OrderKind::Start)) return;
     MatchConfig c; ReadMode(o.mode, c);
-    c.arena = std::min<int>(o.arena, kArenaCount - 1); c.skill = static_cast<BotSkill>(std::min<int>(o.skill, 2));
-    c.totalFighters = std::clamp<int>(o.fighters, 4, MostFighters(c.mode)); if (c.mode == GameMode::Teams) c.totalFighters += c.totalFighters % 2;
+    c.arena = o.arena >= kArenaCount || !Fits(c.mode, o.arena) ? kAnyArena : o.arena; c.skill = static_cast<BotSkill>(std::min<int>(o.skill, 2));
+    c.totalFighters = std::clamp<int>(o.fighters, std::min(4, MostFighters(c.mode)), MostFighters(c.mode)); if (c.mode == GameMode::Teams) c.totalFighters += c.totalFighters % 2;
     room.config = c;
     if (static_cast<net::OrderKind>(o.what) == net::OrderKind::Start) Begin(room); else Tell(room);
 }
@@ -237,10 +239,11 @@ void Server::Begin(Room& room) {
         people[s] = {g->name, FromWire(g->outfit), g->color, true}; g->heard = false;
     }
     if (!room.match) room.match = std::make_unique<Match>();
-    room.match->Start(arenas_[static_cast<size_t>(room.config.arena)], room.config, people);
+    MatchConfig play = room.config; if (play.arena < 0) play.arena = AnyArena(play.mode, rng_);
+    room.match->Start(arenas_[static_cast<size_t>(play.arena)], play, people);
     room.playing = true; room.over = room.quiet = room.startsAt = 0; room.pings = {};
     Tell(room);  // names and seats arrive before the start
-    net::NetGameStart start; start.arena = static_cast<uint8_t>(room.config.arena); start.skill = static_cast<uint8_t>(room.config.skill);
+    net::NetGameStart start; start.arena = WireArena(play.arena); start.skill = static_cast<uint8_t>(room.config.skill);
     start.fighters = static_cast<uint8_t>(room.config.totalFighters); start.mode = ModeByte(room.config); start.seed = room.config.seed;
     for (Guest* g : room.seats) if (g) Send(*g, &start, sizeof(start), true);
     Log("sala " + std::to_string(room.id) + " empieza " + ModeName(room.config.mode) + " con " + std::to_string(room.Count()) + " personas");
@@ -249,7 +252,7 @@ void Server::Begin(Room& room) {
 void Server::BackToLobby(Room& room) {
     room.playing = false; room.inMatch = {}; room.match.reset(); room.used = Now();
     if (room.kind == net::RoomKind::Public) {
-        const int last = room.config.arena; do room.config.arena = rng_.Range(0, kArenaCount - 1); while (room.config.arena == last);
+        room.config.arena = AnyArena(room.config.mode, rng_, room.config.arena);
         room.startsAt = Now() + settings_.gather;
     }
     Tell(room);
@@ -301,11 +304,11 @@ void Server::Watch(Room& room) {
 
 void Server::Tell(const Room& room) {
     net::NetLobbyUpdate u; u.kind = static_cast<uint8_t>(room.kind); u.leader = static_cast<uint8_t>(room.leader); u.inMatch = room.playing;
-    u.arena = static_cast<uint8_t>(room.config.arena); u.skill = static_cast<uint8_t>(room.config.skill); u.fighters = static_cast<uint8_t>(room.config.totalFighters); u.mode = ModeByte(room.config);
+    u.arena = WireArena(room.config.arena); u.skill = static_cast<uint8_t>(room.config.skill); u.fighters = static_cast<uint8_t>(room.config.totalFighters); u.mode = ModeByte(room.config);
     u.wait = room.startsAt > 0 ? static_cast<uint8_t>(std::clamp(std::ceil(room.startsAt - Now()), 1.0, 250.0)) : 0;
     Copy(u.code, room.code);
     for (size_t s = 0; s < MAX_PLAYERS; ++s) if (const Guest* g = room.seats[s]) {
-        ++u.playerCount; u.activePlayerMask |= static_cast<uint8_t>(1u << s); Copy(u.names[s], g->name); u.colors[s] = g->color; u.outfits[s] = g->outfit;
+        ++u.playerCount; u.activePlayerMask |= static_cast<uint16_t>(1u << s); Copy(u.names[s], g->name); u.colors[s] = g->color; u.outfits[s] = g->outfit;
     }
     for (size_t s = 0; s < MAX_PLAYERS; ++s) if (const Guest* g = room.seats[s]) { u.yourSlot = static_cast<uint8_t>(s); Send(*g, &u, sizeof(u), true); }
 }

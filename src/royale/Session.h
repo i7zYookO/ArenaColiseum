@@ -16,6 +16,7 @@ Outfit FromWire(const net::NetOutfit& o);
 
 // The mode of a match, and in the high bit whether the friends are shared out between the teams.
 inline uint8_t ModeByte(const MatchConfig& c) { return static_cast<uint8_t>(static_cast<int>(c.mode) | (c.together ? 0 : 0x80)); }
+inline uint8_t WireArena(int arena) { return static_cast<uint8_t>(arena < 0 ? net::RANDOM_ARENA : arena < kArenaCount ? arena : net::CUSTOM_ARENA); }
 inline void ReadMode(uint8_t b, MatchConfig& c) { c.together = !(b & 0x80); c.mode = static_cast<GameMode>(std::min<int>(b & 0x7f, kModeCount - 1)); }
 
 // What a person far away is pressing, for the match that runs here.
@@ -106,6 +107,7 @@ private:
     std::array<bool, net::MAX_PLAYERS> inMatch_{};
     void SendArena();
     Arena custom_; bool hasCustom_{false};
+    int lastArena_{kAnyArena}, turn_{0};  // of the random arena, and of who plays when not everybody fits
     std::array<int, net::MAX_PLAYERS> arenaSent_{};  // last custom arena sent to each slot, plus one
     float accumulator_{0};
     uint32_t tick_{0}, lastSnapshot_{0}, sequence_{0};

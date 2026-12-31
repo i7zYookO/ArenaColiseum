@@ -47,7 +47,7 @@ std::string SanitizeWireString(char* text, size_t capacity) {
 
 std::string Why(uint32_t reason, bool connecting) {
     switch (reason) {
-        case BYE_FULL: return "El servidor está lleno. Intenta en un momento";
+        case BYE_FULL: return "Ya no cabe nadie más. Intenta en un momento";
         case BYE_MANY: return "Hay demasiadas conexiones desde tu red. Espera un minuto";
         case BYE_NO_ROOM: return "Ese código no existe o la sala ya se cerró. Pide uno nuevo";
         case BYE_KICKED: return "El servidor cerró tu conexión";
@@ -281,7 +281,7 @@ void NetClient::Poll() {
                     NetLobbyUpdate update{};
                     if (DecodePacket(event.packet, PacketType::LobbyUpdate, update)) {
                         update.playerCount = std::min<uint8_t>(update.playerCount, MAX_PLAYERS);
-                        update.activePlayerMask &= static_cast<uint8_t>((1u << MAX_PLAYERS) - 1u);
+                        update.activePlayerMask &= static_cast<uint16_t>((1u << MAX_PLAYERS) - 1u);
                         update.yourSlot = std::min<uint8_t>(update.yourSlot, MAX_PLAYERS - 1);
                         for (int i = 0; i < MAX_PLAYERS; ++i)
                             update.names[i][sizeof(update.names[i]) - 1] = '\0';

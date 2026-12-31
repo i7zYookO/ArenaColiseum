@@ -67,8 +67,8 @@ const char* HazardHint(HazardKind kind) { return Info(kind).hint; }
 const char* HazardGroupName(HazardGroup g) { constexpr const char* names[] = {"Clima", "Buenos", "Malos"}; return names[static_cast<int>(g)]; }
 
 const char* ModeName(GameMode mode) {
-    constexpr const char* names[] = {"Chaos", "Deathmatch", "Equipos", "Gun Game", "Modo de prueba"};
-    return names[std::clamp(static_cast<int>(mode), 0, 4)];
+    constexpr const char* names[] = {"Chaos", "Deathmatch", "Equipos", "Gun Game", "1 contra 1", "2 contra 2", "Modo de prueba"};
+    return names[std::clamp(static_cast<int>(mode), 0, 6)];
 }
 
 const char* HazardName(HazardKind kind) { return Info(kind).name; }

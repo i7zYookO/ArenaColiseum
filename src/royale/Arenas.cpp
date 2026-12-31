@@ -344,6 +344,45 @@ Arena Mothership() {
 
 }  // namespace
 
+namespace {
+// Tiny arenas for one against one and two against two: little more than a screen,
+// the same on both sides, with a high place in the middle worth fighting for.
+void AddSmall(std::vector<Arena>& arenas) {
+    {
+        Builder b(54, 26); const int f = b.h - 2;
+        b.Fill(1, f - 4, 7, 4); b.Plat(8, f - 4, 5); b.Plat(12, f - 8, 7); b.Plat(3, f - 12, 8); b.Fill(17, f - 2, 3, 2); b.Plat(17, f - 13, 5); b.Pad(14, f - 1);
+        b.Mirror(); b.Plat(23, f - 4, 8); b.Fill(24, f - 9, 6, 1); b.Plat(22, f - 17, 10);
+        arenas.push_back(Finish(b, "Patio Romano", "Columnas y un balcón al centro", Theme::Colosseum, 10));
+    }
+    {
+        Builder b(58, 28); const int f = b.h - 2;
+        b.Building(4, f - 12, 13, 12); b.Plat(18, f - 4, 6); b.Plat(20, f - 8, 5); b.Plat(18, f - 12, 6); b.Plat(6, f - 16, 8); b.Pad(20, f - 1);
+        b.Mirror(); b.Fill(26, f - 3, 6, 1); b.Plat(26, f - 11, 6); b.Plat(24, f - 16, 10);
+        arenas.push_back(Finish(b, "Azotea Neón", "Dos edificios frente a frente", Theme::Neon, 20));
+    }
+    {
+        Builder b(52, 28); const int f = b.h - 2;
+        for (int i = 0; i < 4; ++i) b.Fill(14 + i * 3, f - 2 * (i + 1), 3, 2 * (i + 1));
+        b.Fill(17, f - 3, 9, 3); b.Clear(18, f - 3, 8, 3); b.Clear(14, f - 3, 4, 3); b.Fill(14, f - 4, 3, 1);
+        b.Plat(3, f - 4, 7); b.Plat(8, f - 8, 5); b.Plat(2, f - 12, 7); b.Plat(12, f - 13, 6); b.Pad(6, f - 1);
+        b.Mirror(); b.Plat(22, f - 12, 8); b.Plat(21, f - 17, 10);
+        arenas.push_back(Finish(b, "Templo Chico", "Una pirámide con pasaje abajo", Theme::Jungle, 10));
+    }
+    {
+        Builder b(56, 26); const int f = b.h - 2;
+        b.Fill(1, f - 3, 10, 3); b.Fill(11, f - 1, 7, 1); b.Fill(22, f, 6, 1, '~'); b.Plat(12, f - 5, 6); b.Plat(3, f - 8, 7); b.Plat(12, f - 10, 6); b.Plat(5, f - 14, 7); b.Pad(15, f - 2);
+        b.Mirror(); b.Plat(23, f - 4, 10); b.Fill(25, f - 9, 6, 1); b.Plat(23, f - 14, 10);
+        arenas.push_back(Finish(b, "Caldera", "Lava al centro: no te caigas", Theme::Volcano, 8));
+    }
+    {
+        Builder b(60, 24); const int f = b.h - 2;
+        b.Fill(12, f - 6, 2, 3); b.Fill(1, f - 6, 7, 1); b.Plat(8, f - 6, 4); b.Plat(14, f - 6, 7); b.Plat(2, f - 11, 8); b.Fill(14, f - 12, 6, 1); b.Plat(20, f - 12, 4); b.Fill(18, f - 1, 3, 1); b.Pad(10, f - 1); b.Plat(3, f - 3, 5);
+        b.Mirror(); b.Plat(26, f - 4, 8); b.Fill(27, f - 9, 6, 1); b.Plat(24, f - 16, 12);
+        arenas.push_back(Finish(b, "Cápsula", "Dos pisos con mucha cobertura", Theme::Orbital, 10));
+    }
+}
+}  // namespace
+
 std::vector<Arena> BuildArenas() {
     std::vector<Arena> arenas;
     arenas.push_back(GoldenColosseum());
@@ -359,6 +398,7 @@ std::vector<Arena> BuildArenas() {
     arenas.push_back(Mothership());
     AddWorlds(arenas);
     AddLedges(arenas); AddRests(arenas);
+    AddSmall(arenas);
     return arenas;
 }
 

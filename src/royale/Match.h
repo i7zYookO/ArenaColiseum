@@ -57,8 +57,18 @@ uint32_t MoveBody(const world::Map& map, Body& body, const FighterInput& in, con
 
 struct Offer { std::array<uint8_t, 3> perks{}; };
 
-enum class GameMode : uint8_t { Chaos, Deathmatch, Teams, GunGame, Test };
-inline constexpr int kModeCount = 4;  // the ones everybody can play
+enum class GameMode : uint8_t { Chaos, Deathmatch, Teams, GunGame, Duel, Pairs, Test };
+inline constexpr int kModeCount = 6;  // the ones everybody can play
+// One against one and two against two: a fixed number of people in a tiny arena.
+constexpr bool IsSmall(GameMode mode) { return mode == GameMode::Duel || mode == GameMode::Pairs; }
+constexpr bool HasTeams(GameMode mode) { return mode == GameMode::Teams || IsSmall(mode); }
+inline constexpr int kAnyArena = -1;  // a different one every time
+constexpr bool Fits(GameMode mode, int arena) { return arena < 0 || mode == GameMode::Test || IsSmall(mode) == (arena >= kBigArenas && arena < kArenaCount); }
+inline int AnyArena(GameMode mode, Rng& rng, int last = kAnyArena) {
+    const int from = IsSmall(mode) ? kBigArenas : 0, to = IsSmall(mode) ? kArenaCount - 1 : kBigArenas - 1;
+    int arena; do arena = rng.Range(from, to); while (arena == last);
+    return arena;
+}
 inline constexpr int kCrowd = 75;     // how many play Chaos unless somebody changes it
 inline constexpr int kLadder = 15;   // kills that win a Gun Game
 inline constexpr int kDeathmatchKills = 20;
@@ -66,7 +76,7 @@ const char* ModeName(GameMode mode);
 inline constexpr const char* kTeamNames[2] = {"Rojos", "Azules"};
 inline constexpr uint8_t kTeamInk[2] = {1, 2};  // their colours, among the ones of the fighters
 // Chaos is a crowd; the modes that count kills need room to come back.
-constexpr int MostFighters(GameMode mode) { return mode == GameMode::Chaos || mode == GameMode::Test ? kContestants : 30; }
+constexpr int MostFighters(GameMode mode) { return mode == GameMode::Duel ? 2 : mode == GameMode::Pairs ? 4 : mode == GameMode::Chaos || mode == GameMode::Test ? kContestants : 30; }
 
 // Enemies that belong to the arena. They never win and never fight each other.
 enum Kind : uint8_t {
@@ -292,11 +302,11 @@ public:
     bool Contestant(int slot) const { return fighters[slot].active && !fighters[slot].kind; }
     int Leader() const;            // most kills, for the modes that count them
     bool Crossfire() const { return PickWeapons() || config.mode == GameMode::GunGame; }
-    bool PickWeapons() const { return config.mode == GameMode::Deathmatch || config.mode == GameMode::Teams; }  // any weapon, at any time
-    float TimeLimit() const { return config.mode == GameMode::Deathmatch ? 300.0f : config.mode == GameMode::Teams ? 420.0f : config.mode == GameMode::GunGame ? 480.0f : 0.0f; }
+    bool PickWeapons() const { return config.mode == GameMode::Deathmatch || HasTeams(config.mode); }  // any weapon, at any time
+    float TimeLimit() const { return config.mode == GameMode::Deathmatch ? 300.0f : config.mode == GameMode::Teams ? 420.0f : IsSmall(config.mode) ? 240.0f : config.mode == GameMode::GunGame ? 480.0f : 0.0f; }
     int TeamScore(int team) const;
-    int TeamGoal() const { return std::clamp(config.totalFighters * 4, 30, 80); }  // kills between all of them
-    bool Won(int slot) const { return winner >= 0 && slot >= 0 && (slot == winner || (config.mode == GameMode::Teams && fighters[slot].team == fighters[winner].team)); }
+    int TeamGoal() const { return config.mode == GameMode::Duel ? 7 : config.mode == GameMode::Pairs ? 12 : std::clamp(config.totalFighters * 4, 30, 80); }  // kills between all of them
+    bool Won(int slot) const { return winner >= 0 && slot >= 0 && (slot == winner || (HasTeams(config.mode) && fighters[slot].active && fighters[slot].team == fighters[winner].team)); }
     bool EndlessAmmo(int slot, int weapon) const { return config.mode != GameMode::Chaos || weapon == 0 || fighters[slot].kind || endlessAmmo || During(HazardKind::EndlessAmmo); }
     bool During(HazardKind kind) const { return hazard.kind == kind && hazard.Active() && hazard.left > 0; }
     Stats MovingStats(int slot) const;  // with adrenaline and the event of the arena
@@ -334,7 +344,7 @@ public:
     int NearestEnemy(Vector2 from, int self, float range, bool needSight, const Mask& ignore = {}) const;
     bool Foes(int a, int b) const {
         if (a == b || (a >= 0 && fighters[a].kind && fighters[b].kind)) return false;
-        return config.mode != GameMode::Teams || a < 0 || fighters[a].kind || fighters[b].kind || fighters[a].team != fighters[b].team;
+        return !HasTeams(config.mode) || a < 0 || fighters[a].kind || fighters[b].kind || fighters[a].team != fighters[b].team;
     }
     bool Sees(Vector2 a, Vector2 b) const;
     void SetStats(int slot);

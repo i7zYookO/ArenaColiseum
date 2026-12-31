@@ -152,8 +152,10 @@ void View::Begin(const Match& m, int me) {
     anim_ = {}; time_ = shake_ = hurtFlash_ = offerT_ = 0; watching = -1; offersSeen_ = 0;
     streakT_ = heartT_ = 0; streak_ = tick_ = 0; held_ = -1; duel_ = false;
     camera_ = m.fighters[std::max(0, me)].Center(); star = -1; hurry = 1;
-    const char* goals[] = {"Entra desde la orilla, junta mejoras y sé el último en pie", "Elige cualquier arma. Gana quien llegue a 20 kills", "", "Cada kill te da otra arma y otro poder. Termina la escalera", "Haz lo que quieras: abre el panel con F1"};
-    if (m.config.mode == GameMode::Teams && me >= 0) { const int t = m.fighters[me].team; Say(std::string("Eres de los ") + kTeamNames[t], TextFormat("Ganan los primeros en juntar %d kills entre todos", m.TeamGoal()), kTeamColors[kTeamInk[t]], 5); return; }
+    const char* goals[] = {"Entra desde la orilla, junta mejoras y sé el último en pie", "Elige cualquier arma. Gana quien llegue a 20 kills", "", "Cada kill te da otra arma y otro poder. Termina la escalera", "", "", "Haz lo que quieras: abre el panel con F1"};
+    if (IsSmall(m.config.mode) && me >= 0 && !m.fighters[me].active) { Say(ModeName(m.config.mode), "Esta la ves desde la grada. Te toca en las siguientes", ink::Gold, 5); return; }
+    if (m.config.mode == GameMode::Duel) { Say(ModeName(m.config.mode), TextFormat("Gana quien llegue a %d kills", m.TeamGoal()), ink::Gold, 4); return; }
+    if (HasTeams(m.config.mode) && me >= 0) { const int t = m.fighters[me].team; Say(std::string("Eres de los ") + kTeamNames[t], TextFormat("Ganan los primeros en juntar %d kills entre todos", m.TeamGoal()), kTeamColors[kTeamInk[t]], 5); return; }
     Say(m.config.mode == GameMode::Chaos ? m.map.name : ModeName(m.config.mode), goals[static_cast<int>(m.config.mode)], ink::Gold, 4);
 }
 
@@ -339,9 +341,9 @@ void View::Consume(const Match& m, const std::vector<Event>& events, int me) {
                     case News::ChestsBack: Say("¡Los cofres se cerraron!", "Todos tienen un poder nuevo. Ábrelos otra vez", ink::Gold, 3); sfx_.Play(Snd::Chest, .7f); sfx_.Speak("cofres", 1); break;
                     case News::Streak: Say("¡" + (e.b == me ? std::string("Llevas ") : who + " lleva ") + std::to_string(e.c) + " seguidos!", e.b == me ? "" : "Que alguien lo detenga", {255, 120, 90, 255}, 2.4f); sfx_.Play(Snd::Streak, .6f); sfx_.Play(Snd::Wow, e.b == me ? .7f : .4f); sfx_.Speak("racha_" + std::to_string(e.c), 1); break;
                     case News::Champion: {  // the stadium explodes; the logo and the chant follow in the application
-                        const bool teams = m.config.mode == GameMode::Teams;
+                        const bool teams = HasTeams(m.config.mode);
                         sfx_.Play(Snd::Goal, 1);
-                        if (teams && e.b < kContestants) sfx_.Speak(m.fighters[e.b].team ? "gana_azul" : "gana_rojo", 4); else sfx_.Speak(e.b == me ? "ganaste" : "campeon", 4);
+                        if (teams && m.config.mode != GameMode::Duel && e.b < kContestants) sfx_.Speak(m.fighters[e.b].team ? "gana_azul" : "gana_rojo", 4); else sfx_.Speak(e.b == me ? "ganaste" : "campeon", 4);
                         break;
                     }
                     default: break;
@@ -639,7 +641,7 @@ void View::DrawFighter(const Match& m, int i, int me) {
     const float size = static_cast<float>(kFrameSize), big = f.scale;
     if (IsGiant(f.kind)) { DrawGiant(m, i); return; }
     if (b.onGround) DrawEllipse(static_cast<int>(feet.x), static_cast<int>(feet.y), 7 * big, 1.6f * big, Dim(BLACK, .3f));
-    if (m.config.mode == GameMode::Teams && !f.kind) {  // the side of each one, at a glance
+    if (HasTeams(m.config.mode) && !f.kind) {  // the side of each one, at a glance
         BeginBlendMode(BLEND_ADDITIVE); art_.DrawGlow({feet.x, feet.y - 9}, 19, Dim(TeamColor(f), .55f)); EndBlendMode();
         if (i != me && me >= 0 && f.team == m.fighters[me].team) { const float y = feet.y - 43 + std::sin(time_ * 4) * 1.5f; for (int k = 0; k < 4; ++k) DrawRectangleRec({feet.x - 4 + k, y + k, 8.0f - 2 * k, 1}, ink::Good); }
     }
@@ -1055,20 +1057,22 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
         const int s = std::max(0, static_cast<int>(std::ceil(m.TimeLimit() - m.time))), lead = m.Leader(), goal = ladder ? kLadder : kDeathmatchKills;
         left = TextFormat("%s   %d:%02d", ModeName(m.config.mode), s / 60, s % 60);
         zone = TextFormat("Tú %d / %d", me >= 0 ? m.fighters[me].kills : 0, goal);
-        if (m.config.mode == GameMode::Teams) { zone = TextFormat("Rojos %d   -   %d Azules", m.TeamScore(0), m.TeamScore(1)); left = TextFormat("A %d kills   %d:%02d", m.TeamGoal(), s / 60, s % 60); }
+        if (HasTeams(m.config.mode)) { zone = TextFormat("Rojos %d   -   %d Azules", m.TeamScore(0), m.TeamScore(1)); left = TextFormat("A %d kills   %d:%02d", m.TeamGoal(), s / 60, s % 60); }
         else if (lead >= 0 && lead != me) zone += TextFormat("    %s %d", m.fighters[lead].name.c_str(), m.fighters[lead].kills); else if (lead == me && m.fighters[lead].kills) zone += "    ¡Vas ganando!";
     }
     const float tw = std::max(TextWidth(zone.c_str()), 96.0f) + 20;
     Panel({(kUiW - tw) * .5f, 5, tw, 31}, Dim(ink::Night, .8f), Dim(ink::Line, .8f));
     Text(left.c_str(), kUiW * .5f, 9, 10, ink::Gold, Align::Center);
-    if (m.config.mode == GameMode::Teams) {  // two big scores, one at each side
+    if (HasTeams(m.config.mode)) {  // two big scores, one at each side
         for (int t = 0; t < 2; ++t) {
-            const Color tc = kTeamColors[kTeamInk[t]]; const float x = kUiW * .5f + (t ? 52.0f : -104.0f); const bool mine = me >= 0 && m.fighters[me].team == t;
+            const Color tc = kTeamColors[kTeamInk[t]]; const float x = kUiW * .5f + (t ? 52.0f : -104.0f); const bool mine = me >= 0 && m.fighters[me].active && m.fighters[me].team == t;
             Panel({x, 5, 52, 31}, Mix(ink::Night, tc, .45f), mine ? WHITE : tc);
             Text(std::to_string(m.TeamScore(t)).c_str(), x + 26, 5, 20, WHITE, Align::Center); Text(kTeamNames[t], x + 26, 24, 10, Mix(tc, WHITE, .5f), Align::Center);
         }
         const int a = m.TeamScore(0), b = m.TeamScore(1), us = me >= 0 ? m.fighters[me].team : 0; const bool ahead = us ? b > a : a > b;
-        Text(a == b ? "Empatados" : ahead ? "¡Van ganando!" : "Van perdiendo", kUiW * .5f, 21, 10, a == b ? ink::Dim : ahead ? ink::Good : ink::Bad, Align::Center);
+        const bool alone = m.config.mode == GameMode::Duel;
+        if (me >= 0 && !m.fighters[me].active) Text(a == b ? "Empatados" : TextFormat("Ganan los %s", kTeamNames[b > a]), kUiW * .5f, 21, 10, ink::Dim, Align::Center);
+        else Text(a == b ? "Empatados" : ahead ? (alone ? "¡Vas ganando!" : "¡Van ganando!") : alone ? "Vas perdiendo" : "Van perdiendo", kUiW * .5f, 21, 10, a == b ? ink::Dim : ahead ? ink::Good : ink::Bad, Align::Center);
     } else
     Text(zone.c_str(), kUiW * .5f, 21, 10, m.zone.shrinking ? Color{224, 156, 255, 255} : ink::Dim, Align::Center);
     float ty = 39;
@@ -1085,7 +1089,7 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
     }
 
     DrawMinimap(m, me, {kUiW - 136, 7, 130, 62});
-    if (!meter.empty()) { const float w = TextWidth(meter.c_str()) + 10; DrawRectangleRec({kUiW - 140 - w, 7, w, 14}, Dim(ink::Night, .7f)); Text(meter.c_str(), kUiW - 145, 9, 10, ink::Text, Align::Right); }
+    if (!meter.empty()) { const float w = TextWidth(meter.c_str()) + 10, my = HasTeams(m.config.mode) ? 39.0f : 7.0f; DrawRectangleRec({kUiW - 140 - w, my, w, 14}, Dim(ink::Night, .7f)); Text(meter.c_str(), kUiW - 145, my + 2, 10, ink::Text, Align::Right); }
     linksBottom_ = 78; DrawLinks();
     float fy = linksBottom_;
     for (const Feed& f : feed_) {
@@ -1203,7 +1207,7 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
         for (size_t k = 0; k < order.size(); ++k) { const Fighter& o = m.fighters[order[k]]; const float ry = y + 24 + k * 17; const bool in = o.alive || o.respawn > 0;
             if (order[k] == me) { DrawRectangleRec({174, ry - 1, 292, 16}, Dim(ink::Gold, .22f)); if (mine > static_cast<int>(k)) Text(TextFormat("%d.", mine + 1), 184, ry + 2, 10, ink::Gold, Align::Right); }
             BeginScissorMode(178, static_cast<int>(ry) - 1, 24, 15); art_.DrawCharacter(o.outfit, o.color, 0, {190, ry + 21}, false, in ? WHITE : Dim(WHITE, .35f)); EndScissorMode();
-            const Color c = m.config.mode == GameMode::Teams ? Mix(TeamColor(o), WHITE, .45f) : in ? ink::Text : Color{112, 104, 140, 255}; Text(o.name.c_str(), 204, ry + 2, 10, c); Text(TextFormat("%d", o.kills), 380, ry + 2, 10, c, Align::Right); Text(TextFormat("%d", static_cast<int>(o.damageDone)), 456, ry + 2, 10, c, Align::Right); }
+            const Color c = HasTeams(m.config.mode) ? Mix(TeamColor(o), WHITE, .45f) : in ? ink::Text : Color{112, 104, 140, 255}; Text(o.name.c_str(), 204, ry + 2, 10, c); Text(TextFormat("%d", o.kills), 380, ry + 2, 10, c, Align::Right); Text(TextFormat("%d", static_cast<int>(o.damageDone)), 456, ry + 2, 10, c, Align::Right); }
     }
 }
 }  // namespace ac::royale

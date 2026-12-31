@@ -175,9 +175,19 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
         "Mango", "Nitro", "Oso", "Pimienta", "Quásar", "Ráfaga", "Salsa", "Tornado", "Uranio", "Volcán", "Atómico", "Yeti", "Zombi", "Aguijón", "Bisonte",
         "Ciclón", "Duende", "Erizo", "Faro", "Gorila", "Hacha", "Imán", "Jabalí", "Kraken", "Limón", "Martillo", "Ninja", "Ogro", "Pulpo", "Rey"};
     config = cfgIn; theme = arena.theme; replica_ = replica;
+    // Who plays: everybody who fits. In the tiny modes the others watch, and the seed says whose turn it is.
+    std::vector<int> people, seats; for (int i = 0; i < static_cast<int>(humans.size()); ++i) if (humans[i].active) people.push_back(i);
+    const int persons = static_cast<int>(people.size()), least = IsSmall(config.mode) ? MostFighters(config.mode) : config.mode == GameMode::Test ? 1 : 2;
+    int total = std::max(cfgIn.totalFighters, config.mode == GameMode::Teams && config.together && persons > 1 ? persons * 2 : persons);  // rivals enough for all the friends
+    total = std::clamp(total, least, MostFighters(config.mode)); if (HasTeams(config.mode)) total += total % 2;
+    config.totalFighters = total;
+    const int first = IsSmall(config.mode) && persons > total ? static_cast<int>(config.seed % static_cast<uint32_t>(persons)) : 0;
+    for (int k = 0; k < std::min(total, persons); ++k) seats.push_back(people[static_cast<size_t>((first + k) % persons)]);
+    for (int i = 0; static_cast<int>(seats.size()) < total; ++i) if (std::find(people.begin(), people.end(), i) == people.end()) seats.push_back(i);
+    std::sort(seats.begin(), seats.end());
     // A crowd gets the whole arena; a few people, only its heart.
     map = MapFor(arena, config.mode == GameMode::Test || (config.mode == GameMode::Chaos && config.totalFighters > 32));
-    if (Crossfire()) {  // the quick modes: a launch pad every few steps, wherever there is air above
+    if (Crossfire() && !IsSmall(config.mode)) {  // the quick modes: a launch pad every few steps, wherever there is air above
         const int wide = world::MapWidth(map), high = world::MapHeight(map);
         for (int y = 14; y < high - 1; ++y) for (int x = 6 + (y * 7) % 11; x < wide - 6; ++x) {
             auto& row = map.rows[static_cast<size_t>(y)]; const std::string& floor = map.rows[static_cast<size_t>(y + 1)];
@@ -201,7 +211,7 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
     const float w = world::MapWidth(map) * kTile, h = world::MapHeight(map) * kTile;
     const GameMode mode = config.mode;
     std::vector<Vector2> spawns;
-    const int total = std::clamp(cfgIn.totalFighters, mode == GameMode::Test ? 1 : 2, MostFighters(mode)), room = std::max(total, 12);
+    const int room = std::max(total, 12);
     if (mode == GameMode::Chaos) {  // everybody arrives from the edges and fights towards the centre
         spawns = nav.SpreadPoints(room > 30 ? room * 5 / 4 : room * 3, rng);
         auto edge = [&](Vector2 p) { return std::max(std::fabs(p.x / w - .5f), std::fabs(p.y / h - .5f) * .7f); };
@@ -231,7 +241,9 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
         ladder[i] = i ? options[rng.Range(0, static_cast<int>(options.size()) - 1)] : 0;
     }
     const int nameShift = rng.Range(0, kContestants - 1);
-    for (int i = 0; i < total && i < static_cast<int>(spawns.size()); ++i) {
+    for (int i : people) { fighters[i].name = humans[i].name; fighters[i].outfit = CleanOutfit(humans[i].outfit); fighters[i].color = humans[i].color; }
+    for (size_t k = 0; k < seats.size() && k < spawns.size(); ++k) {
+        const int i = seats[k];
         Fighter& f = fighters[i];
         const bool person = i < static_cast<int>(humans.size()) && humans[i].active;
         f.active = f.alive = true;
@@ -239,8 +251,8 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
         f.name = person ? humans[i].name : kBotNames[(i * 7 + nameShift) % kContestants];
         f.outfit = person ? CleanOutfit(humans[i].outfit) : RandomOutfit(rng);
         f.color = person ? humans[i].color : static_cast<uint8_t>(rng.Range(0, kColorCount - 1));
-        f.body.pos = {spawns[i].x - kBodySize.x * .5f, spawns[i].y + 8 - kBodySize.y};
-        f.aim = {spawns[i].x + 40, spawns[i].y};
+        f.body.pos = {spawns[k].x - kBodySize.x * .5f, spawns[k].y + 8 - kBodySize.y};
+        f.aim = {spawns[k].x + 40, spawns[k].y};
         SetStats(i);
         f.hp = f.stats.maxHp; f.shield = f.stats.shieldMax; f.body.dashes = f.stats.dashCharges;
         f.weapons = {0, -1};
@@ -248,16 +260,16 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
         f.invulnerable = 2;
         if (PickWeapons()) {
             f.weapons = {static_cast<int16_t>(rng.Range(1, kWeaponCount - 1)), static_cast<int16_t>(rng.Range(1, kWeaponCount - 1))};
-            for (int k = 0; k < 2; ++k) f.ammo[k] = static_cast<int16_t>(Weapon(f.weapons[k]).mag);
+            for (int h = 0; h < 2; ++h) f.ammo[h] = static_cast<int16_t>(Weapon(f.weapons[h]).mag);
         }
         if (Crossfire()) { f.items[0] = I_Hook; f.itemCount[0] = 1; }  // always there, to move faster
     }
-    if (mode == GameMode::Teams) {
+    if (HasTeams(mode)) {
         // People first, all together or shared out; the bots complete both sides.
         std::array<int, 2> size{}; int turn = 0;
-        for (bool people : {true, false}) for (int i = 0; i < kContestants; ++i) {
-            Fighter& f = fighters[i]; if (!f.active || f.human != people) continue;
-            f.team = static_cast<uint8_t>(!people ? size[1] < size[0] : config.together ? 0 : turn++ % 2);
+        for (bool person : {true, false}) for (int i = 0; i < kContestants; ++i) {
+            Fighter& f = fighters[i]; if (!f.active || f.human != person) continue;
+            f.team = static_cast<uint8_t>(!person ? size[1] < size[0] : config.together && mode != GameMode::Duel ? size[0] >= total / 2 : turn++ % 2);
             ++size[f.team]; f.color = kTeamInk[f.team];
         }
     }
@@ -594,7 +606,7 @@ void Match::Die(int slot, int killer, int weapon) {
             Emit(EventType::Step, killer, ladder[k.kills], k.Center(), {}, 0, k.kills);
         }
         if (config.mode == GameMode::Deathmatch && k.kills >= kDeathmatchKills) { Finish(killer); return; }
-        if (config.mode == GameMode::Teams && !k.kind && TeamScore(k.team) >= TeamGoal()) { Finish(Leader()); return; }
+        if (HasTeams(config.mode) && !k.kind && TeamScore(k.team) >= TeamGoal()) { Finish(Leader()); return; }
         if (k.alive && !k.kind) {
             ++k.streakKills;
             if (k.kills == 1 && chaos && std::none_of(fighters.begin(), fighters.begin() + kContestants, [&](const Fighter& o) { return &o != &k && o.kills > 0; })) Tell(News::FirstBlood, killer);
@@ -656,7 +668,7 @@ int Match::TeamScore(int team) const {
 
 int Match::Leader() const {
     int best = -1, side = -1;
-    if (config.mode == GameMode::Teams) {  // the best one of the side that goes ahead
+    if (HasTeams(config.mode)) {  // the best one of the side that goes ahead
         std::array<float, 2> damage{}; for (int i = 0; i < kContestants; ++i) if (fighters[i].active) damage[fighters[i].team] += fighters[i].damageDone;
         const int a = TeamScore(0), b = TeamScore(1); side = a != b ? b > a : damage[1] > damage[0];
     }
