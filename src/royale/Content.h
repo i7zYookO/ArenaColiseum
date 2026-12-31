@@ -10,16 +10,18 @@ namespace ac::royale {
 inline constexpr int kCharacterCount = 16;
 inline constexpr int kColorCount = 8;
 
-// Everybody shares one body. The clothes are parts of the sets (0 to 15), the
-// plain ones (kBasePart) or drawn by the player (kOwnPart). They never help.
-inline constexpr int kBasePart = kCharacterCount, kFirstCreatureLook = kBasePart + 1, kOwnPart = 255, kSkinCount = 9;
+// Everybody shares one body. The clothes are parts of the sets (0 to 15 and
+// 17 to 66), the plain ones (kBasePart) or drawn by the player (kOwnPart). They never help.
+inline constexpr int kBasePart = kCharacterCount, kPartCount = kBasePart + 51, kFirstCreatureLook = 100, kOwnPart = 255, kSkinCount = 9;
+inline constexpr int kBackCount = 17, kTrailCount = 17;  // 0 is nothing
 inline constexpr int kSpriteW = 14, kSpriteH = 13, kHeadRows = 9;  // then the chest; two more letters colour the leg and the boot
 inline constexpr int kSpriteLetters = kSpriteW * kSpriteH + 2;
 struct Outfit {
     uint8_t head{kBasePart}, chest{kBasePart}, legs{kBasePart}, skin{0};
+    uint8_t back{0}, trail{0};  // 0: nothing
     std::string sprite;
-    static Outfit Set(int id) { const uint8_t i = static_cast<uint8_t>(id); return {i, i, i, 0, {}}; }
-    bool operator==(const Outfit& o) const { return head == o.head && chest == o.chest && legs == o.legs && skin == o.skin && sprite == o.sprite; }
+    static Outfit Set(int id) { const uint8_t i = static_cast<uint8_t>(id); return {i, i, i, 0, 0, 0, {}}; }
+    bool operator==(const Outfit& o) const { return head == o.head && chest == o.chest && legs == o.legs && skin == o.skin && back == o.back && trail == o.trail && sprite == o.sprite; }
     bool operator!=(const Outfit& o) const { return !(*this == o); }
 };
 extern const char* const kSpriteInks;  // letters a drawing may use, '.' first

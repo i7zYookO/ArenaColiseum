@@ -204,8 +204,14 @@ if (BUILD_TESTING)
     add_test(NAME royale_chaos_${slice} COMMAND ArenaRoyaleTest chaos 1 ${slice} 4)
   endforeach()
   # Manual: renders bot matches to reports/screenshots for a visual check.
+  add_executable(ArenaArtSheets tests/ArtSheets.cpp src/royale/Content.cpp src/royale/Weapons.cpp src/royale/Perks.cpp src/royale/Arenas.cpp src/royale/ArenaWorlds.cpp
+    src/royale/Match.cpp src/royale/Powers.cpp src/royale/Creatures.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/royale/Art.cpp src/royale/ArtThemes.cpp src/royale/ArtGiants.cpp
+    src/world/Map.cpp src/world/Collision.cpp)
+  target_include_directories(ArenaArtSheets PRIVATE "${CMAKE_BINARY_DIR}/generated" src)
+  target_link_libraries(ArenaArtSheets PRIVATE raylib)
+
   add_executable(ArenaRoyalePreview tests/RoyalePreview.cpp src/royale/Content.cpp src/royale/Weapons.cpp src/royale/Perks.cpp src/royale/Arenas.cpp src/royale/ArenaWorlds.cpp src/royale/ArenaFile.cpp
-    src/royale/Match.cpp src/royale/Powers.cpp src/royale/Creatures.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/royale/Art.cpp src/royale/Sfx.cpp src/royale/Ui.cpp src/royale/View.cpp src/royale/Weather.cpp
+    src/royale/Match.cpp src/royale/Powers.cpp src/royale/Creatures.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/royale/Art.cpp src/royale/ArtThemes.cpp src/royale/ArtGiants.cpp src/royale/Sfx.cpp src/royale/Ui.cpp src/royale/View.cpp src/royale/Weather.cpp
     src/world/Map.cpp src/world/Collision.cpp src/render/Assets.cpp)
   target_include_directories(ArenaRoyalePreview PRIVATE "${CMAKE_BINARY_DIR}/generated" src)
   target_link_libraries(ArenaRoyalePreview PRIVATE raylib)

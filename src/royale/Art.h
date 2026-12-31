@@ -39,9 +39,8 @@ public:
     void DrawCharacter(const Outfit& outfit, int color, int frame, Vector2 feet, bool left, Color tint = WHITE, float scale = 1, bool silhouette = false);
     // The arm that holds the weapon, from the shoulder to the hand.
     void DrawArm(const Outfit& outfit, int color, Vector2 shoulder, Vector2 hand, float scale, Color tint = WHITE);
-    // The giant boss: its trunk, 150x240 with the core in the middle, and one fist.
-    Texture2D GiantBody() const { return giant_; }
-    Texture2D GiantFist() const { return fist_; }
+    // A boss of an event: its body, or what it moves apart (a fist, a wing...).
+    Texture2D Giant(int kind, bool part);
     // The grip of the weapon is placed at `hand` and it points along `angle`.
     void DrawWeapon(int weapon, Vector2 hand, float angle, float scale = 1, Color tint = WHITE, int skin = 0);
     void DrawWeaponIcon(int weapon, Rectangle box, Color tint = WHITE, int skin = 0);
@@ -60,11 +59,11 @@ private:
     void PaintMap(const RenderTexture2D& rt, const world::Map& map, royale::Theme theme, int x0, int y0, int x1, int y1);
     Texture2D WeaponTexture(int weapon, int skin);
     std::map<std::string, Texture2D> characters_, silhouettes_;
-    std::map<int, Texture2D> skins_;
+    std::map<int, Texture2D> skins_, giants_;
     std::array<Texture2D, kWeaponCount> weapons_{};
     std::array<ThemeArt, kThemeCount> themes_{};
     std::array<bool, kThemeCount> themeReady_{};
-    Texture2D perks_{}, chests_{}, glow_{}, heart_{}, whiteCharacters_{}, giant_{}, fist_{};
+    Texture2D perks_{}, chests_{}, glow_{}, heart_{}, whiteCharacters_{};
 };
 const char* SkinName(int skin);
 Color InkColor(char letter, int color);     // of a drawing; '.' is transparent

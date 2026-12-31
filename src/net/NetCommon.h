@@ -6,7 +6,7 @@
 
 namespace ac::net {
 
-static constexpr uint32_t PROTOCOL_VERSION = 7;
+static constexpr uint32_t PROTOCOL_VERSION = 8;
 static constexpr int CUSTOM_ARENA = 255;
 static constexpr uint16_t DEFAULT_PORT = 7777;
 static constexpr int MAX_PLAYERS = 8;
@@ -40,7 +40,8 @@ struct NetPlayerInput {
     uint8_t flags{0};
     float aimX{0}, aimY{0};
     // Presses are counters, so a lost datagram never swallows one.
-    uint8_t interact{0}, swap{0}, reload{0}, choose{0}, choice{0};
+    uint8_t interact{0}, swap{0}, reload{0}, choose{0}, choice{0}, use{0};
+    uint8_t extra{0};  // bits 0-1: which pocket, bit 2: for which hand
     // Each PC moves its own fighter; the host checks and decides everything else.
     uint8_t epoch{0};
     float posX{0}, posY{0}, velX{0}, velY{0};
@@ -48,7 +49,7 @@ struct NetPlayerInput {
 };
 
 // What a fighter wears. The drawing is only used by the parts set to 255.
-struct NetOutfit { uint8_t head{16}, chest{16}, legs{16}, skin{0}; char sprite[186]{}; };
+struct NetOutfit { uint8_t head{16}, chest{16}, legs{16}, skin{0}, back{0}, trail{0}; char sprite[186]{}; };
 
 struct NetLobbyUpdate {
     PacketHeader header{PacketType::LobbyUpdate};
@@ -80,7 +81,7 @@ struct NetJoinInfo {
 #pragma pack(pop)
 
 static_assert(sizeof(PacketHeader) == 1, "Unexpected packet header layout");
-static_assert(sizeof(NetPlayerInput) == 43, "Unexpected player input wire layout");
+static_assert(sizeof(NetPlayerInput) == 45, "Unexpected player input wire layout");
 static_assert(sizeof(NetGameStart) == 9, "Unexpected game start wire layout");
 
 struct ChatEntry { std::string sender; std::string text; };
