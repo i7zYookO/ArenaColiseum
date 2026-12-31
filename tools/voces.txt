@@ -1,6 +1,6 @@
 # Lo que dicen los locutores: nombre | voz | tono % | velocidad % | texto
 bienvenida_1|Pablo|12|112|¡Bienvenidos al coliseo! ¡Que empiece el show!
-bienvenida_2|Laura|10|112|¡Cien luchadores, un solo campeón! ¡Arrancamos!
+bienvenida_2|Laura|10|112|¡Setenta y cinco luchadores, un solo campeón! ¡Arrancamos!
 bienvenida_3|Pablo|12|114|¡Damas y caballeros! ¡Esto es Arena Coliseum!
 duelo_libre|Laura|10|114|¡Deathmatch! ¡El primero en llegar a veinte gana!
 escalera|Pablo|12|114|¡Gun Game! ¡Cada víctima, un arma nueva!
@@ -104,3 +104,7 @@ jefe_36|Pablo|6|98|¡La Nave Nodriza!
 jefe_37|Pablo|6|98|¡El Kraken de las Nubes!
 jefe_38|Pablo|6|98|¡La Araña Titánica!
 jefe_39|Pablo|6|98|¡La Gelatina Colosal!
+equipos|Pablo|12|114|¡Duelo por equipos! ¡Rojos contra azules!
+gana_rojo|Pablo|16|108|¡Victoria para el equipo rojo! ¡Qué partidazo!
+gana_azul|Laura|16|108|¡Victoria para el equipo azul! ¡Qué partidazo!
+descanso|Laura|10|114|¡La zona descansa! ¡Un minuto para respirar!
