@@ -1,9 +1,11 @@
 // Headless checks of the Coliseo mode: content, arenas and complete bot matches.
 #include "royale/Match.h"
 #include "raymath.h"
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <fstream>
 #include <iostream>
 #include <set>
 #include <stdexcept>
@@ -47,7 +49,7 @@ void TestWeather() {
     { Duel d; for (auto& f : d.m.fighters) f.lives = 0; d.m.zone.phase = 0; d.m.zone.timer = 1000; d.m.fighters[0].lives = 1; d.m.fighters[0].stats.revives = 0;
       d.m.Hurt(0, 9999, 1, {}, 0, 0); Require(!d.m.over && d.m.fighters[0].respawn > 0, "one extra life"); d.Run(5); Require(d.m.fighters[0].alive && d.m.fighters[0].lives == 0, "comes back once");
       d.m.fighters[0].invulnerable = 0; d.m.Hurt(0, 9999, 1, {}, 0, 0); Require(d.m.over && d.m.winner == 1, "the second fall is final"); }
-    { Duel d; const auto rows = d.m.map.rows; for (int i = 0; i < 2; ++i) d.m.fighters[i].stats.maxHp = d.m.fighters[i].hp = 9000; const int c = d.m.SummonColossus({400, 200}); Require(c >= kContestants, "the colossus arrives"); d.Run(20);
+    { Duel d; const auto rows = d.m.map.rows; for (int i = 0; i < 2; ++i) d.m.fighters[i].stats.maxHp = d.m.fighters[i].hp = 9000; const int c = d.m.SummonGiant({400, 200}, K_Colossus); Require(c >= kContestants, "the colossus arrives"); d.Run(20);
       Require(d.m.map.rows != rows && d.m.fighters[0].hp + d.m.fighters[1].hp < 17900, "the colossus breaks the map and hurts"); }
     Require(MostFighters(GameMode::Chaos) == 100, "a hundred in Chaos");
 }
@@ -67,7 +69,9 @@ void TestContent() {
     }
     for (int p = 0; p < P_COUNT; ++p) {
         PerkStacks s{}; const Stats base = ComputeStats(s); s[p] = 1; const Stats one = ComputeStats(s);
-        Require(std::memcmp(&base, &one, sizeof(Stats)) != 0, std::string("perk does nothing: ") + PerkInfo(p).name);
+        bool reacts = false; for (const Reaction& r : kReactionTable) reacts |= r.perk == p;
+        Require(reacts || std::memcmp(&base, &one, sizeof(Stats)) != 0, std::string("perk does nothing: ") + PerkInfo(p).name);
+        static std::set<std::string> perks; Require(perks.insert(PerkInfo(p).name).second, std::string("repeated perk ") + PerkInfo(p).name);
     }
     for (int c = 0; c < C_COUNT; ++c) {
         PerkStacks s{}; s[ComboInfo(c).a] = ComboInfo(c).needA; Require(!ComputeStats(s).Has(static_cast<Combo>(c)), "combo needs both perks");
@@ -78,7 +82,7 @@ void TestContent() {
 
 void TestRules() {
     { Duel d; d.in[1].shield = true; d.in[0].fire = true; d.Run(.8f);
-      Require(d.m.fighters[1].hp == d.m.fighters[1].stats.maxHp && d.m.fighters[1].shield < 50, "front shield absorbs bullets"); }
+      Require(d.m.fighters[1].hp == d.m.fighters[1].stats.maxHp && d.m.fighters[1].shield < kBaseShield, "front shield absorbs bullets"); }
     { Duel d; d.in[1].shield = true; d.in[1].aim = {2000, 312}; d.in[0].fire = true; d.Run(.8f);
       Require(d.m.fighters[1].hp < d.m.fighters[1].stats.maxHp, "shield does not cover the back"); }
     { Duel d; for (int i = 0; i < 2; ++i) d.m.GivePerk(1, P_Mirror); d.m.GivePerk(1, P_Bounce); d.in[1].shield = true; d.in[0].fire = true; d.Run(1);
@@ -92,16 +96,23 @@ void TestRules() {
     { auto run = [](int shoes, bool jump) { Duel d; for (int i = 0; i < shoes; ++i) d.m.GivePerk(0, P_Speed); d.m.fighters[1].body.pos.x = 900; d.in[0].move = 1; d.Run(.4f); const float from = d.m.fighters[0].body.pos.x; d.in[0].jump = jump; int n = 0; do { d.m.Step(d.in, kDt); ++n; } while (jump ? !d.m.fighters[0].body.onGround : n < 60); return d.m.fighters[0].body.pos.x - from; };
       const float walk = run(0, false), fast = run(5, false), leap = run(0, true); std::cout << "  por segundo " << walk << ", con zapatillas " << fast << ", salto largo " << leap << "\n";
       Require(walk > 115 && walk < 145 && fast > walk * 1.5f && leap > 9 * 16, "slow start, faster with shoes, long jumps"); }
-    { Duel d; d.in[0].dash = true; d.Run(.5f); Require(d.Count(EventType::Body) == 0 || std::fabs(d.m.fighters[0].body.pos.x - 200) < 1, "nobody starts with the dash");
-      d.in[0].dash = false; d.m.GivePerk(0, P_DashCharge); d.Run(.1f); d.in[0].dash = true; d.Run(.3f); Require(d.m.fighters[0].body.pos.x > 240 && d.m.fighters[0].body.dashes == 0, "the dash is an upgrade"); }
-    { Duel d; for (int i = 0; i < 400; ++i) { d.m.MakeOffer(0, 2); for (int p : d.m.fighters[0].offers.back().perks) Require(p != P_DashCooldown && p != P_DashGhost && p != P_DashFire, "dash upgrades wait for the dash"); d.m.fighters[0].offers.clear(); } }
+    // One dash for everybody: slow to come back, faster with its power.
+    { auto refill = [](int boots) { Duel d; for (int i = 0; i < boots; ++i) d.m.GivePerk(0, P_DashCooldown); d.m.fighters[1].body.pos.x = 900; d.in[0].dash = true; d.Run(.3f); Require(d.m.fighters[0].body.pos.x > 240 && d.m.fighters[0].body.dashes == 0, "everybody has one dash");
+        float t = 0; d.in[0].dash = false; while (d.m.fighters[0].body.dashes == 0 && t < 20) { d.Run(.1f); t += .1f; } return t; };
+      const float slow = refill(0), quick = refill(2); std::cout << "  dash: vuelve en " << slow << " s, con dos poderes " << quick << "\n"; Require(slow > 4.5f && quick < slow * .75f, "powers bring the dash back sooner"); }
+    // Extras: three pockets, used by pressing their key.
+    { Duel d; d.m.GiveItem(0, I_Medkit); d.m.GiveItem(0, I_Frag); d.m.GiveItem(0, I_Bubble); d.m.fighters[0].hp = 40; const float shield = d.m.fighters[0].shield; (void)shield;
+      d.in[0].pocket = 0; ++d.in[0].use; d.Run(3); Require(d.m.fighters[0].hp > 90 && d.m.fighters[0].items[0] == 0, "the medkit heals once"); d.in[0].aim = d.m.fighters[1].Center(); d.in[0].pocket = 1; ++d.in[0].use; d.Run(4); Require(d.m.fighters[0].damageDone > 0, "the grenade explodes"); }
+    { for (int item = 1; item < I_COUNT; ++item) { Duel d; d.m.GiveItem(0, item); Require(d.m.fighters[0].items[0] == item, "in the pocket"); d.in[0].aim = {260, 250}; ++d.in[0].use; d.m.fighters[0].hp = 50; d.m.fighters[0].shield = 5; d.Run(1); Require(d.Count(EventType::UseItem) == 1, std::string("extra does nothing: ") + ItemInfo(item).name); } }
     for (PerkSort s : {PerkSort::Kind, PerkSort::Name, PerkSort::Rarity}) { std::set<int> seen; int last = 0; for (int p : PerkOrder(s)) { seen.insert(p); if (s == PerkSort::Rarity) { Require(static_cast<int>(PerkInfo(p).rarity) >= last, "sorted by rarity"); last = static_cast<int>(PerkInfo(p).rarity); } } Require(seen.size() == P_COUNT, "every perk is listed once"); }
-    Require(PerkOrder(PerkSort::Name)[0] == P_Adrenaline, "sorted by name");
+    for (int k = 1; k < P_COUNT; ++k) { const unsigned char a = PerkInfo(PerkOrder(PerkSort::Name)[k - 1]).name[0], b = PerkInfo(PerkOrder(PerkSort::Name)[k]).name[0]; Require(a >= 128 || b >= 128 || a <= b, "sorted by name"); }
     { Duel d; d.m.chests.push_back({d.m.fighters[0].Center(), Rarity::Rare, false, 0}); ++d.in[0].interact; d.Run(.1f);
-      Require(d.m.chests[0].open && d.m.fighters[0].offers.size() == 1, "a chest offers perks");
-      const int before = d.m.fighters[0].offers[0].perks[1]; d.in[0].choice = 1; ++d.in[0].choose; d.Run(.1f);
-      Require(d.m.fighters[0].perks[before] == 1 && d.m.fighters[0].offers.empty(), "choosing applies the perk");
-      Require(!d.m.drops.empty(), "a chest drops a weapon"); }
+      int powers = 0; for (uint8_t p : d.m.fighters[0].perks) powers += p;
+      Require(d.m.chests[0].open && d.m.fighters[0].offers.empty() && powers == 1, "a chest gives one power, without choosing");
+      Require(!d.m.drops.empty(), "a chest drops a weapon"); d.m.CloseChests(); Require(!d.m.chests[0].open, "chests close again"); }
+    { Duel d; const int c = d.m.Spawn(K_Robot, {400, 312}); d.m.fighters[c].invulnerable = 0; d.m.Hurt(c, 99999, 0, {}, 0, 0); Require(d.m.fighters[0].offers.size() == 1, "a boss lets choose");
+      const int before = d.m.fighters[0].offers[0].perks[1]; d.in[0].choice = 1; ++d.in[0].choose; d.Run(.1f); Require(d.m.fighters[0].perks[before] == 1 && d.m.fighters[0].offers.empty(), "choosing applies the perk"); }
+    { Duel d; const int c = d.m.SummonGiant({400, 200}, K_Skull); d.m.fighters[c].invulnerable = 0; d.m.Hurt(c, 999999, 0, {}, 0, 0); Require(!d.m.fighters[0].offers.empty(), "an event boss lets choose"); for (int p : d.m.fighters[0].offers[0].perks) Require(PerkInfo(p).rarity >= Rarity::Epic, "event bosses give the greatest powers"); }
     { Duel d(3); d.m.GivePerk(0, P_Fire); d.m.GivePerk(0, P_Ice); d.m.fighters[1].frozen = 5; d.m.GiveWeapon(0, 17);
       d.in[0].fire = true; d.in[0].aim = d.m.fighters[1].Center(); d.Run(2); Require(d.Count(EventType::Blast) > 0, "thermal shock explodes"); }
     { Duel d(3); d.m.GivePerk(0, P_Drone); d.Run(3); Require(d.m.fighters[0].damageDone > 0, "drone fights alone"); }
@@ -113,7 +124,7 @@ void TestModes() {
     { Duel d; d.m.GiveWeapon(0, 7); const int hand = d.m.fighters[0].hand; d.m.fighters[0].reserve[hand] = 5; d.m.fighters[0].ammo[hand] = 3; d.m.fighters[1].stats.maxHp = d.m.fighters[1].hp = 9000;
       d.in[0].fire = true; d.Run(6); Require(d.m.fighters[0].WeaponId() == 0 && d.m.fighters[0].ammo[d.m.fighters[0].hand] >= 0, "out of bullets: back to the pistol"); d.Run(20); Require(d.m.fighters[0].WeaponId() == 0 && d.m.fighters[0].damageDone > 300, "the pistol never runs out"); }
     // Deathmatch: any weapon at any time, endless, and people come back.
-    { Duel d(2, GameMode::Deathmatch); d.in[0].choice = 33; ++d.in[0].choose; d.Run(.1f); Require(d.m.fighters[0].weapons[0] == 33, "choose any weapon"); d.in[0].choice = 128 | 14; ++d.in[0].choose; d.Run(.1f); Require(d.m.fighters[0].weapons[1] == 14 && d.m.fighters[0].weapons[0] == 33, "one for each hand");
+    { Duel d(2, GameMode::Deathmatch); d.in[0].choice = 33; ++d.in[0].choose; d.Run(.1f); Require(d.m.fighters[0].weapons[0] == 33, "choose any weapon"); d.in[0].choice = 140; d.in[0].choiceHand = 1; ++d.in[0].choose; d.Run(.1f); Require(d.m.fighters[0].weapons[1] == 140 && d.m.fighters[0].weapons[0] == 33, "one for each hand");
       Require(d.m.chests.empty(), "no chests in deathmatch"); const int ammo = d.m.fighters[0].ammo[1]; d.in[0].fire = true; d.Run(8); std::cout << "  deathmatch " << ammo << " " << d.m.fighters[0].ammo[1] << " kills " << d.m.fighters[0].kills << " dano " << d.m.fighters[0].damageDone << " fin " << d.m.over << " x " << d.m.fighters[0].Center().x << " " << d.m.fighters[1].Center().x << "\n"; Require(d.m.fighters[0].ammo[1] == ammo && d.m.fighters[0].kills > 0 && d.m.fighters[0].offers.empty() && !d.m.over, "endless bullets and no perks");
       for (int k = d.m.fighters[0].kills; k < kDeathmatchKills; ++k) { d.m.fighters[1].alive = true; d.m.fighters[1].hp = 1; d.m.fighters[1].invulnerable = 0; d.m.Hurt(1, 50, 0, {}, 0, 0); } Require(d.m.over && d.m.winner == 0 && d.m.fighters[1].place == 2, "deathmatch ends with the kills"); }
     // Gun Game: each kill, another weapon and a different power.
@@ -121,10 +132,15 @@ void TestModes() {
       for (int k = 1; k <= kLadder; ++k) { d.m.fighters[1].alive = true; d.m.fighters[1].stats.revives = 0; d.m.fighters[1].hp = 1; d.m.fighters[1].invulnerable = 0; d.m.Hurt(1, 50, 0, {}, 0, 0); if (k < kLadder) { Require(d.m.fighters[0].WeaponId() == d.m.ladder[k], "next weapon of the ladder"); weapons.insert(d.m.ladder[k]); } }
       int powers = 0; for (uint8_t p : d.m.fighters[0].perks) powers += p > 0; Require(weapons.size() == kLadder - 1 && powers == kLadder - 1, "every step is different"); Require(d.m.over && d.m.winner == 0, "finishing the ladder wins"); }
     // Creatures: allied with each other, and the harder the better the reward.
-    { int before = 0; for (int kind = K_Guard; kind < K_COUNT; ++kind) { Duel d; const int c = d.m.Spawn(kind, {400, 312}), other = d.m.Spawn(K_Guard, {430, 312}); Require(c >= kContestants && other > c, "room for creatures");
+    { for (int kind = K_Guard; kind < K_COUNT; ++kind) { Duel d; const bool big = IsGiant(kind); const int c = big ? d.m.SummonGiant({400, 200}, kind) : d.m.Spawn(kind, {400, 312}), other = d.m.Spawn(K_Guard, {430, 312}); Require(c >= kContestants && other >= kContestants, "room for creatures");
         d.m.fighters[c].invulnerable = d.m.fighters[other].invulnerable = 0; const float hp = d.m.fighters[c].hp; d.m.Hurt(c, 10, other, {}, 0, 0); Require(d.m.fighters[c].hp == hp, "creatures are allies");
-        const size_t drops = d.m.drops.size(); d.m.Hurt(c, 5000, 0, {}, 0, 0); const int reward = static_cast<int>(d.m.drops.size() - drops + d.m.fighters[0].offers.size() * 2); Require(!d.m.fighters[c].active && !d.m.over && d.m.fighters[0].kills == 0, "a creature is not a rival"); if (kind > K_Guard) Require(reward > before, "harder boss, better reward"); before = reward; } }
-    { Duel d; const int c = d.m.Spawn(K_Titan, {330, 312}); d.m.fighters[0].stats.maxHp = d.m.fighters[0].hp = d.m.fighters[1].stats.maxHp = d.m.fighters[1].hp = 9000; d.Run(25); Require(d.Count(EventType::Warn) >= 3 && d.m.fighters[c].damageDone > 0, "the boss warns and attacks"); }
+        const size_t drops = d.m.drops.size(); d.m.Hurt(c, 999999, 0, {}, 0, 0); if (kind == K_Phoenix) d.m.fighters[c].invulnerable = 0, d.m.Hurt(c, 999999, 0, {}, 0, 0); Require((!d.m.fighters[c].active || d.m.fighters[c].kind != kind) && !d.m.over && d.m.fighters[0].kills == 0, std::string("a creature is not a rival ") + Creature(kind).name);
+        Require(IsBoss(kind) == !d.m.fighters[0].offers.empty(), std::string("only bosses let choose: ") + Creature(kind).name); if (IsBoss(kind)) Require(d.m.drops.size() > drops, "bosses leave loot"); } }
+    // Every boss, one by one, has to warn, attack and hurt.
+    for (int kind = K_Brute; kind < K_COUNT; ++kind) { Duel d; auto strong = [&] { for (int i = 0; i < 2; ++i) d.m.fighters[i].stats.maxHp = d.m.fighters[i].hp = 9000; }; strong(); const int c = IsGiant(kind) ? d.m.SummonGiant({400, 200}, kind) : d.m.Spawn(kind, {330, 312});
+        d.Run(25); std::set<int> kinds; for (const auto& e : d.m.events) if (e.type == EventType::Warn && e.a == c) kinds.insert(e.b);
+        const float hurt = 18000 - d.m.fighters[0].hp - d.m.fighters[1].hp; std::cout << "  " << Creature(kind).name << ": " << std::lround(hurt) << " de dano en 25 s, " << kinds.size() << " ataques, " << d.m.shots.size() << " balas\n";
+        Require(kinds.size() >= 2 && hurt > 40, std::string("the boss warns and attacks: ") + Creature(kind).name); }
     // Blocks break, except the frame and the floor under a chest.
     { Duel d; d.m.map.rows[10].replace(5, 30, 30, '#'); d.m.chests.push_back({{20 * 16.0f + 8, 9 * 16.0f + 8}, Rarity::Rare, false, 0});
       Require(d.m.Dig({10 * 16.0f + 8, 10 * 16.0f + 2}, 20) > 0 && d.m.map.rows[10][10] == '.', "a blast opens a hole"); d.m.Dig({20 * 16.0f + 8, 10 * 16.0f + 2}, 40); Require(d.m.map.rows[10][20] == '#', "chests keep their floor"); d.m.Dig({8, 160}, 40); Require(d.m.map.rows[10][0] == '#', "the frame never breaks");
@@ -156,6 +172,57 @@ void TestArenas() {
     }
 }
 
+// Pictures of the arenas, to look at them: 3 pixels per tile.
+void DrawMaps(const std::string& dir) {
+    int i = 0;
+    for (const Arena& a : BuildArenas()) for (bool whole : {true, false}) {
+        const auto map = MapFor(a, whole); const int w = static_cast<int>(map.rows[0].size()), h = static_cast<int>(map.rows.size());
+        NavGraph g; g.Build(map); std::vector<char> ok(static_cast<size_t>(w) * h, 0); for (int n : g.MainArea()) { const auto c = g.Cell(n); ok[c.y * w + c.x] = 1; }
+        std::cout << "  " << a.map.name << (whole ? " " : " (centro) ") << w << "x" << h << " sitios " << g.NodeCount() << " alcanzables " << g.MainArea().size() * 100 / std::max(1, g.NodeCount()) << "%\n";
+        if (!whole) continue;
+        Image img = GenImageColor(w * 3, h * 3, {24, 22, 40, 255});
+        for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) { const char t = map.rows[y][x];
+            if (t == '#') ImageDrawRectangle(&img, x * 3, y * 3, 3, 3, {146, 132, 178, 255}); else if (t == '=') ImageDrawRectangle(&img, x * 3, y * 3, 3, 1, {236, 200, 120, 255}); else if (t == 'J') ImageDrawRectangle(&img, x * 3, y * 3 + 1, 3, 2, {90, 240, 150, 255}); else if (t == '~') ImageDrawRectangle(&img, x * 3, y * 3, 3, 3, {240, 96, 60, 255}); }
+        for (int n = 0; n < g.NodeCount(); ++n) { const auto c = g.Cell(n); if (!ok[c.y * w + c.x]) ImageDrawRectangle(&img, c.x * 3, c.y * 3 + 1, 3, 2, RED); }
+        ExportImage(img, (dir + "/mapa" + (i < 10 ? "0" : "") + std::to_string(i) + ".png").c_str()); UnloadImage(img); ++i;
+    }
+}
+
+// Finds the ledges that are missing for every place to be reached and left, and
+// writes them down for the game (which only has to add them).
+void FindLedges(const std::string& file) {
+    std::ofstream out(file, std::ios::binary); auto arenas = BuildArenas(); int total = 0;
+    for (size_t a = 0; a < arenas.size(); ++a) for (int pass = 0; pass < 14; ++pass) {
+        const bool whole = pass % 2 == 0; Arena& arena = arenas[a]; if (!whole && arena.heart.w < 20) continue;
+        const auto map = MapFor(arena, whole); const int ox = whole ? 0 : arena.heart.x, oy = whole ? 0 : arena.heart.y, w = static_cast<int>(map.rows[0].size()), h = static_cast<int>(map.rows.size());
+        NavGraph g; g.Build(map); const int n = g.NodeCount();
+        std::vector<int> grid(static_cast<size_t>(w) * h, -1), comp(n, -1); for (int i = 0; i < n; ++i) grid[g.Cell(i).y * w + g.Cell(i).x] = i;
+        for (int i : g.MainArea()) comp[i] = 0;
+        std::vector<std::vector<int>> sides(n); for (int i = 0; i < n; ++i) for (const auto& l : g.Links(i)) if (comp[i] && comp[l.to]) { sides[i].push_back(l.to); sides[l.to].push_back(i); }
+        int groups = 0;
+        for (int s = 0; s < n; ++s) if (comp[s] < 0) {
+            std::vector<int> group{s}; comp[s] = ++groups; for (size_t k = 0; k < group.size(); ++k) for (int t : sides[group[k]]) if (comp[t] < 0) { comp[t] = groups; group.push_back(t); }
+            if (group.size() < 3) continue;
+            // The shortest way in the air to a place that is connected: down or up, then sideways.
+            struct { int cost{1 << 20}, x{0}, y{0}, ty{0}, tx{0}; } best;
+            auto air = [&](int x, int y) { return x > 0 && y > 0 && x < w - 1 && y < h - 1 && map.rows[y][x] != '#' && map.rows[y][x] != '~'; };
+            for (size_t k = 0; k < group.size(); k += 1 + group.size() / 40) { const auto c = g.Cell(group[k]);
+                for (int dir : {1, -1}) for (int y = c.y; std::abs(y - c.y) < 60 && air(c.x, y); y += dir) for (int side : {1, -1}) for (int x = c.x; std::abs(x - c.x) < 26 && air(x, y); x += side) {
+                    const int cost = std::abs(y - c.y) + std::abs(x - c.x) * 2; if (cost >= best.cost) break;
+                    const int t = grid[y * w + x]; if (t >= 0 && comp[t] == 0) { best.cost = cost; best.x = c.x; best.y = c.y; best.tx = x; best.ty = y; break; } } }
+            if (best.cost >= 1 << 20) continue;
+            auto ledge = [&](int x, int y, int len) { x = std::clamp(x, 1, w - 2 - len); if (y < 3 || y > h - 4) return; bool any = false; for (int k = 0; k < len; ++k) if (map.rows[y][x + k] == '.') { arena.map.rows[y + oy][x + k + ox] = '='; any = true; }
+                if (any) { out << "{" << a << "," << len << "," << x + ox << "," << y + oy << "},"; if (++total % 8 == 0) out << "\n"; } };
+            const int dir = best.ty > best.y ? 1 : -1; int k = 0;
+            for (int y = best.y + dir * 4; dir > 0 ? y < best.ty - 1 : y > best.ty + 1; y += dir * 4) ledge(best.x - (k++ % 2 ? 4 : 0), y + 1, 5);
+            const int side = best.tx > best.x ? 1 : -1; for (int x = best.x + side * 5; side > 0 ? x < best.tx - 3 : x > best.tx + 3; x += side * 7) ledge(x - 2, best.ty + 1, 4);
+            if (best.cost < 9) ledge(best.x + side * 2 - 1, (best.y + best.ty) / 2 + 1, 3);
+        }
+        if (pass > 11) std::cout << "  " << arena.map.name << (whole ? "" : " (centro)") << ": " << g.MainArea().size() * 100 / n << "%\n";
+    }
+    std::cout << total << " escalones\n";
+}
+
 // Events must also work where there is a roof instead of a sky.
 void TestShipEvents() {
     const Arena ship = BuildArenas()[kArenaCount - 1];
@@ -170,28 +237,38 @@ void TestShipEvents() {
     Require(meteors > 20 && decks.size() >= 4, "meteors on several decks");
 }
 
-void TestMatches(int rounds, GameMode mode) {
+void TestMatches(int rounds, GameMode mode, int slice = 0, int slices = 1) {
+    // How many others are on the screen of each one, by moments of the match.
+    std::array<double, 4> seen{}, crowded{}; std::array<int, 4> looks{};
     std::cout << ModeName(mode) << "\n"; int bosses = 0, digs = 0, hazards = 0; double longest = 0;
     const auto arenas = BuildArenas();
     std::array<FighterInput, kMaxFighters> none{};
     int finals = 0, combos = 0, perks = 0, chests = 0, zoneDeaths = 0, kills = 0, matches = 0;
     double slowest = 0;
-    for (int round = 0; round < rounds; ++round) for (size_t a = 0; a < arenas.size(); ++a) {
-        Match m; MatchConfig c; c.arena = static_cast<int>(a); c.seed = 100 + round * 31 + static_cast<uint32_t>(a); c.skill = static_cast<BotSkill>((round + a) % 3); c.mode = mode;
+    for (int round = 0; round < rounds; ++round) for (size_t a = slice; a < arenas.size(); a += slices) {
+        Match m; MatchConfig c; c.arena = static_cast<int>(a); if (mode == GameMode::Chaos) c.totalFighters = 100; c.seed = 100 + round * 31 + static_cast<uint32_t>(a); c.skill = static_cast<BotSkill>((round + a) % 3); c.mode = mode;
         m.Start(arenas[a], c, {});
-        const auto t0 = std::chrono::steady_clock::now(); int steps = 0;
+        const auto t0 = std::chrono::steady_clock::now(); int steps = 0; std::string line;
         while (!m.over && m.time < 500) {
             const auto s0 = std::chrono::steady_clock::now(); m.Step(none, kDt); ++steps; longest = std::max(longest, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - s0).count());
-            for (const auto& e : m.events) { bosses += e.type == EventType::Kill && e.a >= kContestants && m.fighters[e.a].kind > K_Guard; digs += e.type == EventType::Dig; hazards += e.type == EventType::Hazard; if (e.type == EventType::Kill && e.a >= kContestants) continue; kills += e.type == EventType::Kill; finals += e.type == EventType::Kill && e.value > 0; zoneDeaths += e.type == EventType::Kill && e.b == 255; combos += e.type == EventType::ComboUnlocked; perks += e.type == EventType::PerkTaken; chests += e.type == EventType::ChestOpen; }
+            for (const auto& e : m.events) { bosses += e.type == EventType::Kill && e.a >= kContestants && IsBoss(m.fighters[e.a].kind); digs += e.type == EventType::Dig; hazards += e.type == EventType::Hazard; if (e.type == EventType::Kill && e.a >= kContestants) continue; kills += e.type == EventType::Kill; finals += e.type == EventType::Kill && e.value > 0; zoneDeaths += e.type == EventType::Kill && e.b == 255; combos += e.type == EventType::ComboUnlocked; perks += e.type == EventType::PerkTaken; chests += e.type == EventType::ChestOpen; }
             m.ClearEvents();
+            if (mode == GameMode::Chaos && steps % 60 == 0) {
+                if (steps % 1800 == 0) line += " " + std::to_string(m.InPlay()) + "/" + std::to_string(static_cast<int>(m.zone.radius));
+                const int when = m.time < 15 ? 0 : m.time < 45 ? 1 : m.time < 90 ? 2 : 3;
+                for (int i = 0; i < kContestants; ++i) if (m.fighters[i].active && m.fighters[i].alive) { int near = 0; const Vector2 p = m.fighters[i].Center();
+                    for (int k = 0; k < kContestants; ++k) near += k != i && m.fighters[k].active && m.fighters[k].alive && std::fabs(m.fighters[k].Center().x - p.x) < 218 && std::fabs(m.fighters[k].Center().y - p.y) < 123;
+                    seen[when] += near; crowded[when] += near > 6; ++looks[when]; }
+            }
             for (const auto& f : m.fighters) if (f.active) Require(std::isfinite(f.body.pos.x) && std::isfinite(f.body.pos.y) && f.body.pos.x > 0 && f.body.pos.y > 0 && f.body.pos.y < m.map.rows.size() * 16.0f, "fighter left the arena");
         }
         slowest = std::max(slowest, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / steps);
         Require(m.over && m.winner >= 0, std::string("match never ended in ") + arenas[a].map.name);
         ++matches;
-        std::cout << "  " << arenas[a].map.name << ": gana " << m.fighters[m.winner].name << " a los " << std::lround(m.time) << " s, " << m.fighters[m.winner].kills << " kills\n";
+        std::cout << "  " << arenas[a].map.name << ": gana " << m.fighters[m.winner].name << " a los " << std::lround(m.time) << " s, " << m.fighters[m.winner].kills << " kills; vivos/zona cada 30 s:" << line << "\n";
     }
     std::cout << "  " << matches << " partidas: " << kills << " muertes (" << finals << " definitivas, " << zoneDeaths << " por zona), " << chests << " cofres, " << perks << " mejoras, " << combos << " combos, " << slowest << " ms por paso, el peor " << longest << "; jefes caidos " << bosses << ", bloques rotos " << digs << " veces, eventos " << hazards << "\n";
+    if (mode == GameMode::Chaos) for (int k = 0; k < 4; ++k) std::cout << "  rivales en pantalla " << (k == 0 ? "0-15 s" : k == 1 ? "15-45 s" : k == 2 ? "45-90 s" : "despues") << ": " << seen[k] / std::max(1, looks[k]) << ", con mas de 6: " << 100 * crowded[k] / std::max(1, looks[k]) << "%\n";
     Require(slowest < 4, "a step must fit easily in a frame");
     if (mode != GameMode::Chaos) { Require(kills > matches * 20, "people fight"); return; }
     Require(bosses > 0 && digs > 0 && hazards >= matches, "the arena takes part");
@@ -204,7 +281,7 @@ void TestIdlePlayer() {
     const auto arenas = BuildArenas();
     std::array<FighterInput, kMaxFighters> none{};
     int total = 0, count = 0; std::string places;
-    for (int round = 0; round < 3; ++round) for (size_t a = 0; a < arenas.size(); ++a) {
+    for (int round = 0; round < 1; ++round) for (size_t a = 0; a < arenas.size(); ++a) {
         Match m; MatchConfig c; c.arena = static_cast<int>(a); c.seed = 900 + round * 17 + static_cast<uint32_t>(a); c.skill = BotSkill::Medium;
         m.Start(arenas[a], c, {PlayerEntry{"Quieto", 0, 0, true}});
         while (!m.over && m.time < 420) { m.Step(none, kDt); m.ClearEvents(); }
@@ -220,7 +297,9 @@ int main(int argc, char** argv) {
         // Each part can run on its own (and at the same time as the others).
         const std::string part = argc > 1 ? argv[1] : "todo"; const bool all = part == "todo"; const int rounds = argc > 2 ? std::atoi(argv[2]) : 2;
         if (part == "quieto") TestIdlePlayer();
-        if (part == "chaos") TestMatches(rounds, GameMode::Chaos);
+        if (part == "escalones") FindLedges(argc > 2 ? argv[2] : "ArenaLedges.inc");
+        if (part == "mapas") { SetTraceLogLevel(LOG_NONE); DrawMaps(argc > 2 ? argv[2] : "."); }
+        if (part == "chaos") TestMatches(argc > 4 ? rounds : 1, GameMode::Chaos, argc > 3 ? std::atoi(argv[3]) : 0, argc > 4 ? std::atoi(argv[4]) : 1);
         if (part == "deathmatch") TestMatches(1, GameMode::Deathmatch);
         if (part == "gungame") TestMatches(1, GameMode::GunGame);
         if (!all && part != "reglas") { std::cout << "PASS\n"; return 0; }

@@ -7,17 +7,24 @@ namespace ac::royale {
 
 // Extra tiles used by these arenas on top of the classic '#', '=' and '<':
 //   'J' launch pad (non solid, sits on a floor)    '~' lava / hazard
-enum class Theme : uint8_t { Colosseum, Neon, Jungle, Volcano, Ice, Orbital, Desert, Sky, Haunted, Candy, Ship };
-inline constexpr int kThemeCount = 11;
-inline constexpr int kArenaCount = 11;  // arenas that come with the game; custom ones follow
+enum class Theme : uint8_t { Colosseum, Neon, Jungle, Volcano, Ice, Orbital, Desert, Sky, Haunted, Candy, Ship,
+    Harbor, Clock, Farm, Crystal, Circus, Castle, Rail, Lab, Reef, Dojo };
+inline constexpr int kThemeCount = 21;
+inline constexpr int kArenaCount = 21;  // arenas that come with the game; custom ones follow
+
+// The part of an arena, in tiles, where a match with few people is played.
+struct Heart { int x{0}, y{0}, w{0}, h{0}; };
 
 struct Arena {
     world::Map map;
     Theme theme{Theme::Colosseum};
     std::string tagline;
+    Heart heart;
 };
 
 std::vector<Arena> BuildArenas();
+// The whole arena, or only its heart.
+world::Map MapFor(const Arena& arena, bool whole);
 
 // Small integer generator so every PC derives the same chests from a seed.
 struct Rng {

@@ -15,10 +15,10 @@
 namespace ac::royale {
 
 inline constexpr int kContestants = 100;  // people and bots who can win
-inline constexpr int kMaxFighters = 112;  // plus the creatures of the arena
+inline constexpr int kMaxFighters = 124;  // plus the creatures of the arena
 using Mask = std::bitset<kMaxFighters>;
 inline constexpr Vector2 kBodySize{10, 16};
-inline constexpr float kDashRefill = 2.0f;  // seconds per charge
+inline constexpr float kDashRefill = 6.0f;  // seconds per charge without any power
 
 struct FighterInput {
     float move{0};
@@ -26,7 +26,9 @@ struct FighterInput {
     Vector2 aim{};
     // Counters instead of edges: a lost packet cannot swallow a key press.
     uint8_t interact{0}, swap{0}, reload{0}, choose{0};
-    uint8_t choice{0};
+    uint8_t choice{0};             // which offer; Deathmatch: which weapon
+    uint8_t choiceHand{0};         // Deathmatch: for which hand
+    uint8_t use{0}, pocket{0};     // counter, and which extra
     // Filled by the network host: this fighter already moved on its own PC.
     bool remote{false}, ground{false}, dashing{false}, climbing{false};
     uint8_t epoch{0};
@@ -60,9 +62,37 @@ const char* ModeName(GameMode mode);
 constexpr int MostFighters(GameMode mode) { return mode == GameMode::Chaos || mode == GameMode::Test ? kContestants : 30; }
 
 // Enemies that belong to the arena. They never win and never fight each other.
-enum Kind : uint8_t { K_Contestant, K_Guard, K_Brute, K_Queen, K_Titan, K_Colossus, K_COUNT };
-enum Special : uint8_t { S_Ring, S_Stomp, S_Summon, S_Laser, S_Fist, S_Hail, S_Roar };
-struct CreatureDef { const char* name; float hp, scale, damage, speed; int look; Rarity reward; };
+enum Kind : uint8_t {
+    K_Contestant,
+    K_Guard, K_Skeleton, K_Bat, K_Copy, K_Blob,  // the small ones
+    K_Brute, K_Queen, K_Titan,                   // bosses
+    K_Golem, K_Necromancer, K_Ninja, K_Wasp, K_Knight, K_Witch, K_Robot, K_Minotaur, K_Pirate, K_Yeti, K_Crow,
+    K_TimeMage, K_Crab, K_Clown, K_Vampire, K_Samurai, K_Scorpion, K_Electra, K_SlimeKing, K_Executioner,
+    K_Colossus,                                  // bosses of an event
+    K_Skull, K_Dragon, K_Eye, K_Phoenix, K_Sun, K_Moon, K_Ufo, K_Kraken, K_Spider, K_Jelly,
+    K_COUNT
+};
+constexpr bool IsBoss(int kind) { return kind >= K_Brute; }
+constexpr bool IsGiant(int kind) { return kind >= K_Colossus; }
+enum Special : uint8_t {
+    S_Ring, S_Stomp, S_Summon, S_Laser, S_Fist, S_Hail, S_Roar,
+    S_Spiral, S_Rain, S_Charge, S_Blink, S_Clones, S_Mines, S_Pull, S_Nova, S_Spikes, S_Skulls, S_Guard, S_Bats, S_Fan, S_Cross, S_Balls,
+    S_Dive, S_Storm, S_Burrow, S_Slash, S_Puddles, S_Cannons, S_Slow, S_Bubbles, S_Boulders, S_Missiles, S_Drain,
+    S_Clap, S_Breath, S_Gaze, S_Tentacles, S_Abduct, S_Eggs, S_Flares, S_Shards, S_Slam, S_Feathers, S_Ink, S_COUNT
+};
+struct CreatureDef {
+    const char* name;
+    const char* hint;      // what it does, for the menus and the announcement
+    float hp, scale, damage, speed;
+    int look;
+    Rarity reward;
+    uint8_t color;
+    std::array<uint8_t, 3> arms;
+    std::array<uint8_t, 5> attacks;
+    float pause;           // seconds between attacks
+    bool flies;
+    float wide;            // giants: how many times wider than a person of that height
+};
 const CreatureDef& Creature(int kind);
 
 struct Fighter {
@@ -70,15 +100,24 @@ struct Fighter {
     std::string name;
     Outfit outfit;
     uint8_t color{0}, kind{0};
-    float scale{1};
+    float scale{1}, wide{1};
     Vector2 home{};
+    uint8_t going{255};            // the attack that lasts, and for how long
+    float goingT{0}, goingTick{0}, goingA{0};
+    float rage{0}, view{0};        // seconds left
+    std::array<uint8_t, kPockets> items{}, itemCount{};
+    float itemLock{0}, supportDrones{0}, sevenT{0};
+    int streakKills{0}, shotCount{0};
+    float extraHp{0};              // won with kills
+    std::array<float, kReactions> clocks{};
+    bool lowSeen{false}, doubling{false}, sweating{false};
     float special{4}, windup{0};  // boss attacks: time to the next one, and warning before it lands
     int specialKind{0};
     Body body;
     Vector2 aim{};
     float hp{100}, shield{50}, shieldQuiet{0}, shieldBroken{0};
     bool shieldUp{false};
-    std::array<int8_t, 2> weapons{0, -1};
+    std::array<int16_t, 2> weapons{0, -1};
     std::array<int16_t, 2> ammo{0, 0}, reserve{0, 0};
     int beamCount{0};
     uint8_t lives{1};  // Chaos: how many times this fighter can come back
@@ -108,7 +147,7 @@ struct Fighter {
     Vector2 Center() const { return body.Center(); }
     // Middle of the drawing: bosses are taller than the box they walk with.
     Vector2 Heart() const { const Vector2 c = body.Center(); return {c.x, c.y - kBodySize.y * .5f * (scale - 1)}; }
-    Rectangle Box() const { const float w = kBodySize.x * scale, h = kBodySize.y * scale; return {body.pos.x + (kBodySize.x - w) * .5f, body.pos.y + kBodySize.y - h, w, h}; }
+    Rectangle Box() const { const float w = kBodySize.x * scale * wide, h = kBodySize.y * scale; return {body.pos.x + (kBodySize.x - w) * .5f, body.pos.y + kBodySize.y - h, w, h}; }
 };
 
 struct Shot {
@@ -123,16 +162,20 @@ struct Shot {
     Mask hitMask;
     bool crit{false}, returning{false}, stuck{false}, fragment{false}, drone{false};
     float lag{0};  // shots of guests also hit what they were seeing when they fired
+    float tick{0};
+    int8_t stuckTo{-1};
 };
 
-struct Chest { Vector2 pos{}; Rarity rarity{Rarity::Common}; bool open{false}; float openTime{0}; bool late{false}; };
+struct Chest { Vector2 pos{}; Rarity rarity{Rarity::Common}; bool open{false}; float openTime{0}; bool late{false}; uint8_t perk{P_COUNT}; };
 
 struct Drop {
     uint16_t id{0};
-    int8_t weapon{-1};  // -1 = healing orb, -2 = ammunition
+    int16_t weapon{-1};  // -1 = healing orb, -2 = ammunition, below: an extra
     int16_t ammo{0}, reserve{-1};  // -1: as many as a new one
     Vector2 pos{}, vel{};
     float age{0};
+    int Extra() const { return weapon <= -10 ? -10 - weapon : 0; }
+    static int16_t OfItem(int item) { return static_cast<int16_t>(-10 - item); }
 };
 
 struct Zone {
@@ -145,12 +188,22 @@ struct Zone {
 };
 
 // What the arena does to everybody in Chaos.
-enum class HazardKind : uint8_t { None, Meteors, Lava, Tsunami, LowGravity, Loot, Quake, Tornado, Storm, Blizzard, Night, Fog, ZeroGravity, BigHeads, BlackHole, Turbo, Count };
+enum class HazardKind : uint8_t { None, Meteors, Lava, Tsunami, LowGravity, Loot, Quake, Tornado, Storm, Blizzard, Night, Fog, ZeroGravity, BigHeads, BlackHole, Turbo,
+    // 4.0
+    AcidRain, HeatWave, Wind, HeavyGravity, Ice, Geysers,
+    DoubleDamage, HealRain, EndlessAmmo, GoldShields, ChestFever, Vampires, DashFever, Bouncy, Criticals, PowerRain, Pinata, Trampoline,
+    Airstrike, Invasion, SkyLasers, HotPotato, Bounty, Tiny, Graveyard, NoShields,
+    Count };
+enum class HazardGroup : uint8_t { Weather, Good, Bad, Count };
+HazardGroup HazardGroupOf(HazardKind kind);
+const char* HazardGroupName(HazardGroup g);
+const char* HazardHint(HazardKind kind);
 struct Hazard {
     HazardKind kind{HazardKind::None};
     float warn{0}, left{0}, total{1};  // seconds until it starts, and until it ends
     int dir{1};
     Vector2 at{};  // where it happens, for the ones with a place
+    int who{-1};   // the one with the bomb, or with a price on their head
     bool Active() const { return kind != HazardKind::None && warn <= 0; }
 };
 const char* HazardName(HazardKind kind);
@@ -158,8 +211,10 @@ inline constexpr float kWaveWidth = 280, kWaveSpeed = 330, kTornadoRadius = 105,
 
 enum class EventType : uint8_t {
     ShotSpawn, ShotEnd, Blast, Hit, Block, Kill, ChestOpen, Pickup, PerkTaken, ComboUnlocked,
-    Impulse, Chain, Body, ShieldBreak, Heal, Revive, Reload, ZonePhase, Spikes, Respawn, Hazard, Meteor, Dig, Beam, Warn, Step
+    Impulse, Chain, Body, ShieldBreak, Heal, Revive, Reload, ZonePhase, Spikes, Respawn, Hazard, Meteor, Dig, Beam, Warn, UseItem, Attack, Announce, Step
 };
+// Things that only the announcers say.
+enum class News : uint8_t { BossDown, Left50, Left25, Left10, Left3, FirstBlood, ChestsBack, Streak, Champion, EventBoss, Count };
 
 struct Event {
     EventType type{};
@@ -168,7 +223,11 @@ struct Event {
     Vector2 pos{}, vel{};
     float value{0};
     uint16_t extra{0};  // ShotSpawn: bounces, homing and size for the viewers
+    uint8_t d{0};       // ShotSpawn: flags that the weapon alone does not have, see kExtraFlags
 };
+
+// The flags of a shot that powers may add, in the order they travel.
+inline constexpr std::array<uint32_t, 6> kExtraFlags{WF_Ghost, WF_Boomerang, WF_Grow, WF_Orbit, WF_Mine, WF_Spiral};
 
 enum class BotSkill : uint8_t { Easy, Medium, Hard };
 
@@ -218,8 +277,10 @@ public:
     bool CanReturn(int slot) const { return ReturnsAllowed() || (!over && zone.phase < 5 && fighters[slot].lives > 0); }
     bool Contestant(int slot) const { return fighters[slot].active && !fighters[slot].kind; }
     int Leader() const;            // most kills, for the modes that count them
+    bool Crossfire() const { return config.mode == GameMode::Deathmatch || config.mode == GameMode::GunGame; }
     float TimeLimit() const { return config.mode == GameMode::Deathmatch ? 300.0f : config.mode == GameMode::GunGame ? 480.0f : 0.0f; }
-    bool EndlessAmmo(int slot, int weapon) const { return config.mode != GameMode::Chaos || weapon == 0 || fighters[slot].kind || endlessAmmo; }
+    bool EndlessAmmo(int slot, int weapon) const { return config.mode != GameMode::Chaos || weapon == 0 || fighters[slot].kind || endlessAmmo || During(HazardKind::EndlessAmmo); }
+    bool During(HazardKind kind) const { return hazard.kind == kind && hazard.Active() && hazard.left > 0; }
     Stats MovingStats(int slot) const;  // with adrenaline and the event of the arena
 
     void MakeCreature(Fighter& f, int kind);
@@ -227,11 +288,22 @@ public:
     // Used by the rules and by the test mode of the admin edition.
     int Spawn(int kind, Vector2 at);  // -1 when there is no room
     void Remove(int slot);
-    void MakeOffer(int slot, int quality);
+    void MakeOffer(int slot, int quality, Rarity least = Rarity::Common);
+    int RollPerk(int slot, int quality, Rarity least = Rarity::Common, const bool* used = nullptr);  // P_COUNT when there is nothing left
+    void GiveItem(int slot, int item, int count = 1);
+    void SetItem(int slot, int pocket, int item, int count);
+    void CloseChests();
     void SetPerk(int slot, Perk perk, int stacks);
     void SetWeapon(int slot, int hand, int weapon);
     void StartHazard(HazardKind kind, float warn = 3);
-    int SummonColossus(Vector2 near);
+    int SummonGiant(Vector2 near, int kind = K_COUNT);  // K_COUNT: any
+    bool Touches(int slot, Vector2 p, float radius) const;  // the body or any of its pieces
+
+    // The dragon is as long as the path it flew.
+    std::vector<Vector2> wake;
+    void StepWake(float dt);
+    static constexpr int kDragonPieces = 26;
+    Vector2 DragonPiece(int i) const;
     bool InWave(Vector2 p) const;
     Vector2 TornadoAt() const;           // foot of the tornado
     bool Roofed(Vector2 p) const;        // something solid overhead
@@ -283,7 +355,19 @@ private:
     void Explode(Vector2 at, float radius, float damage, int owner, float knock, int weapon, uint32_t flags = 0);
     void ApplyElement(int victim, Element element, int owner, float damage);
     void ChainShock(int from, int owner, float damage);
-    void SpawnShot(int owner, int weapon, Vector2 at, Vector2 dir, float damageScale, bool fragment, bool drone);
+    void SpawnShot(int owner, int weapon, Vector2 at, Vector2 dir, float damageScale, bool fragment, bool drone, uint32_t also = 0);
+    // Powers and extras.
+    void React(int slot, When when, Vector2 at, int other = -1, float amount = 0);
+    void Do(int slot, Act act, float power, Vector2 at, int other, int stacks);
+    void StepPowers(int slot, float dt);
+    void UseItem(int slot, int pocket);
+    void Heal(int slot, float amount);
+    void Teleport(int slot, Vector2 at);
+    float Scaled(int attacker, int victim, float damage, Vector2 from) const;  // powers that depend on the situation
+    void RollChest(Chest& chest);
+    void DropItem(Vector2 at, int item);
+    int RollItem(int quality);
+    void Tell(News news, int a, int b = 0) { Emit(EventType::Announce, static_cast<int>(news), a < 0 ? 255 : a, {}, {}, 0, b); }
     void OpenChest(int slot, int chest);
     void TakeDrop(int slot, int drop);
     void DropWeapon(Vector2 at, int weapon, int ammo, int reserve = -1);
@@ -295,7 +379,9 @@ private:
     void StepCreature(int slot, float dt);
     void StepRules(float dt);
 
-    void Beam(int slot, Vector2 dir, float length, float damage, float width);
+    void Beam(int slot, Vector2 dir, float length, float damage, float width, int weapon = -1, const Vector2* origin = nullptr);
+    void Perform(int slot, int special, Vector2 target);
+    void StepGoing(int slot, float dt);
     void Loot(int slot, int killer);
     void Finish(int winnerSlot);
     void DropAmmo(Vector2 at);
@@ -310,8 +396,12 @@ private:
 
     bool replica_{false}, retiring_{false};
     uint16_t nextId_{1};
-    void StepColossus(int slot, float dt);
-    struct Rock { Vector2 at; float time; bool bolt{false}; };
+    void StepGiant(int slot, float dt);
+    int toldLeft_{1000};
+    float potato_{0};
+    // look: 0 meteor, 1 lightning, 2 spikes, 3 tentacle, 4 geyser, 5 bomb, -1 nothing
+    struct Rock { Vector2 at; float time; bool bolt{false}; int owner{-1}; int look{0}; float radius{60}, damage{44}; };
+    int lastGiant_{0};
     std::vector<Rock> meteors_;
     float nextHazard_{30}, hazardTick_{0}, navOld_{0}, creatureT_{20};
     int lastHazard_{0}, colossi_{0};
@@ -333,6 +423,8 @@ private:
         NavGraph::Move move{NavGraph::Move::Walk};
         float replan{0}, react{0}, wobbleT{0}, stuck{0}, linkTime{0}, shieldT{0}, jumpRelease{0}, strafeT{0}, look{0};
         int target{-1}, strafe{1};
+        float lootAfter{0}, roamT{0}, itemT{0};
+        Vector2 roam{};
         Vector2 wobble{}, lastPos{}, heading{};
         FighterInput in{};
     };
