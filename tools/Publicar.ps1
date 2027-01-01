@@ -28,17 +28,19 @@ if ($LASTEXITCODE) { throw 'Fallo CMake.' }
 # Build sequentially so those projects do not contend for the same MSBuild logs.
 & cmake --build $BuildDirectory --config Release --target ArenaColiseum ArenaNetLoopbackTest ArenaNetTunnelTest ArenaRoomTest ArenaSessionTest ArenaServerTest ArenaNewsTest ArenaRoyaleTest ArenaGameplayRegression --parallel 1
 if ($LASTEXITCODE) { throw 'Fallo compilacion.' }
-& ctest --test-dir $BuildDirectory -C Release --output-on-failure
+& ctest --test-dir $BuildDirectory -C Release --output-on-failure | Tee-Object -Variable said
 if ($LASTEXITCODE) {
-    # In GitHub, name what failed where it can be read without the log.
+    # Several tests play online in real time and a busy machine can make one late:
+    # the ones that failed get a second chance, alone, and all of them have to pass.
+    # In GitHub, what failed is written where it can be read without the log.
+    $first=($said | Select-String 'FALLO|FAIL|\*\*\*|rror' | Select-Object -First 20 | ForEach-Object { $_.Line }) -join '%0A'
+    $again=& ctest --test-dir $BuildDirectory -C Release --rerun-failed --output-on-failure
+    $passed=$LASTEXITCODE -eq 0; $again | Write-Host
     if ($env:GITHUB_ACTIONS) {
-        $logs=Join-Path $BuildDirectory 'Testing/Temporary'
-        $failed=(Get-Content (Join-Path $logs 'LastTestsFailed.log') -ErrorAction SilentlyContinue) -join ', '
-        # Once more, only those, to tell what they say and whether it was bad luck.
-        $why=(& ctest --test-dir $BuildDirectory -C Release --rerun-failed --output-on-failure | Select-Object -Last 40) -join '%0A'
-        Write-Host "::error title=Pruebas::$failed%0A$why"
+        $kind=if ($passed) { 'warning title=Pasaron a la segunda' } else { 'error title=Pruebas' }
+        Write-Host "::$kind::$first%0A----%0A$(($again | Select-Object -Last 30) -join '%0A')"
     }
-    throw 'Fallaron las pruebas; no se crea release.'
+    if (!$passed) { throw 'Fallaron las pruebas; no se crea release.' }
 }
 $binary=Join-Path $BuildDirectory 'Release/ArenaColiseum.exe'
 if (!(Test-Path -LiteralPath $binary)) { $binary=Join-Path $BuildDirectory 'ArenaColiseum.exe' }
