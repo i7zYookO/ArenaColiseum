@@ -276,7 +276,7 @@ bool Coliseum::ArenaCard(int id, const Arena& arena, const RenderTexture2D* prev
 
 bool Coliseum::ModeTabs(int id, float x, float y, float w, int& mode, bool test) {
     const int before = mode;
-    for (int i = 0; i < (test ? kModeCount + admin_ : kRoomModes); ++i) if (ui_.Button(id + i, {x + i * (w + 6), y, w, 18}, ModeName(static_cast<GameMode>(i)), Look::Tab, mode == i)) mode = i;
+    for (int i = 0; i < (test ? kModeCount + admin_ : kRoomModes); ++i) if (ui_.Button(id + i, {x + i * (w + 6), y, w, 18}, test && admin_ && i >= kModeCount - 1 ? (i == kModeCount ? "Prueba" : "Ranked") : ModeName(static_cast<GameMode>(i)), Look::Tab, mode == i)) mode = i;
     return mode != before;
 }
 

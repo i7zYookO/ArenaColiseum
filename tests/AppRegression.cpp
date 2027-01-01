@@ -334,12 +334,13 @@ struct AppRegression {
         glad_glDrawElements = [](GLenum mode, GLsizei n, GLenum type, const void* p) { ++calls; points += n; real(mode, n, type, p); };
         static PFNGLDRAWARRAYSPROC realArrays = glad_glDrawArrays;
         glad_glDrawArrays = [](GLenum mode, GLint first, GLsizei n) { ++calls; points += n; realArrays(mode, first, n); };
-        c.touch_ = c.view_.touch = true; c.pad_.Reset(); c.profile_.mode = 0;
-        for (int arena : {0, 3, 6, 9, 12, 17}) {
-            royale::MatchConfig setup; setup.totalFighters = royale::kCrowd; setup.mode = royale::GameMode::Chaos; setup.seed = 77;
-            c.session_.StartOffline(c.arenas_[static_cast<size_t>(arena)], setup, c.profile_.me); std::vector<Finger> none; c.Frame(.016f, nullptr, &none);
+        c.touch_ = c.view_.touch = true; c.pad_.Reset(); c.profile_.mode = 0; c.session_.intro = false;
+        for (int arena : {6, 100, 106, 112}) {  // from 100 on, the giant ones of a ranked match
+            const bool ranked = arena >= 100;
+            royale::MatchConfig setup; setup.totalFighters = ranked ? 100 : royale::kCrowd; setup.mode = ranked ? royale::GameMode::Ranked : royale::GameMode::Chaos; setup.seed = 77; setup.arena = arena % 100;
+            c.session_.StartOffline(c.arenas_[static_cast<size_t>(arena % 100)], setup, c.profile_.me); std::vector<Finger> none; c.Frame(.016f, nullptr, &none);
             royale::Match& m = c.session_.match; double sim = 0, view = 0, world = 0, whole = 0, worst = 0, worstView = 0, worstWorld = 0; int slow = 0; unsigned worldCalls = 0, allCalls = 0; long long worldPoints = 0; int n = 0;
-            for (int i = 0; i < 60 * 40; ++i) {
+            for (int i = 0; i < 60 * 22; ++i) {
                 if (i == 60) { m.fighters[0].alive = false; m.fighters[0].hp = 0; }  // the camera follows somebody who plays
                 if (m.over) break;
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));  // the work done aside needs its time
