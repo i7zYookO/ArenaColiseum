@@ -1835,3 +1835,4 @@ toca	tap	touche	tippen	点击	タッチ
 TOMAR	TAKE	PRENDRE	NEHMEN	拾取	拾う
 %s   %d:%d	%s   %d:%d	%s   %d:%d	%s   %d:%d	%s   %d:%d	%s   %d:%d
 Daño %.0f  ·  %.0f por segundo  ·  %d balas	Damage %.0f  ·  %.0f per second  ·  %d bullets	Dégâts %.0f  ·  %.0f par seconde  ·  %d balles	Schaden %.0f  ·  %.0f pro Sekunde  ·  %d Kugeln	伤害 %.0f  ·  每秒 %.0f  ·  %d 发	ダメージ %.0f  ·  毎秒 %.0f  ·  %d 発
+Tú %d / %d    %s %d	You %d / %d    %s %d	Toi %d / %d    %s %d	Du %d / %d    %s %d	你 %d / %d    %s %d	君 %d / %d    %s %d

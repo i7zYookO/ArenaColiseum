@@ -1,4 +1,5 @@
 #include "royale/View.h"
+#include "royale/Lang.h"
 
 #include "core/Config.h"
 #include "raymath.h"
@@ -195,7 +196,7 @@ void View::Consume(const Match& m, const std::vector<Event>& events, int me) {
         float pan = .5f; const float ear = Hear(e.pos, pan);
         const bool near = Visible(e.pos, 80);
         const float vary = .93f + rng_.Unit() * .14f;
-        auto name = [&](int i) { return i >= 0 && i < kMaxFighters ? m.fighters[i].name : std::string("La zona"); };
+        auto name = [&](int i) { return i < 0 || i >= kMaxFighters ? std::string("La zona") : m.fighters[i].kind ? m.fighters[i].name : Own(m.fighters[i].name); };
         const Fighter& actor = m.fighters[std::min<int>(e.a, kMaxFighters - 1)];
         const bool giant = IsGiant(actor.kind);
         switch (e.type) {
@@ -240,7 +241,7 @@ void View::Consume(const Match& m, const std::vector<Event>& events, int me) {
                 const int killer = e.b == 255 ? -1 : e.b;
                 if (e.a >= kContestants && actor.kind == K_Guard) { if (near) { Burst(e.pos, 22, {120, 118, 146, 255}, 200, .7f, 380, 3); flashes_.push_back({e.pos, 22, .22f, .22f, WHITE, true}); } sfx_.Play(killer == me ? Snd::Hit : Snd::Death, .5f * ear, .8f, pan); break; }
                 if (killer != me && e.a != me && m.InPlay() > 30 && !feed_.empty() && feed_.front().life > 5.6f && !IsBoss(actor.kind)) { if (near) Burst(e.pos, 20, TeamColor(actor), 230, .8f, 380, 3); break; }  // a crowd falls too fast to read
-                feed_.push_front({name(killer), actor.name, killer >= 0 ? TeamColor(m.fighters[killer]) : Color{196, 120, 255, 255}, TeamColor(actor), e.c == 255 ? -1 : e.c, 6, killer == me || e.a == me});
+                feed_.push_front({name(killer), name(e.a), killer >= 0 ? TeamColor(m.fighters[killer]) : Color{196, 120, 255, 255}, TeamColor(actor), e.c == 255 ? -1 : e.c, 6, killer == me || e.a == me});
                 if (feed_.size() > 5) feed_.pop_back();
                 if (near) { Burst(e.pos, 34, TeamColor(actor), 230, .8f, 380, 3); Burst(e.pos, 12, WHITE, 120, .5f, 0, 2, true); flashes_.push_back({e.pos, 26, .25f, .25f, WHITE, true}); }
                 if (e.a >= kContestants) {
@@ -251,9 +252,9 @@ void View::Consume(const Match& m, const std::vector<Event>& events, int me) {
                     if (killer == me) { Say("¡Derrotaste a " + actor.name + "!", "Elige tu recompensa", RarityColor(Creature(actor.kind).reward), 3); sfx_.Play(Snd::Kill, .9f); }
                     else if (killer >= 0) Say(name(killer) + " derrotó a " + actor.name, "", RarityColor(Creature(actor.kind).reward), 2.4f);
                 }
-                else if (killer == me && e.a != me) { Say("¡Eliminaste a " + actor.name + "!", e.value > 0 ? "Fuera de la arena" : "", ink::Gold, 1.9f); sfx_.Play(Snd::Kill, .8f); shake_ = std::max(shake_, 3.0f);
+                else if (killer == me && e.a != me) { Say("¡Eliminaste a " + name(e.a) + "!", e.value > 0 ? "Fuera de la arena" : "", ink::Gold, 1.9f); sfx_.Play(Snd::Kill, .8f); shake_ = std::max(shake_, 3.0f);
                     streak_ = streakT_ > 0 ? streak_ + 1 : 1; streakT_ = 6;
-                    if (streak_ > 1) { banners_.pop_back(); Say(streak_ == 2 ? "¡DOBLE!" : streak_ == 3 ? "¡TRIPLE!" : streak_ == 4 ? "¡CUÁDRUPLE!" : "¡IMPARABLE!", "Eliminaste a " + actor.name, {255, 120, 90, 255}, 2.2f); sfx_.Play(Snd::Streak, .8f, .9f + .1f * std::min(streak_, 6)); sfx_.Play(streak_ > 2 ? Snd::Wow : Snd::Cheer, streak_ > 2 ? .8f : .5f); sfx_.Speak(streak_ == 2 ? "doble" : streak_ == 3 ? "triple" : streak_ == 4 ? "cuadruple" : "imparable", 1); }
+                    if (streak_ > 1) { banners_.pop_back(); Say(streak_ == 2 ? "¡DOBLE!" : streak_ == 3 ? "¡TRIPLE!" : streak_ == 4 ? "¡CUÁDRUPLE!" : "¡IMPARABLE!", "Eliminaste a " + name(e.a), {255, 120, 90, 255}, 2.2f); sfx_.Play(Snd::Streak, .8f, .9f + .1f * std::min(streak_, 6)); sfx_.Play(streak_ > 2 ? Snd::Wow : Snd::Cheer, streak_ > 2 ? .8f : .5f); sfx_.Speak(streak_ == 2 ? "doble" : streak_ == 3 ? "triple" : streak_ == 4 ? "cuadruple" : "imparable", 1); }
                 }
                 else if (e.a == me) { sfx_.Play(Snd::Death, .8f); if (IsChaos(m.config.mode)) sfx_.Play(Snd::Ooh, .7f); shake_ = 6; }
                 else sfx_.Play(Snd::Death, .35f * ear, 1.3f, pan);
@@ -280,7 +281,7 @@ void View::Consume(const Match& m, const std::vector<Event>& events, int me) {
                     if (e.b == me) { Say("¡Tienes la bomba!", "Toca a alguien para pasársela", {255, 90, 70, 255}, 1.8f); sfx_.Play(Snd::Alarm, .5f, 1.3f); }
                     break;
                 }
-                const HazardGroup group = HazardGroupOf(kind); const std::string who = e.b < kContestants ? m.fighters[e.b].name : std::string();
+                const HazardGroup group = HazardGroupOf(kind); const std::string who = e.b < kContestants ? Own(m.fighters[e.b].name) : std::string();
                 std::string tip = touch && kind == HazardKind::ZeroGravity ? "Nada con la palanca hacia donde quieras ir" : HazardHint(kind);
                 if (!who.empty() && kind == HazardKind::HotPotato) tip = e.b == me ? "¡Tú tienes la bomba! Toca a alguien para pasársela" : who + " tiene la bomba. No dejes que te toque";
                 if (!who.empty() && kind == HazardKind::Bounty) tip = e.b == me ? "¡Eres tú! Aguanta y te llevas un premio" : "Quien elimine a " + who + " gana un poder épico";
@@ -328,7 +329,7 @@ void View::Consume(const Match& m, const std::vector<Event>& events, int me) {
                 break;
             }
             case EventType::Announce: {
-                const News news = static_cast<News>(e.a); const std::string who = e.b < kContestants ? m.fighters[e.b].name : std::string();
+                const News news = static_cast<News>(e.a); const std::string who = e.b < kContestants ? Own(m.fighters[e.b].name) : std::string();
                 switch (news) {
                     case News::BossDown: sfx_.Play(Snd::Fanfare, .7f); sfx_.Play(Snd::Goal, e.b == me ? .75f : .4f); sfx_.Speak(e.b == me ? "derrotaste" : "cayo", 2); sfx_.Speak("jefe_" + std::to_string(e.c), 2); break;
                     case News::EventBoss:
@@ -1092,7 +1093,7 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
         left = TextFormat("%s   %d:%02d", ModeName(m.config.mode), s / 60, s % 60);
         zone = TextFormat("Tú %d / %d", me >= 0 ? m.fighters[me].kills : 0, goal);
         if (HasTeams(m.config.mode)) { zone = TextFormat("Rojos %d   -   %d Azules", m.TeamScore(0), m.TeamScore(1)); left = TextFormat("A %d kills   %d:%02d", m.TeamGoal(), s / 60, s % 60); }
-        else if (lead >= 0 && lead != me) zone += TextFormat("    %s %d", m.fighters[lead].name.c_str(), m.fighters[lead].kills); else if (lead == me && m.fighters[lead].kills) zone += "    ¡Vas ganando!";
+        else if (lead >= 0 && lead != me) zone += TextFormat("    %s %d", Own(m.fighters[lead].name).c_str(), m.fighters[lead].kills); else if (lead == me && m.fighters[lead].kills) zone += "    ¡Vas ganando!";
     }
     const float tw = std::max(TextWidth(zone.c_str()), 96.0f) + 20;
     Panel({(kUiW - tw) * .5f, 5, tw, 31}, Dim(ink::Night, .8f), Dim(ink::Line, .8f));
@@ -1227,7 +1228,7 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
         } else {
             Panel({kUiW * .5f - 130, 306, 260, 40}, Dim(ink::Night, .85f));
             Text(TextFormat("Quedaste en el lugar %d", f.place), kUiW * .5f, 311, 10, ink::Gold, Align::Center);
-            if (watching >= 0) Text(TextFormat(touch ? "Viendo a %s   (toca a un lado para cambiar)" : "Viendo a %s   (A / D para cambiar)", m.fighters[watching].name.c_str()), kUiW * .5f, 326, 10, WHITE, Align::Center);
+            if (watching >= 0) Text(TextFormat(touch ? "Viendo a %s   (toca a un lado para cambiar)" : "Viendo a %s   (A / D para cambiar)", Own(m.fighters[watching].name).c_str()), kUiW * .5f, 326, 10, WHITE, Align::Center);
         }
     }
     if (showScores) {

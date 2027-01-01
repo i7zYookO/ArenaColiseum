@@ -81,7 +81,7 @@ void Coliseum::CharacterPage() {
     else if (t >= 4.4f && t < 5.4f) { const float j = t - 4.4f; pose = j < .5f ? PoseJump : PoseFall; lift = std::sin(j * PI) * 26; }
     if (t > 2 && t < 5.4f) View::SampleTrail(trial_.trail, {118, 222 - lift}, time_, 5, kTeamColors[me.color]);
     Hero(trial_, me.color, {127, 232 - lift}, 6, pose, t < 2);
-    OutlinedText(me.name.c_str(), 127, 62, 10, Mix(kTeamColors[me.color], WHITE, .35f), Align::Center);
+    OutlinedText(Own(me.name).c_str(), 127, 62, 10, Mix(kTeamColors[me.color], WHITE, .35f), Align::Center);
 
     const int worn = Profile::Part(trial_, slot_); const bool own = profile_.Owns(slot_, worn);
     Text(PartName(slot_, worn), 127, 246, 20, WHITE, Align::Center);

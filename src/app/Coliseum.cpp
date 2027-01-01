@@ -424,7 +424,7 @@ void Coliseum::CustomPage() {
     const bool busy = session_.Connecting(); exit_ = Page::Custom;
     Title("CUSTOM", 320, 12, 30);
     if (ui_.Button(1, {14, 14, 76, 22}, busy ? "Cancelar" : "< Volver") || Escape()) { if (busy) { session_.Leave(); notice_ = "Conexión cancelada"; } else { Go(Page::Play); return; } }
-    Text(TextFormat("Entras como %s", profile_.me.name.c_str()), 320, 48, 10, ink::Dim, Align::Center);
+    Text(TextFormat("Entras como %s", Own(profile_.me.name).c_str()), 320, 48, 10, ink::Dim, Align::Center);
     Panel({40, 70, 270, 150});
     Title("CREAR SALA", 175, 82, 20);
     Wrapped("Te damos un código. Mándaselo a tus amigos: caben 16 jugadores contándote.", {56, 112, 238, 40}, 10, ink::Dim, Align::Center);
@@ -467,7 +467,7 @@ void Coliseum::ChatBox(Rectangle r, bool always) {
     for (int i = first; i < static_cast<int>(log.size()); ++i) {
         const std::string who = log[i].sender + ":"; const float y = r.y + 6 + (i - first) * 13.0f;
         // What people write stays as it is; what the game says changes with the language.
-        Named(who.c_str(), true, r.x + 7, y, 10, ink::Gold); Named(log[i].text.c_str(), log[i].sender != "Coliseo", r.x + 12 + PlainWidth(who.c_str(), 10), y, 10);
+        Named(who.c_str(), true, r.x + 7, y, 10, ink::Gold); Named((log[i].sender == "Coliseo" ? Own(log[i].text) : log[i].text).c_str(), log[i].sender != "Coliseo", r.x + 12 + PlainWidth(who.c_str(), 10), y, 10);
     }
     EndScissorMode();
     if (log.empty() && always) Text("Aquí sale el chat de la sala", r.x + 7, r.y + 6, 10, {112, 104, 150, 255});
@@ -784,7 +784,7 @@ void Coliseum::PauseMenu() {
 void Coliseum::Victory() {
     const royale::Match& m = session_.match; const int me = session_.me(); const Fighter& f = m.fighters[me]; const Fighter& w = m.fighters[m.winner];
     const float t = overTime_; const bool won = m.Won(me), teams = HasTeams(m.config.mode), alone = m.config.mode == GameMode::Duel;
-    const std::string champion = "¡GANA " + w.name + "!";
+    const std::string champion = "¡GANA " + Own(w.name) + "!";
     const Color main = teams ? kTeamColors[kTeamInk[w.team]] : won ? Color{38, 104, 236, 255} : Color{92, 70, 168, 255}, edge = won ? ink::Gold : Color{190, 206, 255, 255};
     const float bars = 30 * std::min(1.0f, t * 3);
     DrawRectangleRec({0, 0, kUiW, bars}, BLACK); DrawRectangleRec({0, kUiH - bars, kUiW, bars}, BLACK);
@@ -813,7 +813,7 @@ void Coliseum::Victory() {
     rlPopMatrix();
     if (t > 1.1f) {
         const float a = std::min(1.0f, (t - 1.1f) * 4), y = 190 + (1 - a) * 14; std::string line, small;
-        if (teams) line = TextFormat("Rojos %d  -  %d Azules", m.TeamScore(0), m.TeamScore(1)); else line = won ? (IsChaos(m.config.mode) ? TextFormat("El último de %d", m.config.totalFighters) : "Llegaste primero a la meta") : w.name;
+        if (teams) line = TextFormat("Rojos %d  -  %d Azules", m.TeamScore(0), m.TeamScore(1)); else line = won ? (IsChaos(m.config.mode) ? TextFormat("El último de %d", m.config.totalFighters) : "Llegaste primero a la meta") : Own(w.name);
         small = !f.active ? "" : won ? TextFormat("%d kills", f.kills) : TextFormat("Quedaste en el lugar %d", std::max(1, f.place));
         OutlinedText(line.c_str(), 320, y, 20, Alpha(edge, a), Align::Center); OutlinedText(small.c_str(), 320, y + 24, 10, Alpha(WHITE, a), Align::Center);
         if (coinsWon_ && t > 1.7f) OutlinedText(TextFormat("+%d monedas", coinsWon_), 320, y + 40, 10, Alpha(ink::Gold, std::min(1.0f, (t - 1.7f) * 4)), Align::Center);

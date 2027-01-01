@@ -56,6 +56,7 @@ bool Match(const Pattern& p, const char* text, std::vector<std::string>& holes) 
 }
 bool Words(const char* s) { int run = 0; for (; *s; ++s) { const auto c = static_cast<unsigned char>(*s); run = std::isalpha(c) || c >= 0x80 ? run + 1 : 0; if (run >= 2 && c < 0x80) return true; } return false; }
 std::string Translate(const char* text, int depth = 0) {
+    if (depth && text[0] == '\x02') return text + 1;
     if (const auto it = exact.find(text); it != exact.end()) return it->second;
     // Spaces around it stay where they are.
     const size_t n = std::strlen(text); size_t a = 0, b = n; while (a < b && text[a] == ' ') ++a; while (b > a && text[b - 1] == ' ') --b;
@@ -75,7 +76,7 @@ std::string Translate(const char* text, int depth = 0) {
             return out;
         }
     }
-    if (watchTexts && Words(text) && missing.size() < 3000 && std::find(missing.begin(), missing.end(), text) == missing.end()) missing.push_back(text);
+    if (watchTexts && text[0] != '\x02' && Words(text) && missing.size() < 3000 && std::find(missing.begin(), missing.end(), text) == missing.end()) missing.push_back(text);
     return text;
 }
 void LoadLetters(const char* file) {
@@ -130,10 +131,12 @@ void SetLanguage(int language) {
     if (AsianLetters()) LoadLetters(language == static_cast<int>(Language::Chinese) ? "media/idiomas/letras-zh.txt" : "media/idiomas/letras-ja.txt");
 }
 const char* Tr(const char* spanish) {
-    if (!current || verbatim || !spanish || !*spanish) return spanish;
+    if (!spanish || !*spanish) return spanish;
+    const bool plain = !current || verbatim; if (plain && !std::strchr(spanish, '\x02')) return spanish;
     if (const auto it = fresh.find(spanish); it != fresh.end()) return it->second.c_str();
     if (fresh.size() > 3000) { old.swap(fresh); fresh.clear(); }
-    std::string out; if (const auto it = old.find(spanish); it != old.end()) out = it->second; else out = Translate(spanish);
+    std::string out; if (const auto it = old.find(spanish); it != old.end()) out = it->second; else out = plain ? std::string(spanish) : Translate(spanish);
+    out.erase(std::remove(out.begin(), out.end(), '\x02'), out.end());
     return fresh.emplace(spanish, std::move(out)).first->second.c_str();
 }
 Verbatim::Verbatim() { ++verbatim; }

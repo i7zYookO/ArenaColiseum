@@ -336,6 +336,10 @@ struct AppRegression {
         for (int l = 1; l < kLanguages; ++l) {
             const char* codes[] = {"es", "en", "fr", "de", "zh", "ja"}; if (!only.empty() && only != codes[l]) continue;
             c.profile_.language = l; SetLanguage(l); watchTexts = true; MissingTexts().clear(); TightTexts().clear(); Require(CurrentLanguage() == l, "hay textos del idioma");
+            for (const char* who : {"Rey", "Cactus", "Zorro"}) {  // names like a word of the game stay as they are
+                const std::string score = Tr("Tú 0 / 20    " + Own(who) + " 2"), won = Tr("¡Eliminaste a " + Own(who) + "!");
+                Require(Tr(Own(who)) == std::string(who) && score.find(std::string(who) + " 2") != std::string::npos && score.find("Tú") == std::string::npos && won.find(who) != std::string::npos && won.find("Eliminaste") == std::string::npos && (score + won).find('\x02') == std::string::npos, "nombre dentro de un texto: " + score + " | " + won);
+            }
             auto shot = [&](const std::string& name, int rest = 14) {
                 frames(rest); BeginTextureMode(all); PresentLayer(c.world_, {0, 0, 1280, 720}, false, 1, c.page_ == Page::Playing ? Vector2{static_cast<float>(c.view_.Width()), static_cast<float>(c.view_.Height())} : Vector2{480, 270}); PresentLayer(c.canvas_, {0, 0, 1280, 720}, true); EndTextureMode();
                 Save(all, std::string("idioma_") + codes[l] + "_" + name);
