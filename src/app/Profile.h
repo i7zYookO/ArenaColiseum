@@ -3,6 +3,7 @@
 #include "core/Settings.h"
 #include "app/Rank.h"
 #include "app/Touch.h"
+#include "royale/Lang.h"
 #include "royale/Session.h"
 #include <array>
 #include <bitset>
@@ -37,6 +38,7 @@ struct Profile {
     std::array<int, 3> volume{100, 100, 100};  // of the effects: weapons, jumps and steps, announcers
     enum Graphics { Automatic, Low, Medium, High };
     int graphics{Automatic}, reached{0};       // what was chosen, and what the automatic one had to go down to
+    int language{-1};                          // -1: the one of this computer or phone
     bool meter{true};                          // pictures per second and milliseconds of the connection
     std::array<std::bitset<royale::kPartCount>, kSlotCount> owned{};
     std::string drawing;                // what the player drew, even while wearing something else
@@ -86,6 +88,7 @@ struct Profile {
             else if (key == "graficos") graphics = within(0, 3);
             else if (key == "bajo") reached = within(0, 3);
             else if (key == "medidor") meter = n != 0;
+            else if (key == "idioma") language = std::clamp(n, -1, royale::kLanguages - 1);
             else if (key == "dibujo") drawing = value;
             else if (key == "monedas") coins = within(0, 9999999);
             else if (key == "jefes") bosses = within(0, 9999999);
@@ -122,7 +125,7 @@ struct Profile {
         const auto temp = UserDataDir() / "perfil.tmp";
         {
             std::ofstream out(temp);
-            out << "nombre " << me.name << "\nropa " << int(me.outfit.head) << ' ' << int(me.outfit.chest) << ' ' << int(me.outfit.legs) << " 0\nextras " << int(me.outfit.back) << ' ' << int(me.outfit.trail) << "\nvolumenes " << volume[0] << ' ' << volume[1] << ' ' << volume[2] << "\ngraficos " << graphics << "\nbajo " << reached << "\nmedidor " << meter << "\nmonedas " << coins << "\njefes " << bosses << "\nmodo " << mode << "\narmas " << loadout[0] << ' ' << loadout[1] << "\ncolor " << int(me.color) << "\narena " << arena << "\ndificultad " << skill
+            out << "nombre " << me.name << "\nidioma " << language << "\nropa " << int(me.outfit.head) << ' ' << int(me.outfit.chest) << ' ' << int(me.outfit.legs) << " 0\nextras " << int(me.outfit.back) << ' ' << int(me.outfit.trail) << "\nvolumenes " << volume[0] << ' ' << volume[1] << ' ' << volume[2] << "\ngraficos " << graphics << "\nbajo " << reached << "\nmedidor " << meter << "\nmonedas " << coins << "\njefes " << bosses << "\nmodo " << mode << "\narmas " << loadout[0] << ' ' << loadout[1] << "\ncolor " << int(me.color) << "\narena " << arena << "\ndificultad " << skill
                 << "\narenita " << tiny << "\nluchadores " << fighters << "\npublico " << crowd << "\nrango " << points << ' ' << peak << ' ' << ranked << ' ' << podium << "\ntaller " << studio << "\njuntos " << together << "\nsacudida " << shake << "\npartidas " << matches << "\nvictorias " << wins << "\nkills " << kills << "\nrecord " << best << '\n';
             for (int k = 0; k < kSlotCount; ++k) if (owned[k].any()) { out << "tengo " << k; for (int i = 0; i < Count(k); ++i) if (owned[k][static_cast<size_t>(i)]) out << ' ' << i; out << '\n'; }
             if (!drawing.empty()) out << "dibujo " << drawing << '\n';

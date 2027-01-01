@@ -1,0 +1,330 @@
+Pistola de recluta|Recruit Pistol|Pistolet de recrue|Rekrutenpistole|新兵手枪|新兵ピストル
+La de siempre. Cumple.|The usual one. Gets it done.|La classique. Elle fait le job.|Die Übliche. Tut ihren Job.|老朋友，够用。|いつもの一丁。十分だ。
+Revólver oxidado|Rusty Revolver|Revolver rouillé|Rostiger Revolver|生锈左轮|さびたリボルバー
+Seis balas que pesan.|Six heavy bullets.|Six balles qui pèsent.|Sechs schwere Kugeln.|六发重弹。|重い六発。
+Gemelas|Twins|Jumelles|Zwillinge|双子枪|ツインズ
+Dos cañones, dos balas.|Two barrels, two bullets.|Deux canons, deux balles.|Zwei Läufe, zwei Kugeln.|双管双弹。|銃口二つ、弾二つ。
+Ráfaga corta|Short Burst|Rafale courte|Kurzer Feuerstoß|短点射|ショートバースト
+Tres tiros por gatillazo.|Three shots per pull.|Trois tirs par pression.|Drei Schuss pro Abzug.|一扣三发。|引けば三発。
+Rebotadora|Bouncer|Ricocheuse|Querschläger|弹跳枪|バウンサー
+Las paredes son tus aliadas.|Walls are your friends.|Les murs sont tes alliés.|Wände sind deine Freunde.|墙壁是你的盟友。|壁は味方だ。
+Mano de plata|Silver Hand|Main d'argent|Silberhand|银手|銀の手
+Un crítico elegante tras otro.|One classy crit after another.|Des critiques en toute élégance.|Ein eleganter Krit nach dem anderen.|优雅暴击，一发接一发。|優雅なクリティカルの連続。
+Beso de cobra|Cobra Kiss|Baiser du cobra|Kobrakuss|眼镜蛇之吻|コブラのキス
+Una mordida y a esperar.|One bite, then wait.|Une morsure, puis on attend.|Ein Biss, dann warten.|咬一口，等着瞧。|ひと噛みして待つだけ。
+Avispa|Wasp|Guêpe|Wespe|黄蜂|スズメバチ
+Pica rápido, pica mucho.|Stings fast, stings a lot.|Pique vite, pique souvent.|Sticht schnell, sticht oft.|又快又密地蜇。|速く、何度も刺す。
+Costurera|Seamstress|Couturière|Näherin|女裁缝|お針子
+Precisa para ser tan rápida.|Precise for such a fast one.|Précise malgré sa vitesse.|Präzise für ihr Tempo.|快而精准。|速いのに正確。
+Tambor loco|Crazy Drum|Tambour fou|Irre Trommel|疯狂弹鼓|クレイジードラム
+Setenta balas y mala puntería.|Seventy bullets, bad aim.|70 balles et peu de précision.|70 Kugeln, schlecht gezielt.|七十发，准头差。|七十発、狙いは雑。
+Chispa|Spark|Étincelle|Funke|火花|スパーク
+Cada bala puede saltar a otro.|Each bullet may jump to another.|Chaque balle peut sauter sur un autre.|Jede Kugel kann überspringen.|子弹可能跳向他人。|弾が別の敵に飛び移る。
+Granizo|Hail|Grêle|Hagel|冰雹|ヘイル
+Congela a base de insistir.|Freezes by sheer insistence.|Gèle à force d'insister.|Friert ein, wenn man dranbleibt.|坚持就能冻住。|撃ち続けて凍らせる。
+Ligera, veloz, imparable.|Light, fast, unstoppable.|Légère, rapide, inarrêtable.|Leicht, schnell, unaufhaltsam.|轻巧迅猛，势不可挡。|軽く、速く、止まらない。
+Rifle de guardia|Guard Rifle|Fusil de garde|Wachgewehr|卫兵步枪|衛兵ライフル
+Confiable a media distancia.|Reliable at mid range.|Fiable à moyenne portée.|Zuverlässig auf mittlere Distanz.|中距离可靠。|中距離で頼れる。
+Carabina|Carbine|Carabine|Karabiner|卡宾枪|カービン
+Un tiro, un golpe seco.|One shot, one hard hit.|Un tir, un coup sec.|Ein Schuss, ein harter Schlag.|一枪一记重击。|一発、重い一撃。
+Tridente|Trident|Trident|Dreizack|三叉戟|トライデント
+Ráfagas de tres muy juntas.|Tight bursts of three.|Rafales de trois bien serrées.|Enge Dreierstöße.|紧密三连发。|まとまった三点射。
+Clavadora|Nailer|Cloueuse|Nagler|钉枪|ネイラー
+Atraviesa a dos y sigue.|Goes through two and keeps going.|En traverse deux et continue.|Durchbohrt zwei und fliegt weiter.|穿过两人继续飞。|二人貫いてまだ進む。
+Dragón rojo|Red Dragon|Dragon rouge|Roter Drache|红龙|レッドドラゴン
+Balas trazadoras que prenden.|Tracer rounds that burn.|Balles traçantes qui brûlent.|Leuchtspuren, die zünden.|会点燃的曳光弹。|燃え移る曳光弾。
+Pulsar|Pulsar|Pulsar|Pulsar|脉冲星|パルサー
+Energía que acelera en vuelo.|Energy that speeds up in flight.|Énergie qui accélère en vol.|Energie, die im Flug beschleunigt.|飞行中加速的能量。|飛びながら加速するエネルギー。
+Recortada|Sawed-Off|Canon scié|Abgesägte|短管霰弹枪|ソードオフ
+De cerca no perdona.|No mercy up close.|De près, elle ne pardonne pas.|Gnadenlos aus der Nähe.|近距离绝不留情。|近づけば容赦なし。
+Corredera|Pump Shotgun|Fusil à pompe|Pumpgun|泵动霰弹枪|ポンプショットガン
+Aguanta ocho disparos.|Holds eight shots.|Tient huit tirs.|Fasst acht Schuss.|能装八发。|八発入り。
+Abanico|Fan|Éventail|Fächer|扇形枪|扇
+Una pared de perdigones.|A wall of pellets.|Un mur de plombs.|Eine Wand aus Schrot.|一面弹丸之墙。|散弾の壁。
+Perdigón saltarín|Jumping Pellet|Plomb sauteur|Springschrot|跳跳弹丸|はねる散弾
+Úsala en pasillos.|Use it in hallways.|À utiliser dans les couloirs.|Perfekt für Gänge.|走廊里用它。|通路で使おう。
+Aliento de dragón|Dragon Breath|Souffle du dragon|Drachenatem|龙息|ドラゴンブレス
+Una llamarada en abanico.|A fan of flames.|Une flambée en éventail.|Ein Fächer aus Flammen.|扇形烈焰。|扇状の炎。
+Si no mata, te manda a volar.|If it doesn't kill, it sends you flying.|Si ça ne tue pas, ça fait voler.|Tötet sie nicht, fliegst du.|打不死也把你打飞。|倒せなくても吹き飛ばす。
+Cazador|Hunter|Chasseur|Jäger|猎人|ハンター
+El primer rifle con mira.|The first scoped rifle.|Le premier fusil à lunette.|Das erste Gewehr mit Visier.|第一把带镜步枪。|最初のスコープ付きライフル。
+Aguja|Needle|Aiguille|Nadel|针|ニードル
+Fina, veloz y perforante.|Thin, fast and piercing.|Fine, rapide et perforante.|Dünn, schnell, durchdringend.|纤细、迅速、穿透。|細く、速く、貫く。
+Ballesta|Crossbow|Arbalète|Armbrust|弩|クロスボウ
+Virote pesado con caída.|Heavy bolt that drops.|Carreau lourd qui retombe.|Schwerer Bolzen mit Fall.|会下坠的重箭。|落ちる重い矢。
+Viuda blanca|White Widow|Veuve blanche|Weiße Witwe|白寡妇|ホワイトウィドウ
+Congela al que toca.|Freezes whoever it hits.|Gèle celui qu'elle touche.|Friert jeden Treffer ein.|击中即冻。|当たれば凍る。
+Riel|Railgun|Railgun|Railgun|轨道炮|レールガン
+Cruza todo lo que encuentra.|Goes through everything.|Traverse tout sur son passage.|Durchschlägt alles.|穿透一切。|何でも貫く。
+Ojo de Dios|Eye of God|Œil de Dieu|Auge Gottes|神之眼|神の目
+Un tiro, una historia.|One shot, one story.|Un tir, une histoire.|Ein Schuss, eine Geschichte.|一枪一个故事。|一発、一つの物語。
+Lenta. Muy lenta. Muy fuerte.|Slow. Very slow. Very strong.|Lente. Très lente. Très forte.|Langsam. Sehr langsam. Sehr stark.|慢，很慢，很强。|遅い。とても遅い。とても強い。
+Ametralladora|Machine Gun|Mitrailleuse|Maschinengewehr|机枪|マシンガン
+Cien motivos para agacharse.|A hundred reasons to duck.|Cent raisons de se baisser.|Hundert Gründe, sich zu ducken.|一百个低头的理由。|伏せる理由が百個。
+Minigun|Minigun|Minigun|Minigun|加特林|ミニガン
+El ruido también asusta.|The noise is scary too.|Le bruit aussi fait peur.|Auch der Lärm macht Angst.|声音也吓人。|音も怖い。
+Rompemuros|Wallbreaker|Brise-murs|Mauerbrecher|破墙者|ウォールブレイカー
+Bolas de hierro que rebotan.|Bouncing iron balls.|Des boules de fer qui rebondissent.|Abprallende Eisenkugeln.|会弹的铁球。|はねる鉄球。
+Sierra|Saw|Scie|Säge|电锯|ノコギリ
+Discos que van y regresan.|Discs that go and come back.|Des disques qui vont et reviennent.|Scheiben, die zurückkehren.|去而复返的锯盘。|行って戻る円盤。
+Cañón de plasma|Plasma Cannon|Canon à plasma|Plasmakanone|等离子炮|プラズマキャノン
+Esferas que crecen al volar.|Orbs that grow as they fly.|Des sphères qui grandissent en vol.|Kugeln, die im Flug wachsen.|越飞越大的球。|飛ぶほど大きくなる球。
+Tubo casero|Homemade Tube|Tube maison|Selbstgebautes Rohr|土制炮管|手作りバズーカ
+Hecho en el patio.|Made in the backyard.|Fabriqué dans le jardin.|Im Hinterhof gebaut.|后院出品。|裏庭で作った。
+Lanzacohetes|Rocket Launcher|Lance-roquettes|Raketenwerfer|火箭筒|ロケットランチャー
+Directo y sin sutilezas.|Straight and not subtle.|Direct et sans subtilité.|Direkt und ohne Feingefühl.|直来直去。|まっすぐで遠慮なし。
+Sembradora|Seeder|Semeuse|Sämaschine|播雷机|種まき機
+Minas pegajosas con paciencia.|Sticky, patient mines.|Des mines collantes et patientes.|Klebrige, geduldige Minen.|有耐心的粘性地雷。|気長に待つ粘着地雷。
+Pelota bomba|Bomb Ball|Balle-bombe|Bombenball|炸弹球|ボムボール
+Rebota, rebota y revienta.|Bounces, bounces and bursts.|Rebondit, rebondit et explose.|Hüpft, hüpft und platzt.|弹弹弹，炸！|はねて、はねて、ドカン。
+Racimo|Cluster|Grappe|Streubombe|集束弹|クラスター
+Una se convierte en siete.|One becomes seven.|Une devient sept.|Aus einer werden sieben.|一颗变七颗。|一つが七つに。
+Enjambre de misiles|Missile Swarm|Essaim de missiles|Raketenschwarm|导弹蜂群|ミサイルの群れ
+Cuatro cohetes con hambre.|Four hungry rockets.|Quatre roquettes affamées.|Vier hungrige Raketen.|四枚饥饿的火箭。|腹ぺこロケット四発。
+Lanzallamas|Flamethrower|Lance-flammes|Flammenwerfer|喷火器|火炎放射器
+Mantén a todos calientitos.|Keeps everyone warm.|Garde tout le monde au chaud.|Hält alle schön warm.|让大家暖和暖和。|みんなをぽかぽかに。
+Búmeran|Boomerang|Boomerang|Bumerang|回旋镖|ブーメラン
+Siempre vuelve. Tú, no sé.|It always comes back. You, who knows.|Il revient toujours. Toi, on verra.|Er kommt immer zurück. Du vielleicht.|它总会回来，你就不一定了。|必ず戻る。君は知らない。
+Bastón de serpiente|Snake Staff|Bâton serpent|Schlangenstab|蛇杖|蛇の杖
+Hechizos que ondulan.|Spells that slither.|Des sorts qui ondulent.|Zauber, die sich schlängeln.|蜿蜒的法术。|うねる呪文。
+Cetro del invierno|Winter Scepter|Sceptre d'hiver|Winterzepter|寒冬权杖|冬の王笏
+Esquirlas en abanico.|A fan of shards.|Des éclats en éventail.|Splitter im Fächer.|扇形冰片。|扇状の破片。
+Agujero negro|Black Hole|Trou noir|Schwarzes Loch|黑洞|ブラックホール
+Atrae a todos a la fiesta.|Pulls everyone to the party.|Attire tout le monde à la fête.|Zieht alle zur Party.|把所有人吸来开派对。|全員をパーティーに引き込む。
+Colmillo|Fang|Croc|Reißzahn|獠牙|牙
+Lo que quita, te lo da.|What it takes, it gives you.|Ce qu'il prend, il te le donne.|Was er nimmt, gibt er dir.|夺走的都归你。|奪った分は君のもの。
+Fuegos artificiales|Fireworks|Feux d'artifice|Feuerwerk|烟花|花火
+Fuegos artificiales de verdad.|Real fireworks.|De vrais feux d'artifice.|Echtes Feuerwerk.|真正的烟花。|本物の花火。
+Derringer|Derringer|Derringer|Derringer|德林杰|デリンジャー
+Dos tiros y a correr.|Two shots, then run.|Deux tirs et on court.|Zwei Schuss und weg.|两枪就跑。|二発撃って逃げろ。
+Pistola de clavos|Nail Gun|Pistolet à clous|Nagelpistole|射钉枪|釘打ち銃
+Barata y puntiaguda.|Cheap and pointy.|Pas cher et pointu.|Billig und spitz.|便宜又尖锐。|安くてとがってる。
+Bengalera|Flare Gun|Pistolet de détresse|Leuchtpistole|信号枪|信号拳銃
+Ilumina y quema.|Lights up and burns.|Éclaire et brûle.|Leuchtet und brennt.|照亮并灼烧。|照らして燃やす。
+Duelista|Duelist|Duelliste|Duellant|决斗者|決闘者
+Cuanto más lejos, más duele.|The farther, the more it hurts.|Plus c'est loin, plus ça fait mal.|Je weiter, desto schmerzhafter.|越远越疼。|遠いほど痛い。
+Sangría|Bloodletter|Saignée|Aderlass|放血|ブラッドレター
+Una bala que te cuida.|A bullet that takes care of you.|Une balle qui prend soin de toi.|Eine Kugel, die für dich sorgt.|照顾你的子弹。|君をいたわる弾。
+Dado cargado|Loaded Die|Dé pipé|Gezinkter Würfel|灌铅骰子|イカサマダイス
+Nadie sabe qué va a salir.|Nobody knows what comes out.|Personne ne sait ce qui va sortir.|Keiner weiß, was kommt.|没人知道会出什么。|何が出るか誰も知らない。
+Cañón de mano|Hand Cannon|Canon de poing|Handkanone|手炮|ハンドキャノン
+Pistola, dicen. Cañón, digo.|They say pistol. I say cannon.|Un pistolet ? Un canon, oui.|Pistole? Eher Kanone.|他们说手枪，我说大炮。|拳銃？いや大砲だ。
+As de la manga|Ace Up the Sleeve|As dans la manche|Ass im Ärmel|袖中王牌|袖のエース
+Cada bala busca otra víctima.|Each bullet seeks another victim.|Chaque balle cherche une autre victime.|Jede Kugel sucht ein neues Opfer.|每颗子弹再找一个猎物。|弾が次の獲物を探す。
+Aerosol|Spray Can|Aérosol|Sprühdose|喷雾枪|スプレー
+Más cerca, más divertido.|The closer, the funnier.|Plus près, plus drôle.|Je näher, desto lustiger.|越近越好玩。|近いほど楽しい。
+Compacta|Compact|Compacte|Kompakte|紧凑型|コンパクト
+Cabe en cualquier bolsillo.|Fits in any pocket.|Tient dans la poche.|Passt in jede Tasche.|什么口袋都放得下。|どのポケットにも入る。
+Doble avispa|Double Wasp|Double guêpe|Doppelwespe|双黄蜂|ダブルワスプ
+Una en cada mano.|One in each hand.|Une dans chaque main.|In jeder Hand eine.|一手一把。|両手に一丁ずつ。
+Goma de mascar|Bubble Gum|Chewing-gum|Kaugummi|泡泡糖|風船ガム
+Las balas se pegan a rebotar.|The bullets love to bounce.|Les balles adorent rebondir.|Die Kugeln prallen gern ab.|子弹弹个不停。|弾がはね続ける。
+Siseos que envenenan.|Hisses that poison.|Des sifflements qui empoisonnent.|Zischen, das vergiftet.|带毒的嘶嘶声。|毒を運ぶシューッという音。
+Máquina de coser almas|Soul Stitcher|Machine à coudre les âmes|Seelennähmaschine|缝魂机|魂のミシン
+Las balas ignoran paredes.|The bullets ignore walls.|Les balles ignorent les murs.|Kugeln ignorieren Wände.|子弹无视墙壁。|弾は壁を無視する。
+Tormenta de bolsillo|Pocket Storm|Tempête de poche|Taschensturm|口袋风暴|ポケットの嵐
+Un rayo cada dos parpadeos.|A bolt every two blinks.|Un éclair tous les deux clins d'œil.|Alle zwei Wimpernschläge ein Blitz.|眨两下眼一道闪电。|まばたき二回で稲妻一つ。
+Fin de fiesta|Party's Over|Fin de soirée|Partyende|派对终结|宴の終わり
+Confeti a mil por hora.|Confetti at full speed.|Des confettis à toute allure.|Konfetti mit Vollgas.|高速彩纸。|猛スピードの紙吹雪。
+Rifle de feria|Fairground Rifle|Fusil de foire|Jahrmarktgewehr|游园步枪|縁日のライフル
+Gana un peluche o una guerra.|Wins a teddy bear or a war.|Gagne une peluche ou une guerre.|Gewinnt Teddys oder Kriege.|赢个玩偶或一场战争。|景品も戦争も勝ち取る。
+Cuerno de cabra|Goat Horn|Corne de chèvre|Ziegenhorn|山羊角|ヤギの角
+Suena, brinca y pega.|Loud, jumpy, hits hard.|Ça claque, ça saute, ça cogne.|Laut, bockig, schlagkräftig.|响亮、乱跳、够狠。|うるさく、暴れ、効く。
+Escolta|Escort|Escorte|Eskorte|护卫|エスコート
+Dos balas, siempre juntas.|Two bullets, always together.|Deux balles, toujours ensemble.|Zwei Kugeln, immer zusammen.|两发子弹，形影不离。|二発はいつも一緒。
+Glacial|Glacial|Glacial|Eiszeit|冰川|グレイシャル
+Cada tercer tiro enfría.|Every third shot chills.|Un tir sur trois refroidit.|Jeder dritte Schuss kühlt.|每第三发冰冻。|三発ごとに冷やす。
+Rompeescudos|Shieldbreaker|Brise-bouclier|Schildbrecher|破盾者|シールドブレイカー
+Los escudos le duran nada.|Shields don't last against it.|Les boucliers ne tiennent pas.|Schilde halten nicht lange.|盾牌撑不住它。|盾などすぐ壊れる。
+Tirabuzón|Corkscrew|Tire-bouchon|Korkenzieher|螺旋枪|コークスクリュー
+Dos balas que bailan.|Two dancing bullets.|Deux balles qui dansent.|Zwei tanzende Kugeln.|两颗起舞的子弹。|踊る二発の弾。
+Juez|Judge|Juge|Richter|审判官|ジャッジ
+Remata a los heridos.|Finishes off the wounded.|Achève les blessés.|Erledigt Verwundete.|收割伤者。|手負いを仕留める。
+Constelación|Constellation|Constellation|Sternbild|星座|星座
+Cinco estrellas por ráfaga.|Five stars per burst.|Cinq étoiles par rafale.|Fünf Sterne pro Salve.|一次五颗星。|一度に五つの星。
+Dragón dorado|Golden Dragon|Dragon doré|Goldener Drache|金龙|ゴールドドラゴン
+Fuego que salta de uno a otro.|Fire that jumps between foes.|Un feu qui saute de l'un à l'autre.|Feuer, das überspringt.|在敌人间跳跃的火。|敵から敵へ飛ぶ炎。
+Zumbona|Buzzer|Bourdonneuse|Brummer|嗡嗡枪|ブンブン
+Pesa menos de lo que suena.|Lighter than it sounds.|Plus légère que son bruit.|Leichter als sie klingt.|没听起来那么重。|音ほど重くない。
+Trinchera|Trench|Tranchée|Schützengraben|战壕|トレンチ
+Se planta y no se mueve.|Stands its ground.|Elle se plante et ne bouge plus.|Steht fest und weicht nicht.|扎根不动。|根を張って動かない。
+Cinta infinita|Endless Belt|Bande infinie|Endlosgurt|无限弹链|無限ベルト
+Trescientas balas sin parar.|Three hundred bullets nonstop.|Trois cents balles sans pause.|Dreihundert Schuss am Stück.|三百发不停歇。|止まらない三百発。
+Abrasadora|Scorcher|Brûlante|Versenger|灼烧者|スコーチャー
+La lluvia, pero de brasas.|Rain, but made of embers.|La pluie, mais en braises.|Regen, aber aus Glut.|余烬之雨。|火の粉の雨。
+Taladradora|Driller|Foreuse|Bohrer|钻机|ドリル
+Se abre paso entre bloques.|Digs through blocks.|Se fraie un chemin dans les blocs.|Bohrt sich durch Blöcke.|在方块中开路。|ブロックを掘り進む。
+Ventisca|Blizzard|Blizzard|Schneesturm|暴风雪|ブリザード
+Congela a un batallón.|Freezes a battalion.|Gèle un bataillon.|Friert ein Bataillon ein.|冻住一个营。|一個大隊を凍らせる。
+Mamut|Mammoth|Mammouth|Mammut|猛犸|マンモス
+Diez kilos por bala.|Ten kilos per bullet.|Dix kilos par balle.|Zehn Kilo pro Kugel.|每发十公斤。|一発十キロ。
+Apocalipsis|Apocalypse|Apocalypse|Apokalypse|天启|アポカリプス
+Cada bala trae su explosión.|Every bullet brings a blast.|Chaque balle a son explosion.|Jede Kugel explodiert.|每发都会爆炸。|一発ごとに爆発。
+Trabuco|Blunderbuss|Tromblon|Donnerbüchse|喇叭枪|ラッパ銃
+Dispara lo que haya a mano.|Fires whatever is at hand.|Tire ce qui traîne.|Verschießt, was gerade da ist.|有什么射什么。|手元の物を何でも撃つ。
+Doble dosis|Double Dose|Double dose|Doppelte Dosis|双倍剂量|ダブルドーズ
+Dos escopetazos seguidos.|Two blasts in a row.|Deux décharges d'affilée.|Zwei Ladungen hintereinander.|连续两发霰弹。|散弾を二連発。
+Clavos fríos|Cold Nails|Clous froids|Kalte Nägel|寒钉|冷たい釘
+Perdigones que paralizan.|Pellets that paralyze.|Des plombs qui paralysent.|Schrot, der lähmt.|麻痹弹丸。|しびれる散弾。
+Aplanadora|Steamroller|Rouleau compresseur|Dampfwalze|压路机|ロードローラー
+Automática y sin modales.|Automatic and rude.|Automatique et sans manières.|Automatisch und ohne Manieren.|全自动，没礼貌。|全自動で無作法。
+Media luna|Half Moon|Demi-lune|Halbmond|半月|半月
+Un muro de filo.|A wall of blades.|Un mur de lames.|Eine Wand aus Klingen.|一面利刃之墙。|刃の壁。
+Tóxica|Toxic|Toxique|Giftige|剧毒|トキシック
+Un pantano portátil.|A portable swamp.|Un marécage portatif.|Ein tragbarer Sumpf.|便携沼泽。|持ち運べる沼。
+Eco|Echo|Écho|Echo|回声|エコー
+Los perdigones vuelven a casa.|The pellets come home.|Les plombs rentrent à la maison.|Der Schrot kehrt heim.|弹丸会回家。|散弾が帰ってくる。
+Big Bang|Big Bang|Big Bang|Urknall|大爆炸|ビッグバン
+Nace un universo por disparo.|A universe is born per shot.|Un univers naît à chaque tir.|Pro Schuss ein Universum.|一枪诞生一个宇宙。|一発ごとに宇宙が生まれる。
+Escopeta de corcho|Cork Gun|Fusil à bouchon|Korkenflinte|软木塞枪|コルク銃
+Pega más de lo que parece.|Hits harder than it looks.|Frappe plus fort qu'il n'y paraît.|Härter als sie aussieht.|比看起来更疼。|見た目より効く。
+Arco largo|Longbow|Arc long|Langbogen|长弓|ロングボウ
+Tensa, apunta, respira.|Draw, aim, breathe.|Tends, vise, respire.|Spannen, zielen, atmen.|拉弓、瞄准、呼吸。|引いて、狙って、息をする。
+Marcador|Marksman|Tireur précis|Scharfschütze|精确射手|マークスマン
+Dos disparos por respiro.|Two shots per breath.|Deux tirs par souffle.|Zwei Schuss pro Atemzug.|一息两枪。|一呼吸で二発。
+Serpentario|Serpent Bearer|Serpentaire|Schlangenträger|蛇夫|へびつかい
+Un veneno que cruza el mapa.|Poison that crosses the map.|Un poison qui traverse la carte.|Gift quer über die Karte.|横穿地图的毒。|マップを横切る毒。
+Arco de fuego|Fire Bow|Arc de feu|Feuerbogen|火焰弓|炎の弓
+Flechas que encienden el aire.|Arrows that set the air on fire.|Des flèches qui enflamment l'air.|Pfeile, die die Luft entzünden.|点燃空气的箭。|空気を燃やす矢。
+Las paredes no existen.|Walls don't exist.|Les murs n'existent pas.|Wände gibt es nicht.|墙不存在。|壁なんて存在しない。
+Verdugo|Executioner|Bourreau|Henker|行刑者|処刑人
+Si está herido, ya perdió.|If they're hurt, they've lost.|S'il est blessé, il a perdu.|Wer verletzt ist, hat verloren.|受伤就输了。|傷を負えばもう負け。
+Meridiano|Meridian|Méridien|Meridian|子午线|メリディアン
+Rebota donde nadie mira.|Bounces where no one looks.|Rebondit où personne ne regarde.|Prallt ab, wo keiner hinsieht.|在没人注意处反弹。|誰も見ない所ではねる。
+Lanzarrocas|Rock Thrower|Lance-rochers|Steinwerfer|投石器|岩投げ機
+Piedras. Muchas piedras.|Rocks. Lots of rocks.|Des pierres. Beaucoup de pierres.|Steine. Viele Steine.|石头，很多石头。|岩。たくさんの岩。
+Bola de demolición|Wrecking Ball|Boule de démolition|Abrissbirne|破坏球|解体用鉄球
+Los edificios le temen.|Buildings fear it.|Les immeubles la craignent.|Gebäude fürchten sie.|建筑都怕它。|ビルも恐れる。
+Mazo del coloso|Colossus Mallet|Maillet du colosse|Kolosshammer|巨像之锤|巨像の大槌
+Una onda por martillazo.|A shockwave per swing.|Une onde à chaque coup.|Eine Welle pro Schlag.|一锤一道冲击波。|一振りごとに衝撃波。
+Sierra gemela|Twin Saw|Scie jumelle|Zwillingssäge|双生锯|ツインソー
+Una va, otra vuelve.|One goes, the other returns.|L'une part, l'autre revient.|Eine geht, eine kommt.|一去一回。|片方が行き、片方が戻る。
+Gravitón|Graviton|Graviton|Graviton|引力子|グラビトン
+Los junta y luego los suelta.|Gathers them, then lets go.|Les rassemble puis les lâche.|Zieht sie zusammen und lässt los.|聚拢再放开。|集めてから放つ。
+Martillo de los dioses|Hammer of the Gods|Marteau des dieux|Hammer der Götter|众神之锤|神々の槌
+Vuelve a tu mano con un rayo.|Returns to your hand with lightning.|Revient en main avec la foudre.|Kehrt mit einem Blitz zurück.|带着闪电回到手中。|稲妻と共に手に戻る。
+Petardos|Firecrackers|Pétards|Böller|鞭炮|爆竹
+Ruido, humo y algún susto.|Noise, smoke and a scare.|Du bruit, de la fumée, une frayeur.|Krach, Rauch und ein Schreck.|声响、烟雾和惊吓。|音と煙とちょっとの驚き。
+Mortero|Mortar|Mortier|Mörser|迫击炮|迫撃砲
+Cae desde donde no miran.|Lands from where they don't look.|Tombe d'où on ne regarde pas.|Kommt, wo keiner hinsieht.|从意想不到处落下。|見ていない所から落ちる。
+Disco volador|Flying Disc|Disque volant|Fliegende Scheibe|飞盘|フライングディスク
+Explota donde rebote.|Explodes wherever it bounces.|Explose où il rebondit.|Explodiert beim Aufprall.|弹到哪炸到哪。|はねた所で爆発。
+Lluvia de acero|Steel Rain|Pluie d'acier|Stahlregen|钢铁之雨|鋼の雨
+Pídela y caerá del cielo.|Ask and it falls from the sky.|Demande et elle tombe du ciel.|Ruf ihn, und er fällt vom Himmel.|一声令下，从天而降。|呼べば空から降る。
+Bazuca helada|Frozen Bazooka|Bazooka gelé|Eis-Bazooka|冰冻火箭筒|冷凍バズーカ
+Un iglú a domicilio.|An igloo, delivered.|Un igloo livré à domicile.|Ein Iglu frei Haus.|冰屋送货上门。|イグルーをお届け。
+Antiaérea|Flak Gun|Antiaérienne|Flak|高射炮|対空砲
+Revienta cerca, no hace falta darle.|Bursts nearby, no need to hit.|Éclate à côté, pas besoin de toucher.|Platzt in der Nähe, Treffen unnötig.|近处爆炸，无需命中。|近くで破裂、当てなくてよし。
+Cascanueces|Nutcracker|Casse-noisette|Nussknacker|胡桃夹子|くるみ割り
+Ocho cohetes en fila.|Eight rockets in a row.|Huit roquettes en file.|Acht Raketen in Reihe.|八枚火箭排成行。|一列に並ぶ八発のロケット。
+Cometa Halley|Halley's Comet|Comète de Halley|Halleyscher Komet|哈雷彗星|ハレー彗星
+Pasa una vez cada partida.|Comes once per match.|Passe une fois par partie.|Kommt einmal pro Partie.|每局经过一次。|一試合に一度だけ。
+Granada de piña|Pineapple Grenade|Grenade ananas|Ananasgranate|菠萝手雷|パイナップル手榴弾
+La clásica de toda la vida.|The all-time classic.|La grande classique.|Der ewige Klassiker.|永远的经典。|昔ながらの定番。
+Cóctel casero|Homemade Cocktail|Cocktail maison|Hausgemachter Cocktail|土制燃烧瓶|手作りカクテル
+Botella, trapo y mala idea.|Bottle, rag and a bad idea.|Bouteille, chiffon et mauvaise idée.|Flasche, Lappen, schlechte Idee.|瓶子、破布和馊主意。|瓶と布と悪い考え。
+Pegajosa|Sticky|Collante|Klebrige|粘弹|ネバネバ
+Una vez pegada, no hay modo.|Once stuck, there's no way out.|Une fois collée, c'est fini.|Einmal dran, kein Entkommen.|粘上就没救了。|くっついたら終わり。
+Bola de nieve|Snowball|Boule de neige|Schneeball|雪球|雪玉
+No es un juego de niños.|Not child's play.|Pas un jeu d'enfant.|Kein Kinderspiel.|这不是儿戏。|子供の遊びじゃない。
+Frasco de plaga|Plague Flask|Fiole de peste|Seuchenflasche|瘟疫瓶|疫病の瓶
+Una nube que se queda.|A cloud that stays.|Un nuage qui reste.|Eine Wolke, die bleibt.|久久不散的云。|居座る雲。
+Tres en raya|Three in a Row|Trois d'affilée|Drei in einer Reihe|三连雷|三つ並び
+Tres granadas de una tirada.|Three grenades in one throw.|Trois grenades d'un coup.|Drei Granaten auf einmal.|一次三颗手雷。|一度に三つの手榴弾。
+Granada de pulso|Pulse Grenade|Grenade à impulsion|Pulsgranate|脉冲手雷|パルスグレネード
+Apaga escudos y luces.|Turns off shields and lights.|Éteint boucliers et lumières.|Löscht Schilde und Lichter.|关掉护盾和灯光。|盾も明かりも消す。
+Implosión|Implosion|Implosion|Implosion|内爆|インプロージョン
+Todos invitados al centro.|Everyone's invited to the center.|Tous invités au centre.|Alle in die Mitte, bitte.|请大家到中间来。|全員、中心へご招待。
+Huevo de fénix|Phoenix Egg|Œuf de phénix|Phönixei|凤凰蛋|不死鳥の卵
+Nace, quema y vuelve a nacer.|It's born, burns and is reborn.|Il naît, brûle et renaît.|Schlüpft, brennt, schlüpft neu.|诞生、燃烧、重生。|生まれ、燃え、また生まれる。
+Cuchillos|Knives|Couteaux|Messer|飞刀|ナイフ
+Nunca lleves solo uno.|Never carry just one.|N'en porte jamais qu'un seul.|Nie nur eins mitnehmen.|永远别只带一把。|一本だけ持つな。
+Cartas marcadas|Marked Cards|Cartes truquées|Gezinkte Karten|作弊牌|しるし付きカード
+Baraja completa a la cara.|A full deck to the face.|Tout le paquet en pleine face.|Das ganze Deck ins Gesicht.|整副牌糊脸。|デッキ丸ごと顔面へ。
+Estrellas ninja|Ninja Stars|Étoiles ninja|Wurfsterne|忍者飞镖|手裏剣
+Silenciosas y brillantes.|Silent and shiny.|Silencieuses et brillantes.|Leise und glänzend.|无声而闪亮。|静かに光る。
+Hacha leñadora|Woodcutter Axe|Hache de bûcheron|Holzfälleraxt|伐木斧|木こりの斧
+Gira, corta y cae.|Spins, cuts and drops.|Tourne, coupe et tombe.|Dreht, schneidet, fällt.|旋转、切割、落下。|回って、切って、落ちる。
+Lanza espartana|Spartan Spear|Lance spartiate|Spartanerspeer|斯巴达长矛|スパルタの槍
+Atraviesa filas enteras.|Goes through whole lines.|Traverse des rangs entiers.|Durchbohrt ganze Reihen.|穿透整排敌人。|列ごと貫く。
+Pez espada|Swordfish|Espadon|Schwertfisch|剑鱼|カジキ
+Fresco y afilado.|Fresh and sharp.|Frais et affûté.|Frisch und scharf.|新鲜又锋利。|新鮮で鋭い。
+Kunai eléctrico|Electric Kunai|Kunaï électrique|Elektro-Kunai|电苦无|電撃クナイ
+Clava y suelta la descarga.|Sticks and lets the shock go.|Se plante et lâche la décharge.|Steckt und entlädt sich.|刺入并放电。|刺さって放電する。
+Hacha del verdugo|Headsman's Axe|Hache du bourreau|Henkersbeil|行刑斧|処刑人の斧
+Va por la cabeza del herido.|Goes for the wounded's head.|Vise la tête du blessé.|Zielt auf verletzte Köpfe.|直取伤者首级。|手負いの首を狙う。
+Enjambre de estrellas|Star Swarm|Essaim d'étoiles|Sternenschwarm|星群|星の群れ
+Giran contigo y luego atacan.|They circle you, then attack.|Elles tournent avec toi puis attaquent.|Sie kreisen und greifen dann an.|绕你旋转再出击。|君の周りを回ってから襲う。
+Tridente del mar|Sea Trident|Trident des mers|Meeresdreizack|海之三叉戟|海の三叉槍
+Trae la marea en la punta.|Brings the tide on its tip.|Porte la marée à sa pointe.|Trägt die Flut an der Spitze.|枪尖带着潮水。|穂先に潮を宿す。
+Puntero láser|Laser Pointer|Pointeur laser|Laserpointer|激光笔|レーザーポインター
+Enseña dónde duele.|Shows where it hurts.|Montre où ça fait mal.|Zeigt, wo es wehtut.|指哪哪疼。|痛い所を指す。
+Pistola de rayos|Ray Gun|Pistolet à rayons|Strahlenpistole|射线枪|光線銃
+De las películas de antes.|From the old movies.|Sortie des vieux films.|Aus alten Filmen.|老电影里的那种。|昔の映画から。
+Prisma|Prism|Prisme|Prisma|棱镜|プリズム
+Un rayo, siete colores.|One beam, seven colors.|Un rayon, sept couleurs.|Ein Strahl, sieben Farben.|一束光，七种颜色。|一つの光、七つの色。
+Bobina Tesla|Tesla Coil|Bobine Tesla|Teslaspule|特斯拉线圈|テスラコイル
+Un abanico de chispas de cerca.|A close fan of sparks.|Un éventail d'étincelles de près.|Ein Funkenfächer aus der Nähe.|近距离扇形电火花。|近距離の火花の扇。
+Soplete de plasma|Plasma Torch|Chalumeau à plasma|Plasmabrenner|等离子割炬|プラズマトーチ
+Corta metal, corta rivales.|Cuts metal, cuts rivals.|Coupe le métal et les rivaux.|Schneidet Metall und Gegner.|切金属，也切对手。|金属も敵も切る。
+Orbe de tormenta|Storm Orb|Orbe d'orage|Sturmkugel|风暴法球|嵐のオーブ
+Avanza lento y electrocuta.|Slow, and it electrocutes.|Avance lentement et électrocute.|Langsam und elektrisierend.|缓慢前进并电击。|ゆっくり進んで感電させる。
+Rifle láser|Laser Rifle|Fusil laser|Lasergewehr|激光步枪|レーザーライフル
+Línea recta, sin discusión.|A straight line, no arguing.|Ligne droite, sans discussion.|Gerade Linie, keine Diskussion.|笔直一线，没得商量。|一直線、問答無用。
+Anillo de Saturno|Saturn's Ring|Anneau de Saturne|Saturnring|土星环|土星の輪
+Órbitas que cortan.|Orbits that cut.|Des orbites qui coupent.|Umlaufbahnen, die schneiden.|会切割的轨道。|切り裂く軌道。
+Cañón solar|Solar Cannon|Canon solaire|Sonnenkanone|太阳炮|ソーラーキャノン
+Junta sol y devuélvelo.|Gather sunlight and give it back.|Prends du soleil et rends-le.|Sammle Sonne, gib sie zurück.|收集阳光再还回去。|太陽を集めて返す。
+Singularidad|Singularity|Singularité|Singularität|奇点|特異点
+Un sol muerto en miniatura.|A tiny dead sun.|Un soleil mort miniature.|Eine tote Sonne im Kleinen.|微型死亡恒星。|小さな死んだ太陽。
+Pato de hule|Rubber Duck|Canard en plastique|Gummiente|橡皮鸭|アヒルのおもちゃ
+Cuac.|Quack.|Coin.|Quak.|嘎。|ガー。
+Trompeta de guerra|War Trumpet|Trompette de guerre|Kriegstrompete|战争号角|戦のラッパ
+Una nota que empuja paredes.|A note that pushes walls.|Une note qui pousse les murs.|Ein Ton, der Wände schiebt.|能推墙的音符。|壁も押す音。
+Guitarra eléctrica|Electric Guitar|Guitare électrique|E-Gitarre|电吉他|エレキギター
+El solo que te mata.|A killer solo.|Un solo qui tue.|Ein mörderisches Solo.|致命独奏。|命取りのソロ。
+Guante de boxeo|Boxing Glove|Gant de boxe|Boxhandschuh|拳击手套|ボクシンググローブ
+Con resorte y sin aviso.|Spring-loaded, no warning.|À ressort et sans prévenir.|Mit Feder, ohne Warnung.|带弹簧，不打招呼。|バネ付き、予告なし。
+Lanzaportales|Portal Launcher|Lance-portails|Portalwerfer|传送门枪|ポータルガン
+Donde caiga, ahí estarás.|Where it lands, you'll be.|Où il tombe, tu seras.|Wo es landet, bist du.|落哪你就在哪。|落ちた所に君がいる。
+Grimorio prohibido|Forbidden Grimoire|Grimoire interdit|Verbotenes Zauberbuch|禁忌魔典|禁断の魔導書
+Cuatro maldiciones por página.|Four curses per page.|Quatre malédictions par page.|Vier Flüche pro Seite.|一页四个诅咒。|一ページに四つの呪い。
+Lira de los vientos|Lyre of the Winds|Lyre des vents|Leier der Winde|风之竖琴|風の竪琴
+Notas que caen sobre el rival.|Notes that fall on your rival.|Des notes qui tombent sur le rival.|Noten, die auf Gegner fallen.|落在对手头上的音符。|敵に降りそそぐ音符。
+Corona del caos|Crown of Chaos|Couronne du chaos|Krone des Chaos|混沌之冠|混沌の冠
+Todo a la vez, en todas partes.|Everything, everywhere at once.|Tout à la fois, partout.|Alles auf einmal, überall.|同时、到处、一切。|すべてを一度に、至る所で。
+Esquirla|Shard|Éclat|Splitter|碎片|破片
+Mina|Mine|Mine|Mine|地雷|地雷
+Brasa|Ember|Braise|Glut|余烬|残り火
+Charco tóxico|Toxic Puddle|Flaque toxique|Giftpfütze|毒液滩|毒の水たまり
+Hueso|Bone|Os|Knochen|骨头|骨
+Bola de nieve gigante|Giant Snowball|Boule de neige géante|Riesenschneeball|巨型雪球|巨大雪玉
+Pelota de circo|Circus Ball|Ballon de cirque|Zirkusball|马戏球|サーカスの玉
+Media luna de energía|Energy Crescent|Croissant d'énergie|Energiesichel|能量月牙|エネルギーの三日月
+Cráneo|Skull|Crâne|Schädel|头骨|どくろ
+Bala de cañón|Cannonball|Boulet de canon|Kanonenkugel|炮弹|砲弾
+Llamarada|Flare|Flambée|Stichflamme|烈焰|火柱
+Gota de luz|Drop of Light|Goutte de lumière|Lichttropfen|光滴|光のしずく
+Telaraña|Spiderweb|Toile d'araignée|Spinnennetz|蛛网|クモの巣
+Baba|Slime|Bave|Schleim|黏液|ネバネバ液
+Esquirla de luna|Moon Shard|Éclat de lune|Mondsplitter|月之碎片|月の破片
+Pistola|Pistol|Pistolet|Pistole|手枪|ピストル
+Metralleta|SMG|Mitraillette|MP|冲锋枪|サブマシンガン
+Rifle|Rifle|Fusil|Gewehr|步枪|ライフル
+Escopeta|Shotgun|Fusil à pompe|Schrotflinte|霰弹枪|ショットガン
+Francotirador|Sniper|Sniper|Scharfschütze|狙击枪|スナイパー
+Pesada|Heavy|Lourde|Schwere|重武器|重火器
+Explosivo|Explosive|Explosif|Sprengwaffe|爆炸物|爆発物
+Arrojadiza|Throwable|Arme de jet|Wurfwaffe|投掷武器|投てき武器
+Energía|Energy|Énergie|Energie|能量|エネルギー
+Exótica|Exotic|Exotique|Exotisch|奇异|エキゾチック
+Pistolas|Pistols|Pistolets|Pistolen|手枪|ピストル
+Metralletas|SMGs|Mitraillettes|MPs|冲锋枪|SMG
+Rifles|Rifles|Fusils|Gewehre|步枪|ライフル
+Ametralladoras|Machine guns|Mitrailleuses|MGs|机枪|マシンガン
+Escopetas|Shotguns|Pompes|Schrotflinten|霰弹枪|ショットガン
+Francotiradores|Snipers|Snipers|Sniper|狙击枪|スナイパー
+Pesadas|Heavy|Lourdes|Schwere|重武器|重火器
+Explosivos|Explosives|Explosifs|Sprengwaffen|爆炸物|爆発物
+Arrojadizas|Throwables|Armes de jet|Wurfwaffen|投掷武器|投てき武器
+Exóticas|Exotic|Exotiques|Exotische|奇异|エキゾチック

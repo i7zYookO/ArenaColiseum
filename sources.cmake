@@ -23,7 +23,7 @@ set(ARENA_GAME_SOURCES
   src/royale/Session.cpp
   src/royale/Art.cpp src/royale/ArtThemes.cpp src/royale/ArtGiants.cpp
   src/royale/Sfx.cpp src/royale/Music.cpp
-  src/royale/Ui.cpp
+  src/royale/Ui.cpp src/royale/Lang.cpp
   src/royale/View.cpp src/royale/Intro.cpp src/royale/Weather.cpp src/royale/MapEventsArt.cpp src/royale/Giants.cpp
   src/net/NetRuntime.cpp
   src/net/NetHost.cpp

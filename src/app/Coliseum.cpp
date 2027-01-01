@@ -68,7 +68,13 @@ void Coliseum::Load() {
     art_.Load(); sfx_.Load(); ui_.sfx = &sfx_;
     world_ = LoadRenderTexture(kMaxViewW, kMaxViewH); canvas_ = LoadRenderTexture(kUiW, kUiH);
     SetTextureFilter(world_.texture, TEXTURE_FILTER_POINT); SetTextureFilter(canvas_.texture, TEXTURE_FILTER_POINT);
-    PickArena(profile_.Arena(profile_.mode)); ApplySettings();
+    PickArena(profile_.Arena(profile_.mode)); ApplySettings(); SetLanguage(profile_.language < 0 ? SystemLanguage() : profile_.language);
+}
+
+// Two letters for each language, which anybody finds in any of them.
+void Coliseum::LanguageRow(float x, float y) {
+    static const char* const codes[kLanguages] = {"ES", "EN", "FR", "DE", "ZH", "JA"}; const Verbatim own;
+    for (int i = 0; i < kLanguages; ++i) if (ui_.Button(240 + i, {x + i * 34.0f, y, 30, 18}, codes[i], Look::Tab, CurrentLanguage() == i)) { profile_.language = i; SetLanguage(i); profile_.Save(); }
 }
 
 void Coliseum::Unload() {
@@ -235,6 +241,7 @@ void Coliseum::HomePage() {
     else if (ui_.Button(14, {40, 256, 98, 24}, "Más modos")) Go(Page::Modes);
     if (ui_.Button(15, {146, 256, 98, 24}, "Opciones")) { optionsBack_ = Page::Home; Go(Page::Options); }
     if (ui_.Button(16, {40, 288, 204, 22}, "Salir")) action_ = Action::Quit;
+    LanguageRow(40, 320);
     if (admin_ && ui_.Button(18, {40, 318, 204, 22}, "MODO DE PRUEBA", Look::Tab, true)) { profile_.mode = static_cast<int>(GameMode::Test); Go(Page::Setup); }
     {   // the rank, always in sight
         const Rank rank = profile_.Rank(); const Rectangle r{262, 140, 92, 108}; const bool over = ui_.Hover(r);
@@ -459,7 +466,7 @@ void Coliseum::ChatBox(Rectangle r, bool always) {
     BeginScissorMode(static_cast<int>(r.x) + 3, static_cast<int>(r.y) + 3, static_cast<int>(r.width) - 6, static_cast<int>(r.height) - 6);
     for (int i = first; i < static_cast<int>(log.size()); ++i) {
         const std::string who = log[i].sender + ":"; const float y = r.y + 6 + (i - first) * 13.0f;
-        Text(who.c_str(), r.x + 7, y, 10, ink::Gold); Text(log[i].text.c_str(), r.x + 12 + TextWidth(who.c_str()), y, 10);
+        const Verbatim own; Text(who.c_str(), r.x + 7, y, 10, ink::Gold); Text(log[i].text.c_str(), r.x + 12 + TextWidth(who.c_str()), y, 10);
     }
     EndScissorMode();
     if (log.empty() && always) Text("Aquí sale el chat de la sala", r.x + 7, r.y + 6, 10, {112, 104, 150, 255});
@@ -642,7 +649,7 @@ void Coliseum::AudioOptions(float x, float y, float w) {
 void Coliseum::OptionsPage() {
     Title("OPCIONES", 320, 12, 30);
     if (ui_.Button(1, {14, 14, 76, 22}, "< Volver") || Escape()) { Go(optionsBack_); return; }
-    Panel({20, 60, 296, 220}); Text("Sonido y pantalla", 36, 72, 10, ink::Gold);
+    Panel({20, 60, 296, 270}); Text("Sonido y pantalla", 36, 72, 10, ink::Gold); Text("Idioma", 36, 278, 10, ink::Gold); LanguageRow(66, 296);
     AudioOptions(36, 92, 264);
     if (kMobile) Text("Los gráficos cambian del todo al volver a abrir", 168, 220, 10, ink::Dim, Align::Center);
     if (touch_) {

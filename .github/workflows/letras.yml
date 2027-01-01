@@ -1,0 +1,22 @@
+# The Chinese and Japanese letters of the game, from a free font.
+name: Letras
+on:
+  push:
+    branches: [celular, idiomas]
+    paths: ["tools/letras.py", ".github/workflows/letras.yml", "media/idiomas/textos.tsv"]
+permissions:
+  contents: write
+jobs:
+  letras:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q pillow
+          curl -s https://api.github.com/repos/TakWolf/fusion-pixel-font/releases/latest | grep -oE 'https://[^"]*10px-proportional-ttf[^"]*\.zip' | head -1 | tee url.txt
+          curl -sL "$(cat url.txt)" -o /tmp/f.zip; mkdir -p /tmp/f; unzip -q /tmp/f.zip -d /tmp/f; find /tmp/f -type f | head -40
+          python tools/letras.py /tmp/f | tee media/idiomas/letras-registro.txt
+          { echo "Letras chinas y japonesas: Fusion Pixel Font, de TakWolf y colaboradores"; echo "https://github.com/TakWolf/fusion-pixel-font"; echo; cat $(find /tmp/f -name 'OFL.txt' | sort | head -1); } > media/idiomas/LICENCIA-letras.txt
+          rm -f url.txt; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add media/idiomas; git commit -qm "Letras chinas y japonesas" || exit 0
+          for T in 1 2 3 4; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep 5; done; exit 1

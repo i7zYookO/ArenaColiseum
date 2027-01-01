@@ -99,6 +99,7 @@ private:
     float fight_{0};
     Rectangle PanelRect() const;
     bool OverPanel() const { return panel_ && CheckCollisionPointRec(ui_.mouse, PanelRect()); }
+    void LanguageRow(float x, float y);
     bool ModeTabs(int id, float x, float y, float w, int& mode, bool test);
     void ChatBox(Rectangle r, bool always);
     void UpdateCloud();
