@@ -248,6 +248,100 @@ Image Jelly() {
     Box(img, 40, 11, 60, 6, {250, 202, 84, 255}); Box(img, 40, 11, 60, 1, {255, 240, 170, 255});
     return img;
 }
+Image Reaper() {  // hood, bones and a cloak in rags; the scythe goes apart
+    Image img = GenImageColor(120, 150, BLANK);
+    const Color cloth{52, 44, 78, 255}, inside{14, 8, 24, 255}, soul{110, 236, 255, 255};
+    for (int y = 40; y < 146; ++y) {  // the cloak opens downwards and ends in rags
+        const float q = (y - 40) / 106.0f, half = 24 + 28 * std::sqrt(q);
+        for (int x = static_cast<int>(60 - half); x <= 60 + half; ++x) {
+            const int rag = 146 - static_cast<int>(26 * std::fabs(std::sin(x * .24f)) + 10 * StoneNoise(x / 3, 2)); if (y > rag) continue;
+            const float fold = std::sin((x - 60) * .3f / (1 + q)) * .22f, side = (60 - x) / half * .16f;
+            Put(img, x, y, Shade(cloth, std::floor((fold + side - q * .2f + .05f) * 9) / 9));
+        }
+    }
+    for (int s = -1; s <= 1; s += 2) Mass(img, 60 + s * 32.0f, 62, 18, 15, Shade(cloth, .06f), 2.2f, .1f, 3);     // shoulders
+    Mass(img, 60, 36, 33, 34, Shade(cloth, .08f), 2.2f, .1f, 1); for (int k = 0; k < 14; ++k) Box(img, 56 - k / 2, 4 - k / 5 + k, 10 + k, 1, Shade(cloth, .2f));  // hood
+    Mass(img, 60, 42, 23, 25, inside, 2.2f, 0, 1);
+    Mass(img, 60, 41, 16, 15, kBone, 2.3f, .08f, 2); Mass(img, 60, 54, 10, 8, Shade(kBone, -.06f), 2.6f, .06f, 2);
+    for (int s = -1; s <= 1; s += 2) { Disc(img, 60 + s * 7.0f, 41, 5.4f, 6, kDark); Disc(img, 60 + s * 7.0f, 42, 2.6f, 3, soul); Put(img, 60 + s * 7, 41, WHITE); }
+    Box(img, 59, 47, 3, 5, kDark); for (int k = 0; k < 5; ++k) Box(img, 52 + k * 4, 55, 2, 5, kDark);
+    for (int k = -20; k <= 20; ++k) { const int y = 70 + (400 - k * k) / 70; Box(img, 60 + k, y, 1, 4, k % 5 ? Color{206, 168, 84, 255} : Color{130, 96, 44, 255}); }  // chain with its charm
+    Disc(img, 60, 82, 7, 7, {206, 168, 84, 255}); Disc(img, 60, 82, 4.5f, 4.5f, soul); Disc(img, 59, 81, 1.6f, 1.6f, WHITE);
+    for (int k = 0; k < 4; ++k) { Box(img, 51, 94 + k * 7, 18, 2, Shade(kBone, -.1f - k * .06f)); } Box(img, 59, 90, 3, 32, Shade(kBone, -.2f));   // ribs
+    return img;
+}
+Image Scythe() {  // held by the middle
+    Image img = GenImageColor(104, 150, BLANK);
+    Stroke(img, 58, 20, 50, 146, 3, 3, {104, 74, 56, 255}); Stroke(img, 57, 20, 49, 146, 1, 1, {156, 116, 80, 255});
+    for (int k = 0; k <= 400; ++k) {  // the blade, a crescent
+        const float q = k / 400.0f, a = -1.25f - q * 1.75f, r = 54, w = 11 * std::sin(std::min(1.0f, (1 - q) * 1.15f + .02f) * PI * .5f);
+        const float x = 50 + std::cos(a) * r * .95f, y = 62 + std::sin(a) * r;
+        for (float d = 0; d < w; d += .4f) { const float ix = x - std::cos(a) * d, iy = y - std::sin(a) * d; Put(img, static_cast<int>(ix), static_cast<int>(iy), d < 2 ? Color{150, 160, 184, 255} : d > w - 2.4f ? Color{230, 255, 255, 255} : Color{196, 208, 226, 255}); }
+    }
+    Disc(img, 58, 18, 7, 7, {206, 168, 84, 255}); Disc(img, 58, 18, 4, 4, {110, 236, 255, 255});
+    for (int k = 0; k < 3; ++k) Box(img, 48 + k % 2, 78 + k * 5, 9, 3, {70, 52, 96, 255});
+    return img;
+}
+Image Hydra() {  // only the body: the necks are drawn alive
+    Image img = GenImageColor(140, 92, BLANK);
+    const Color scale{70, 158, 84, 255}, belly{226, 222, 140, 255};
+    for (int k = 0; k < 22; ++k) { const float q = k / 21.0f; Mass(img, 22 - 16 * std::sin(q * 2.4f), 60 - q * 46, 12 - q * 9, 12 - q * 9, scale, 2, .1f, 4); }  // tail
+    Mass(img, 74, 48, 56, 36, scale, 2.2f, .14f, 1); Mass(img, 82, 62, 42, 20, belly, 2.4f, .05f, 2);
+    for (int k = 0; k < 6; ++k) for (int x = 44; x < 122; ++x) if (const int y = 50 + k * 6; Get(img, x, y).a && Get(img, x, y).r > 190) Put(img, x, y, Shade(belly, -.28f));
+    for (int k = 0; k < 7; ++k) for (int i = 0; i < 12; ++i) Box(img, 30 + k * 12 - (12 - i) / 4, 22 - static_cast<int>(8 * std::sin(k * .5f)) - i + 4, std::max(1, (12 - i) / 2), 1, i > 7 ? Color{250, 226, 120, 255} : Color{44, 110, 70, 255});
+    for (int k = 0; k < 2; ++k) { Mass(img, 48 + k * 52.0f, 76, 15, 14, Shade(scale, -.06f), 2.3f, .1f, 5); for (int i = 0; i < 3; ++i) Box(img, 40 + k * 52 + i * 7, 86, 4, 5, {250, 246, 226, 255}); }
+    return img;
+}
+Image HydraHead() {  // looks to the right, the neck arrives from the left
+    Image img = GenImageColor(66, 48, BLANK);
+    const Color scale{84, 176, 94, 255};
+    for (int k = 0; k < 5; ++k) Stroke(img, 20, 18, 4 + k * 3.0f, 2 + k * 5.0f - (k == 2 ? 3 : 0), 3, 1, k % 2 ? Color{250, 226, 120, 255} : Color{206, 84, 120, 255});
+    Mass(img, 24, 22, 18, 16, scale, 2.3f, .12f, 1); Mass(img, 44, 20, 19, 9, scale, 2.5f, .1f, 2); Mass(img, 42, 35, 17, 6, Shade(scale, -.16f), 2.6f, .08f, 3);
+    Box(img, 30, 27, 30, 5, {110, 30, 60, 255}); Teeth(img, 32, 27, 6, 5, 5, true, {250, 246, 226, 255}); Teeth(img, 34, 34, 5, 5, 4, false, {250, 246, 226, 255});
+    Disc(img, 30, 15, 6, 5, {255, 226, 90, 255}); Box(img, 31, 12, 2, 7, kDark); Box(img, 24, 8, 14, 3, Shade(scale, -.45f)); Disc(img, 58, 15, 2, 2, kDark); Put(img, 29, 13, WHITE);
+    Stroke(img, 58, 31, 64, 33, 1.4f, 1, {236, 70, 110, 255});
+    return img;
+}
+Image Mecha() {
+    Image img = GenImageColor(140, 134, BLANK);
+    const Color steel{160, 52, 62, 255}, grey{122, 130, 152, 255}, neon{255, 226, 96, 255};
+    auto plate = [&](int x, int y, int w, int h, Color c) { for (int b = 0; b < h; ++b) for (int a = 0; a < w; ++a) { if ((a < 3 || a >= w - 3) && (b < 3 || b >= h - 3) && std::min(a, w - 1 - a) + std::min(b, h - 1 - b) < 3) continue; Put(img, x + a, y + b, b < 2 ? Shade(c, .35f) : a < 2 ? Shade(c, .15f) : b >= h - 3 ? Shade(c, -.4f) : a >= w - 3 ? Shade(c, -.25f) : c); } for (int s = 0; s < 4; ++s) Put(img, x + (s % 2 ? w - 6 : 5), y + (s / 2 ? h - 6 : 5), Shade(c, -.5f)); };
+    for (int s = -1; s <= 1; s += 2) { plate(s < 0 ? 42 : 76, 106, 22, 15, grey); for (int k = 0; k < 9; ++k) Box(img, (s < 0 ? 53 : 87) - (9 - k), 121 + k, (9 - k) * 2, 1, k < 3 ? Color{255, 250, 200, 255} : k < 6 ? neon : Color{255, 130, 50, 255}); }  // jets
+    plate(40, 84, 60, 24, grey); for (int k = 0; k < 6; ++k) Box(img, 46 + k * 8, 90, 5, 12, {34, 30, 48, 255});
+    plate(28, 44, 84, 44, steel); plate(8, 36, 30, 32, Shade(steel, .08f)); plate(102, 36, 30, 32, Shade(steel, .08f));
+    for (int s = 0; s < 2; ++s) { for (int k = 0; k < 6; ++k) Disc(img, 14.0f + s * 94 + (k % 3) * 9, 45.0f + (k / 3) * 10, 3.4f, 3.4f, k % 2 ? Color{34, 30, 48, 255} : Color{60, 54, 76, 255}); }   // missile tubes
+    Disc(img, 70, 66, 15, 15, {34, 30, 48, 255}); Disc(img, 70, 66, 12, 12, neon); Disc(img, 70, 66, 8, 8, {255, 250, 210, 255}); for (int k = 0; k < 8; ++k) Stroke(img, 70 + 12 * std::cos(k * PI / 4), 66 + 12 * std::sin(k * PI / 4), 70 + 15 * std::cos(k * PI / 4), 66 + 15 * std::sin(k * PI / 4), 1.4f, 1, grey);
+    plate(46, 12, 48, 36, grey); Box(img, 50, 22, 40, 11, {24, 20, 36, 255}); for (int s = -1; s <= 1; s += 2) { Box(img, 70 + s * 10 - 6, 25, 12, 5, {255, 76, 70, 255}); Box(img, 70 + s * 10 - 3, 26, 5, 2, {255, 226, 200, 255}); }
+    for (int k = 0; k < 5; ++k) Box(img, 56 + k * 6, 38, 4, 6, {34, 30, 48, 255});
+    for (int k = 0; k < 5; ++k) for (int y = 0; y < 15 - std::abs(k - 2) * 3; ++y) Box(img, 50 + k * 10 - (5 - y / 3) / 2, 12 - y, std::max(1, 5 - y / 3), 1, y > 9 ? Color{255, 244, 180, 255} : Color{236, 180, 74, 255});  // crown
+    Box(img, 46, 11, 48, 4, {236, 180, 74, 255});
+    for (int s = -1; s <= 1; s += 2) { Box(img, 70 + s * 26 - 1, 2, 2, 18, grey); Disc(img, 70 + s * 26.0f, 2, 2.4f, 2.4f, {255, 76, 70, 255}); }
+    return img;
+}
+Image MechaFist() {
+    Image img = GenImageColor(64, 60, BLANK);
+    const Color steel{160, 52, 62, 255}, grey{122, 130, 152, 255};
+    Mass(img, 32, 20, 20, 15, grey, 4, .04f, 1); Mass(img, 32, 36, 28, 18, steel, 4, .05f, 2);
+    for (int k = 0; k < 4; ++k) Mass(img, 11 + k * 14.0f, 47, 7, 11, Shade(grey, .1f), 3.4f, .04f, 3);
+    for (int x = 8; x < 57; x += 2) Box(img, x, 27, 1, 4, x % 8 < 4 ? Color{255, 206, 70, 255} : kDark); Disc(img, 32, 37, 5, 5, kDark); Disc(img, 32, 37, 3, 3, {255, 226, 96, 255});
+    return img;
+}
+Image Whale() {  // looks to the right; the night is on its back
+    Image img = GenImageColor(196, 96, BLANK);
+    const Color skin{44, 64, 138, 255}, belly{196, 214, 244, 255};
+    for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 24; ++k) { const float q = k / 23.0f; Mass(img, 26 - q * 18, 46 + s * q * 20 - 6 * q, 9 - q * 5, 7 - q * 4, skin, 2, .05f, 2); }   // tail
+    for (int k = 0; k < 30; ++k) { const float q = k / 29.0f; Mass(img, 28 + q * 50, 46 + q * 2, 8 + q * 22, 8 + q * 22, skin, 2, .04f, 1); }
+    Mass(img, 124, 48, 66, 38, skin, 2.4f, .06f, 1);
+    for (int y = 50; y < 90; ++y) for (int x = 60; x < 192; ++x) if (Get(img, x, y).a && y > 56 + (190 - x) * .06f + 3 * std::sin(x * .05f)) Put(img, x, y, (y - 52) % 6 == 0 ? Shade(belly, -.3f) : Shade(belly, .1f - (y - 56) * .012f));
+    for (int k = 0; k < 42; ++k) { const int x = 40 + static_cast<int>(StoneNoise(k, 7) * 140), y = 14 + static_cast<int>(StoneNoise(k, 8) * 38); if (!Get(img, x, y).a) continue; const Color c = k % 3 ? WHITE : Color{255, 226, 130, 255}; Put(img, x, y, c); if (k % 5 == 0) { Put(img, x - 1, y, c); Put(img, x + 1, y, c); Put(img, x, y - 1, c); Put(img, x, y + 1, c); } }
+    const int star[6][2] = {{92, 24}, {108, 18}, {122, 28}, {138, 22}, {150, 34}, {126, 42}};  // a constellation
+    for (int k = 0; k < 5; ++k) Stroke(img, static_cast<float>(star[k][0]), static_cast<float>(star[k][1]), static_cast<float>(star[k + 1][0]), static_cast<float>(star[k + 1][1]), .6f, .6f, {130, 170, 240, 255}); for (const auto& p : star) Disc(img, static_cast<float>(p[0]), static_cast<float>(p[1]), 2, 2, {255, 240, 170, 255});
+    for (int k = 0; k < 40; ++k) Box(img, 186 - k, 60 + (k > 30 ? (k - 30) / 2 : k / 12), 1, 2, Shade(skin, -.55f));   // mouth
+    Disc(img, 150, 54, 6, 5.4f, {230, 240, 255, 255}); Disc(img, 151, 54, 3.6f, 4, kDark); Put(img, 150, 52, WHITE); Box(img, 143, 47, 15, 2, Shade(skin, -.5f));
+    for (int k = 0; k < 22; ++k) { const float q = k / 21.0f; Mass(img, 112 - q * 22, 70 + q * 20, 10 - q * 6, 7 - q * 4, Shade(skin, -.08f), 2, .04f, 3); }   // fin
+    Mass(img, 140, 12, 8, 3, Shade(skin, -.4f), 2, 0, 1);
+    return img;
+}
 Image Framed(Image img) { Outline(img, 0, 0, img.width, img.height); return img; }
 }  // namespace
 
@@ -263,6 +357,10 @@ Image BuildGiantSheet(int kind) {
         case K_Kraken: return Framed(Kraken());
         case K_Spider: return Framed(Spider());
         case K_Jelly: return Framed(Jelly());
+        case K_Reaper: return Framed(Reaper());
+        case K_Hydra: return Framed(Hydra());
+        case K_Mecha: return Framed(Mecha());
+        case K_Whale: return Framed(Whale());
         default: return BuildGiant();
     }
 }
@@ -273,6 +371,9 @@ Image BuildGiantPart(int kind) {
         case K_Eye: return Iris();
         case K_Phoenix: return Framed(PhoenixWing());
         case K_Sun: return Flare();
+        case K_Reaper: return Framed(Scythe());
+        case K_Hydra: return Framed(HydraHead());
+        case K_Mecha: return Framed(MechaFist());
         default: return BuildFist();
     }
 }

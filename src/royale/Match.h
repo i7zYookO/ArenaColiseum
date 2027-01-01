@@ -93,6 +93,7 @@ enum Kind : uint8_t {
     K_TimeMage, K_Crab, K_Clown, K_Vampire, K_Samurai, K_Scorpion, K_Electra, K_SlimeKing, K_Executioner,
     K_Colossus,                                  // bosses of an event
     K_Skull, K_Dragon, K_Eye, K_Phoenix, K_Sun, K_Moon, K_Ufo, K_Kraken, K_Spider, K_Jelly,
+    K_Reaper, K_Hydra, K_Mecha, K_Whale,         // 5.0
     K_COUNT
 };
 constexpr bool IsBoss(int kind) { return kind >= K_Brute; }

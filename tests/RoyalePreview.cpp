@@ -55,8 +55,9 @@ int main(int argc, char** argv) {
         return 0;
     }
     // Every event of the arena, and every boss while it attacks.
+    const bool only = argc > 2 && std::string(argv[2]) == "jefes";
     const char* const events[] = {"", "meteoritos", "lava", "tsunami", "gravedad", "botin", "terremoto"};
-    for (int k = 1; k < static_cast<int>(HazardKind::Count); ++k) {
+    if (!only) for (int k = 1; k < static_cast<int>(HazardKind::Count); ++k) {
         Match m; MatchConfig c; c.seed = 70 + static_cast<uint32_t>(k); m.Start(arenas[(k * 3) % arenas.size()], c, {}); view.Begin(m, 0); m.god = true;
         auto run = [&](float seconds) { for (int i = 0; i < seconds * 60; ++i) { m.Step(none, 1.0f / 60); view.Consume(m, m.events, 0); m.ClearEvents(); view.Update(m, 0, {240, 135}, 1.0f / 60); } };
         run(8); m.StartHazard(static_cast<HazardKind>(k), 1);
@@ -67,6 +68,15 @@ int main(int argc, char** argv) {
             run(.75f);
         } else run(k == 2 ? 7 : 3.4f);
         (void)x; (void)w; save(m, "evento_" + (k < static_cast<int>(std::size(events)) ? std::string(events[k]) : std::to_string(k)));
+    }
+    if (argc > 2 && std::string(argv[2]) == "jefes") {
+        for (int kind = K_Reaper; kind < K_COUNT; ++kind) for (int attack = 0; attack < 3; ++attack) {
+            Match m; MatchConfig c; c.mode = GameMode::Test; c.totalFighters = 2; c.seed = 9; m.Start(arenas[kind % kBigArenas], c, {}); view.Begin(m, 0); m.god = true;
+            const int boss = m.SummonGiant(m.fighters[0].Center(), kind); Fighter& f = m.fighters[boss]; const int wanted = Creature(kind).attacks[attack]; int seen = 0;
+            for (int i = 0; i < 60 * 40 && seen < 50; ++i) { if (f.windup <= 0 && f.going == 255 && f.special < .05f) f.invulnerable = 0; m.Step(none, 1.0f / 60); if (seen || (f.specialKind == wanted && f.going != 255) || (f.specialKind == wanted && f.windup > 0 && f.windup < .2f)) ++seen; view.Consume(m, m.events, 0); m.ClearEvents(); view.Update(m, 0, {240, 135}, 1.0f / 60); }
+            save(m, "jefe_" + std::to_string(kind) + "_" + std::to_string(attack));
+        }
+        return 0;
     }
     for (int kind = 1; kind < K_COUNT; ++kind) {
         Match m; MatchConfig c; c.mode = GameMode::Test; c.totalFighters = 2; c.seed = 9; m.Start(arenas[(kind + 1) % arenas.size()], c, {}); view.Begin(m, 0); m.god = true;
