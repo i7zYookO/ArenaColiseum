@@ -34,7 +34,8 @@ if ($LASTEXITCODE) {
     if ($env:GITHUB_ACTIONS) {
         $logs=Join-Path $BuildDirectory 'Testing/Temporary'
         $failed=(Get-Content (Join-Path $logs 'LastTestsFailed.log') -ErrorAction SilentlyContinue) -join ', '
-        $why=(Select-String -Path (Join-Path $logs 'LastTest.log') -Pattern 'FAIL|FALLO|error|Exception|Timeout' -ErrorAction SilentlyContinue | Select-Object -First 12 | ForEach-Object { $_.Line }) -join '%0A'
+        # Once more, only those, to tell what they say and whether it was bad luck.
+        $why=(& ctest --test-dir $BuildDirectory -C Release --rerun-failed --output-on-failure | Select-Object -Last 40) -join '%0A'
         Write-Host "::error title=Pruebas::$failed%0A$why"
     }
     throw 'Fallaron las pruebas; no se crea release.'
