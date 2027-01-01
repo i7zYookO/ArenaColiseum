@@ -21,14 +21,20 @@ if ! abre; then  # where it is stuck, and once more: the virtual phone sometimes
 fi
 sleep 12
 foto() { adb exec-out screencap -p > "$OUT/android-$1.png"; }
-foto 1-inicio; sleep 1; adb exec-out screencap -p > "$OUT/otra.png"
 # The home page always moves: the same picture twice means that it is stuck. Where?
-if cmp -s "$OUT/android-1-inicio.png" "$OUT/otra.png"; then
-  echo "el inicio no se mueve"; adb root >/dev/null; sleep 3; P=$(adb shell pidof $APP | tr -d '\r'); rm -f "$OUT/atorado.txt"
-  for K in 1 2 3; do adb shell "top -H -b -n 1 -p $P | head -14; debuggerd -b $P" >> "$OUT/atorado.txt" 2>&1; sleep 2; done
-  rm -f "$OUT/otra.png"; exit 1
-fi
-rm -f "$OUT/otra.png"
+# Opened several times, because what starts at once in other threads is never the same.
+VEZ=$(mktemp -d); rm -f "$OUT/atorado.txt"
+for N in $(seq 12); do
+  adb exec-out screencap -p > "$VEZ/a.png"; sleep 1; adb exec-out screencap -p > "$VEZ/b.png"; sleep 1; adb exec-out screencap -p > "$VEZ/c.png"
+  if cmp -s "$VEZ/a.png" "$VEZ/b.png" && cmp -s "$VEZ/b.png" "$VEZ/c.png"; then
+    echo "el inicio no se mueve, vez $N"; adb logcat -d | grep -E "raylib.*musica/" | tail -2; adb root >/dev/null; sleep 3; P=$(adb shell pidof $APP | tr -d '\r')
+    for K in 1 2 3; do adb shell "top -H -b -n 1 -p $P | head -14; debuggerd -b $P" >> "$OUT/atorado.txt" 2>&1; sleep 2; done
+    cp "$VEZ/c.png" "$OUT/android-1-inicio.png"; exit 1
+  fi
+  [ "$N" = 1 ] && cp "$VEZ/a.png" "$OUT/android-1-inicio.png"
+  adb shell am force-stop $APP; abre >/dev/null; sleep 7
+done
+echo "abre y se mueve $N veces"
 # Canvas of 640x360 centred on the landscape screen.
 read -r W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' '); [ "$W" -lt "$H" ] && { T=$W; W=$H; H=$T; }
 toca() { adb shell input tap $(( W / 2 + ($1 - 320) * H / 360 )) $(( $2 * H / 360 )); sleep "${3:-1}"; }
