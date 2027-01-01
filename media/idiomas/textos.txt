@@ -738,7 +738,7 @@ Reñida	Hard	Difficile	Schwer	困难	むずかしい
 Rivales torpes que casi nunca atinan	Clumsy rivals that hardly ever hit	Des rivaux maladroits qui ratent presque tout	Tollpatschige Gegner, die kaum treffen	笨拙的对手，几乎打不中	めったに当ててこない不器用な敵
 Rivales que se defienden, pero fallan	Rivals that fight back, but miss	Des rivaux qui se défendent, mais ratent	Gegner, die sich wehren, aber oft danebenschießen	会还击但常失手的对手	反撃するが外すことも多い敵
 Rivales que esquivan y buscan cofres	Rivals that dodge and look for chests	Des rivaux qui esquivent et cherchent les coffres	Gegner, die ausweichen und Truhen suchen	会闪避并寻找宝箱的对手	避けながら宝箱を探す敵
-Versión 	Version 	Version 	Version 	版本 	バージョン 
+Versión %s	Version %s	Version %s	Version %s	版本 %s	バージョン %s
 ¡Hay versión nueva! Actualizar	New version! Update	Nouvelle version ! Mettre à jour	Neue Version! Aktualisieren	有新版本！更新	新バージョン！更新する
 Versión al día	Up to date	Jeu à jour	Aktuell	已是最新版	最新版です
 Buscando versión...	Checking version...	Recherche de version...	Suche Version...	检查版本...	バージョン確認中...
