@@ -1,44 +1,45 @@
 yes: standard output: Broken pipe
 prueba
-crw-rw-rw- 1 root kvm 10, 232 Jan  1 18:37 /dev/kvm
-Fri Jan  1 18:38:56 UTC 2027
+crw-rw-rw- 1 root kvm 10, 232 Jan  1 18:46 /dev/kvm
+Fri Jan  1 18:47:36 UTC 2027
 * daemon not running; starting now at tcp:5037
 * daemon started successfully
 Serving...
 All files should be loaded. Notifying the device.
 Performing Incremental Install
 Success
-Install command complete in 850 ms
+Install command complete in 669 ms
 Starting: Intent { cmp=com.yooko.arenacoliseum/.Juego }
 Status: ok
 LaunchState: COLD
 Activity: com.yooko.arenacoliseum/.Juego
-TotalTime: 3922
-WaitTime: 4193
+TotalTime: 2584
+WaitTime: 2588
 Complete
-4349
-4349
+abre y se mueve 12 veces
+6666
+6666
 Starting: Intent { cmp=com.yooko.arenacoliseum/.Juego }
 Status: ok
 LaunchState: COLD
 Activity: com.yooko.arenacoliseum/.Juego
-TotalTime: 1650
-WaitTime: 1654
+TotalTime: 445
+WaitTime: 448
 Complete
-  mInputShown=true
+  mInputShown=false
 Starting: Intent { cmp=com.yooko.arenacoliseum/.Juego }
 Status: ok
 LaunchState: COLD
 Activity: com.yooko.arenacoliseum/.Juego
-TotalTime: 1127
-WaitTime: 1130
+TotalTime: 436
+WaitTime: 445
 Complete
     versionName=99.0.0
 Starting: Intent { cmp=com.yooko.arenacoliseum/.Juego }
 Status: ok
 LaunchState: COLD
 Activity: com.yooko.arenacoliseum/.Juego
-TotalTime: 1548
-WaitTime: 1553
+TotalTime: 527
+WaitTime: 532
 Complete
-5881
+7121
