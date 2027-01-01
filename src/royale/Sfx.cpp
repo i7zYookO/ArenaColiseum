@@ -205,7 +205,7 @@ void Sfx::Music(int theme, float volume, float fight, float boss) {
     if (!ready_) return;
     if (theme != theme_) {
         Silence(); theme_ = theme;
-        if (theme >= 0) writing_ = std::async(std::launch::async, [theme] { return Compose(theme); });
+        if (theme >= 0 && band) writing_ = std::async(std::launch::async, [theme] { return Compose(theme); });
     }
     if (theme < 0) return;
     if (writing_.valid() && writing_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
@@ -214,11 +214,13 @@ void Sfx::Music(int theme, float volume, float fight, float boss) {
         for (size_t s = 0; s < song.size(); ++s) { files_[s] = AsFile(song[s]); stems_[s] = LoadMusicStreamFromMemory(".wav", files_[s].data(), static_cast<int>(files_[s].size())); stems_[s].looping = true; level_[s] = s ? 0.0f : 1.0f; SetMusicVolume(stems_[s], 0); }
         SetAudioStreamBufferSizeDefault(0);
         for (::Music& m : stems_) PlayMusicStream(m);
+    }
+    {
         if (!crowd_.frameCount && !gathering_.valid()) gathering_ = std::async(std::launch::async, [] { Wave w = LoadWave("media/publico/ambiente.ogg"); if (!w.frameCount) w = BuildAmbient(); const Sound s = LoadSoundFromWave(w); UnloadWave(w); return s; });
     }
     if (gathering_.valid() && gathering_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) crowd_ = gathering_.get();
     const float dt = std::min(.1f, GetFrameTime());
-    duck_ += ((speaking_ ? .42f : 1.0f) - duck_) * std::min(1.0f, dt * 7);
+
     const float want[kStems] = {.8f, .25f + .75f * std::clamp(fight, 0.0f, 1.0f), std::clamp(boss, 0.0f, 1.0f)};
     for (size_t s = 0; s < stems_.size(); ++s) if (stems_[s].stream.buffer) {
         level_[s] += (want[s] - level_[s]) * std::min(1.0f, dt * (want[s] > level_[s] ? 2.4f : .5f));
@@ -242,6 +244,7 @@ void Sfx::Speak(const std::string& clip, int weight) {
     queue_.push_back({clip, weight, GetTime()});
 }
 void Sfx::Update() {
+    duck_ += ((speaking_ ? .42f : 1.0f) - duck_) * std::min(1.0f, std::min(.1f, GetFrameTime()) * 7);
     if (!ready_) return;
     if (speaking_ && !IsSoundPlaying(voice_)) { UnloadSound(voice_); voice_ = {}; speaking_ = false; }
     if (speaking_) { SetSoundVolume(voice_, std::clamp(master * voice * 1.25f, 0.0f, 1.0f)); return; }

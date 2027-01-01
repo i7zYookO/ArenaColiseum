@@ -1,6 +1,7 @@
 // What the events of the arena look like: tornado, storm, snow, night, fog,
 // the black hole, and the giant boss.
 #include "royale/View.h"
+#include "royale/Lang.h"
 
 #include "raymath.h"
 #include "world/Collision.h"
@@ -237,14 +238,14 @@ void View::DrawVeil(const Match& m, int me, Vector2 corner) {
 // Three bars and the milliseconds, under the health panel's corner of the screen.
 void View::DrawLinks() {
     if (links.empty()) return;
-    float width = 0; for (const Link& l : links) width = std::max(width, TextWidth(l.name.c_str()));
+    float width = 0; for (const Link& l : links) width = std::max(width, TextWidth(Own(l.name).c_str()));
     const float w = width + 62, h = 6 + 12.0f * links.size(), x = kUiW - 6 - (touch ? 112 : 0) - w, y = 73;
     linksBottom_ = y + h + 4;
     DrawRectangleRec({x, y, w, h}, Dim(ink::Night, .7f));
     for (size_t i = 0; i < links.size(); ++i) {
         const Link& l = links[i]; const float ry = y + 3 + i * 12.0f;
         const Color c = l.quality >= 3 ? ink::Good : l.quality == 2 ? ink::Gold : ink::Bad;
-        Text(l.name.c_str(), x + 5, ry - 1, 10, ink::Text);
+        Text(Own(l.name).c_str(), x + 5, ry - 1, 10, ink::Text);
         for (int b = 0; b < 3; ++b) { const float bh = 3 + b * 2.5f; DrawRectangleRec({x + w - 51 + b * 4, ry + 9 - bh, 3, bh}, b < l.quality ? c : Color{74, 66, 104, 255}); }
         Text(l.ping >= 0 ? TextFormat("%d ms", l.ping) : "--", x + w - 4, ry - 1, 10, c, Align::Right);
     }

@@ -4,7 +4,7 @@ set(ARENA_GAME_SOURCES
   src/app/GameApp_Options.cpp
   src/core/UpdateService.cpp
   src/app/GameApp.cpp
-  src/app/Coliseum.cpp src/app/Touch.cpp src/app/Wardrobe.cpp src/app/Ranks.cpp src/app/TestPanel.cpp src/app/Catalog.cpp src/app/ArenaEditor.cpp
+  src/app/Coliseum.cpp src/app/Touch.cpp src/app/Wardrobe.cpp src/app/Ranks.cpp src/app/TestPanel.cpp src/app/Catalog.cpp src/app/News.cpp src/app/NewsPage.cpp src/app/ArenaEditor.cpp
   src/app/GameApp_Playing.cpp
   src/app/GameApp_Render.cpp
   src/core/Viewport.cpp
@@ -22,10 +22,10 @@ set(ARENA_GAME_SOURCES
   src/royale/Bots.cpp
   src/royale/Session.cpp
   src/royale/Art.cpp src/royale/ArtThemes.cpp src/royale/ArtGiants.cpp
-  src/royale/Sfx.cpp src/royale/Music.cpp
-  src/royale/Ui.cpp
+  src/royale/Sfx.cpp src/royale/Music.cpp src/royale/Songs.cpp
+  src/royale/Ui.cpp src/royale/Lang.cpp
   src/royale/View.cpp src/royale/Intro.cpp src/royale/Weather.cpp src/royale/MapEventsArt.cpp src/royale/Giants.cpp
   src/net/NetRuntime.cpp
   src/net/NetHost.cpp
-  src/net/NetClient.cpp src/net/Rendezvous.cpp
+  src/net/NetClient.cpp src/net/Rendezvous.cpp src/net/HttpWindows.cpp
 )

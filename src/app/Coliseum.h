@@ -2,6 +2,7 @@
 // The main game: menus, lobby and Coliseo matches. GameApp owns the window and
 // only takes over for the classic modes and the map editor.
 #include "app/ArenaEditor.h"
+#include "app/News.h"
 #include "app/Profile.h"
 #include "app/Touch.h"
 #include "core/UpdateService.h"
@@ -19,7 +20,7 @@ bool ParseEndpoint(const std::string& text, std::string& host, uint16_t& port);
 
 class Coliseum {
 public:
-    enum class Page { Home, Play, Setup, Online, Custom, Lobby, Character, Draw, Arsenal, Modes, Options, Editor, Ranks, Playing };
+    enum class Page { Home, Play, Setup, Online, Custom, Lobby, Character, Draw, Arsenal, Modes, Options, Editor, Ranks, Desk, Playing };
     enum class Action { None, Quit, ClassicArena, Endless, ClassicEditor, Cosmetics };
     struct Pointer { Vector2 at{}; bool pressed{false}, down{false}; };
 
@@ -29,6 +30,7 @@ public:
     void ApplySettings();
     // One frame: input, simulation and drawing to the window. Tests pass their own pointer.
     Action Frame(float dt, const Pointer* fake = nullptr, const std::vector<Finger>* fakeFingers = nullptr);
+    void StartNews();
     bool InMenus() const { return page_ != Page::Playing; }
     royale::Art& art() { return art_; }
     const Profile& profile() const { return profile_; }
@@ -53,6 +55,14 @@ private:
     void PlayPage(); void CustomPage();
     void Hero(const royale::Outfit& outfit, int color, Vector2 feet, float scale, int pose, bool weapon = false);
     // Wardrobe.cpp: clothes, weapon skins and the drawing of the player.
+    // NewsPage.cpp: announcements, songs and events that arrive without a new version.
+    void ReadNews(); int Unread() const; int CoinEvent() const; void NewsButton(float x, float y); void NewsBox(); void DropPictures(); void SongNote();
+    void NoticeCard(const Notice& n, Texture2D pic, Rectangle r, int language);
+    News news_; royale::Songs songs_; std::vector<Texture2D> newsPics_; std::vector<std::string> newsSeen_; int newsAt_{0}; bool newsOpen_{false}, newsShown_{false}, newsWant_{false}; float bossT_{0};
+#ifdef ARENA_ADMIN
+    void DeskPage(); void TakeFile(const std::string& path);
+    NewsDesk desk_; Notice draft_; std::filesystem::path draftFile_; std::string draftHash_, deskNote_, songTitle_, songAuthor_; Texture2D draftPic_{}; int deskTab_{0}, deskList_{0}, draftTongue_{0}, draftDays_{7}, songWhere_{0}, eventTimes_{2}, sure_{0};
+#endif
     void DrawPage(); void StudioOffer(); bool studio_{false};
     void Coins(float x, float y, royale::Align align = royale::Align::Left);
     void Wear(int slot, int id);
@@ -67,6 +77,7 @@ private:
     void RankBar(const Rank& rank, Rectangle r);
     void RanksPage();
     void SettleRank(const royale::Match& m, int me);
+    void RankRise(const Rank& from, const Rank& to, float t, Vector2 at);
     bool RankResult();  // true while it covers the table of the match
     std::array<Texture2D, kTierCount * 4> badges_{};
     Rank rankBefore_{}; int pointsBefore_{0}, pointsWon_{0}, placeWas_{0}; float rankT_{-1}; int rankStep_{0}, rankPage_{0}; Page ranksBack_{Page::Home};
@@ -99,7 +110,8 @@ private:
     float fight_{0};
     Rectangle PanelRect() const;
     bool OverPanel() const { return panel_ && CheckCollisionPointRec(ui_.mouse, PanelRect()); }
-    bool ModeTabs(int id, float x, float y, float w, int& mode, bool test);
+    void LanguageRow(float x, float y);
+    bool ModeCard(int id, royale::GameMode mode, Rectangle r); void ModePage(); void AnyMapStrip(Rectangle r);
     void ChatBox(Rectangle r, bool always);
     void UpdateCloud();
     void AutoUpdate(float dt);
@@ -134,7 +146,7 @@ private:
     Action action_{Action::None};
     RenderTexture2D world_{}, canvas_{};
     std::vector<RenderTexture2D> previews_;
-    RenderTexture2D guestPreview_{}; int guestVersion_{0}, setupPage_{0};
+    RenderTexture2D guestPreview_{}; int guestVersion_{0}, setupPage_{0}, setupStep_{0};
     bool testing_{false};  // playing the arena of the editor
     float updateT_{-1};    // countdown before updating by itself
     bool updateAsked_{false};

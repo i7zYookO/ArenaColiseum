@@ -28,6 +28,8 @@ public:
     void Speak(const std::string& clip, int weight = 1);
     void Update();
     bool Speaking() const { return speaking_; }
+    float Duck() const { return duck_; }  // the music makes room for the announcers
+    bool band{true};  // play the synthesised music; false when there are songs
     float master{.8f}, music{.7f};
     float shots{1}, moves{1}, voice{1};  // parts of the effects: weapons, jumps and steps, announcers
     std::function<void(const std::string&, int)> speaker;  // hears what is asked for

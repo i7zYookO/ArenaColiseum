@@ -1,0 +1,16 @@
+# archivo|titulo|autor|donde (inicio, pelea o jefe)|volumen
+# Todas son de opengameart.org, con licencia CC0 (dominio publico).
+titulo.mp3|Title Screen|Juhani Junkala|inicio|0.48
+final.mp3|Ending|Juhani Junkala|inicio|0.66
+seleccion.ogg|Stage Select|Juhani Junkala|inicio|1.10
+luna.mp3|Cyberpunk Moonlight Sonata|Joth|inicio|0.84
+nivel1.mp3|Level 1|Juhani Junkala|pelea|0.41
+nivel2.mp3|Level 2|Juhani Junkala|pelea|0.41
+nivel3.mp3|Level 3|Juhani Junkala|pelea|0.42
+etapa1.ogg|Stage 1|Juhani Junkala|pelea|0.67
+etapa2.ogg|Stage 2|Juhani Junkala|pelea|0.65
+batalla-a.mp3|Battle Theme A|cynicmusic|pelea|0.76
+pelea.ogg|Fast Fight|Bonsaiheldin|pelea|0.41
+jefe1.ogg|Boss Fight|Juhani Junkala|jefe|0.68
+jefe2.ogg|Epic Boss Battle|Juhani Junkala|jefe|0.46
+batalla-8bit.ogg|8-Bit Battle Loop|Wolfgang_|jefe|1.30

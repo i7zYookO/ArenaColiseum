@@ -26,7 +26,7 @@ if ($Publish) {
 if ($LASTEXITCODE) { throw 'Fallo CMake.' }
 # FetchContent can reconfigure raylib while several Visual Studio projects start.
 # Build sequentially so those projects do not contend for the same MSBuild logs.
-& cmake --build $BuildDirectory --config Release --target ArenaColiseum ArenaNetLoopbackTest ArenaNetTunnelTest ArenaRoomTest ArenaSessionTest ArenaServerTest ArenaRoyaleTest ArenaGameplayRegression --parallel 1
+& cmake --build $BuildDirectory --config Release --target ArenaColiseum ArenaNetLoopbackTest ArenaNetTunnelTest ArenaRoomTest ArenaSessionTest ArenaServerTest ArenaNewsTest ArenaRoyaleTest ArenaGameplayRegression --parallel 1
 if ($LASTEXITCODE) { throw 'Fallo compilacion.' }
 & ctest --test-dir $BuildDirectory -C Release --output-on-failure
 if ($LASTEXITCODE) {
@@ -34,7 +34,8 @@ if ($LASTEXITCODE) {
     if ($env:GITHUB_ACTIONS) {
         $logs=Join-Path $BuildDirectory 'Testing/Temporary'
         $failed=(Get-Content (Join-Path $logs 'LastTestsFailed.log') -ErrorAction SilentlyContinue) -join ', '
-        $why=(Select-String -Path (Join-Path $logs 'LastTest.log') -Pattern 'FAIL|FALLO|error|Exception|Timeout' -ErrorAction SilentlyContinue | Select-Object -First 12 | ForEach-Object { $_.Line }) -join '%0A'
+        # Once more, only those, to tell what they say and whether it was bad luck.
+        $why=(& ctest --test-dir $BuildDirectory -C Release --rerun-failed --output-on-failure | Select-Object -Last 40) -join '%0A'
         Write-Host "::error title=Pruebas::$failed%0A$why"
     }
     throw 'Fallaron las pruebas; no se crea release.'

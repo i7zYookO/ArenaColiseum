@@ -74,15 +74,15 @@ void View::DrawGiant(const Match& m, int slot) {
     const Mood mood = MoodOf(f.kind);
     const float sway = std::sin(time_ * 1.7f) * 3;
     const Vector2 c{std::floor(f.Heart().x), std::floor(f.Heart().y + (f.kind == K_Dragon ? 0 : sway))};
-    float w = static_cast<float>(body.width), h = static_cast<float>(body.height);
+    float w = WideOf(body), h = TallOf(body);
     const bool left = f.body.facing < 0;
     const float side = left ? -1.0f : 1.0f, beat = .5f + .5f * std::sin(time_ * 5);
     Color tint = f.frozen > 0 ? Color{170, 220, 255, 255} : WHITE;
     for (const Warning& x : warnings_) if (x.slot == slot && std::fmod(x.time, .16f) < .06f) tint = {255, 170, 150, 255};
     auto glow = [&](Vector2 at, float r, Color k) { BeginBlendMode(BLEND_ADDITIVE); art_.DrawGlow(at, r, k); EndBlendMode(); };
     auto paint = [&](const Texture2D& t, Vector2 at, float angle, bool flip, float sx = 1, float sy = 1) {  // centred and turned
-        const float tw = t.width * sx, th = t.height * sy;
-        auto once = [&](Color k) { DrawTexturePro(t, {0, 0, flip ? -static_cast<float>(t.width) : static_cast<float>(t.width), static_cast<float>(t.height)}, {at.x, at.y, tw, th}, {tw * .5f, th * .5f}, angle, k); };
+        const float tw = WideOf(t) * sx, th = TallOf(t) * sy;
+        auto once = [&](Color k) { DrawTexturePro(t, Art2(0, 0, flip ? -WideOf(t) : WideOf(t), TallOf(t)), {at.x, at.y, tw, th}, {tw * .5f, th * .5f}, angle, k); };
         once(tint);
         if (f.hurt > .06f) { BeginBlendMode(BLEND_ADDITIVE); once({255, 180, 160, 120}); EndBlendMode(); }
     };
@@ -98,8 +98,8 @@ void View::DrawGiant(const Match& m, int slot) {
             const float jaw = f.going == S_Breath || f.windup > 0 ? 9.0f : 2 + 2 * std::sin(time_ * 2.3f), cut = 98;
             const Rectangle head{0, 0, left ? -w : w, cut}, chin{0, cut, left ? -w : w, h - cut};
             DrawRectangleRec({c.x - 28, c.y - h * .5f + cut - 4, 56, jaw + 8}, {40, 14, 26, 255});
-            DrawTexturePro(body, chin, {c.x - w * .5f, c.y - h * .5f + cut + jaw, w, h - cut}, {}, 0, tint);
-            DrawTexturePro(body, head, {c.x - w * .5f, c.y - h * .5f, w, cut}, {}, 0, f.hurt > .06f ? Color{255, 150, 150, 255} : tint);
+            DrawTexturePro(body, Art2(chin.x, chin.y, chin.width, chin.height), {c.x - w * .5f, c.y - h * .5f + cut + jaw, w, h - cut}, {}, 0, tint);
+            DrawTexturePro(body, Art2(head.x, head.y, head.width, head.height), {c.x - w * .5f, c.y - h * .5f, w, cut}, {}, 0, f.hurt > .06f ? Color{255, 150, 150, 255} : tint);
             for (int s = -1; s <= 1; s += 2) glow({c.x + s * 28, c.y - 10}, 24 + 8 * beat, {90, 255, 150, 220});
             break;
         }
@@ -115,8 +115,8 @@ void View::DrawGiant(const Match& m, int slot) {
                     const float t = time_ * 5 + k + leg * 2; const Vector2 knee{p.x + (leg ? 7.0f : -7.0f), p.y + 17}, foot{knee.x + 7 * std::sin(t), knee.y + 9};
                     Limb({p.x, p.y + 8}, knee, 5, 4, {24, 128, 96, 255}); Limb(knee, foot, 3.5f, 2.5f, {236, 190, 90, 255});
                 }
-                const float tw = part.width * s, th = part.height * s;
-                DrawTexturePro(part, {0, 0, static_cast<float>(part.width), back ? -static_cast<float>(part.height) : static_cast<float>(part.height)}, {p.x, p.y, tw, th}, {tw * .5f, th * .5f}, angle * RAD2DEG, f.hurt > .06f ? Color{255, 160, 160, 255} : tint);
+                const float tw = WideOf(part) * s, th = TallOf(part) * s;
+                DrawTexturePro(part, Art2(0, 0, WideOf(part), back ? -TallOf(part) : TallOf(part)), {p.x, p.y, tw, th}, {tw * .5f, th * .5f}, angle * RAD2DEG, f.hurt > .06f ? Color{255, 160, 160, 255} : tint);
                 if (k == Match::kDragonPieces - 1) for (int s2 = -2; s2 <= 2; ++s2) { const float t = angle + PI + s2 * .32f + .2f * std::sin(time_ * 6); Limb(p, {p.x + std::cos(t) * 26, p.y + std::sin(t) * 26}, 3.5f, 1, {232, 96, 60, 255}); }
             }
             float turn = std::atan2(way.y, way.x) * RAD2DEG; const bool flip = way.x < 0; if (flip) turn += 180;
@@ -142,9 +142,9 @@ void View::DrawGiant(const Match& m, int slot) {
             const float flap = std::sin(a.wing) * 34;
             for (int s = 0; s < 2; ++s) {  // the far wing first, darker
                 const float dir = s ? side : -side; const Vector2 joint{c.x - side * 4, c.y - 22};
-                const bool flip = dir > 0; const float pw = static_cast<float>(part.width), ph = static_cast<float>(part.height);
+                const bool flip = dir > 0; const float pw = WideOf(part), ph = TallOf(part);
                 const Vector2 pivot = flip ? Vector2{6, 14} : Vector2{pw - 6, 14};
-                DrawTexturePro(part, {0, 0, flip ? -pw : pw, ph}, {joint.x, joint.y, pw, ph}, pivot, flip ? -flap - 8 : flap + 8, s ? tint : Color{214, 150, 140, 255});
+                DrawTexturePro(part, Art2(0, 0, flip ? -pw : pw, ph), {joint.x, joint.y, pw, ph}, pivot, flip ? -flap - 8 : flap + 8, s ? tint : Color{214, 150, 140, 255});
                 if (!s) paint(body, c, std::clamp(f.body.vel.y * .06f, -18.0f, 18.0f) * side, left);
             }
             glow(c, 60 + 12 * beat, {255, 170, 60, 90});
@@ -153,8 +153,8 @@ void View::DrawGiant(const Match& m, int slot) {
         case K_Sun:
             for (int k = 0; k < 12; ++k) {
                 const float t = k * PI / 6 + time_ * .35f, r = 66 + 5 * std::sin(time_ * 6 + k * 1.7f), s = k % 2 ? .8f : 1.05f + .12f * beat;
-                const float pw = part.width * s, ph = part.height * s;
-                DrawTexturePro(part, {0, 0, static_cast<float>(part.width), static_cast<float>(part.height)}, {c.x + std::cos(t) * r, c.y + std::sin(t) * r, pw, ph}, {pw * .5f, ph * .72f}, t * RAD2DEG + 90, tint);
+                const float pw = WideOf(part) * s, ph = TallOf(part) * s;
+                DrawTexturePro(part, Art2(0, 0, WideOf(part), TallOf(part)), {c.x + std::cos(t) * r, c.y + std::sin(t) * r, pw, ph}, {pw * .5f, ph * .72f}, t * RAD2DEG + 90, tint);
             }
             paint(body, c, 0, left);
             glow(c, 120 + 14 * beat, {255, 160, 40, 60});

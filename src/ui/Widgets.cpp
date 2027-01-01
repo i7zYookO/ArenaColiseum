@@ -45,11 +45,13 @@ void DrawButton(const Button& b, bool selected) {
     DrawRectangleRec({r.x + 2, r.y + 1, r.width - 4, 1}, Color{(unsigned char)std::min(255, fill.r + 40), (unsigned char)std::min(255, fill.g + 40), (unsigned char)std::min(255, fill.b + 40), 255});
 
     float fs = 10.0f; // Keep the pixel font legible even with compact buttons.
-    while (fs > 5 && MeasureTextEx(GetFontDefault(),b.text.c_str(),fs,1).x > r.width-6) fs -= 0.5f;
-    const float tw = MeasureTextEx(GetFontDefault(),b.text.c_str(),fs,1).x;
+    const char* label = render::translator ? render::translator(b.text.c_str()) : b.text.c_str();
+    if (const float wide = render::measurer ? render::measurer(label, 10) : 0; wide > 0 && render::painter(label, std::floor(r.x + (r.width - wide) * .5f), std::floor(r.y + (r.height - 10) * .5f), 10, ac::math::LerpColor(Color{200,200,210,255},RAYWHITE,w))) return;
+    while (fs > 5 && MeasureTextEx(GetFontDefault(),label,fs,1).x > r.width-6) fs -= 0.5f;
+    const float tw = MeasureTextEx(GetFontDefault(),label,fs,1).x;
     const int tx = static_cast<int>(std::floor(r.x + (r.width - tw) * 0.5f));
     const int ty = static_cast<int>(std::floor(r.y + (r.height - fs) * 0.5f));
-    DrawTextEx(GetFontDefault(),b.text.c_str(),{(float)tx,(float)ty},fs,1,ac::math::LerpColor(Color{200,200,210,255},RAYWHITE,w));
+    DrawTextEx(GetFontDefault(),label,{(float)tx,(float)ty},fs,1,ac::math::LerpColor(Color{200,200,210,255},RAYWHITE,w));
 }
 
 void DrawTooltip(Vector2 mouse, const char* text) {

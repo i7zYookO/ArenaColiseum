@@ -1,4 +1,5 @@
 #include "royale/Ui.h"
+#include "royale/Lang.h"
 #include "core/Keyboard.h"
 #include <algorithm>
 #include <cmath>
@@ -20,26 +21,77 @@ constexpr Glyph kRedrawn[] = {
     {'9', ".....|.###.|#...#|#...#|.####|....#|...#.|.##..|.....|....."},
     {'3', ".....|####.|....#|....#|.###.|....#|....#|####.|.....|....."},
 };
+// Twice the dots of a letter, with its curves rounded: a corner takes the
+// value of the two neighbours that agree.
+template <class At> bool DoubledDot(const At& at, int x, int y) {
+    const int a = x / 2, b = y / 2; const bool right = x % 2, low = y % 2;
+    const bool side = at(a + (right ? 1 : -1), b), away = at(a - (right ? 1 : -1), b), close = at(a, b + (low ? 1 : -1)), under = at(a, b - (low ? 1 : -1));
+    return side == close && side != away && close != under ? side : at(a, b);
+}
 const Font& Letters() {
     static Font font{};
     if (font.texture.id && IsTextureValid(font.texture)) return font;
     const Font base = GetFontDefault();
     if (!base.glyphCount) return font = base;
     font = base; font.recs = static_cast<Rectangle*>(MemAlloc(sizeof(Rectangle) * static_cast<unsigned>(base.glyphCount)));
-    Image sheet = GenImageColor(256, 256, BLANK); int x = 1, y = 1;
+    font.glyphs = static_cast<GlyphInfo*>(MemAlloc(sizeof(GlyphInfo) * static_cast<unsigned>(base.glyphCount))); font.baseSize = base.baseSize * 2;
+    Image sheet = GenImageColor(512, 512, BLANK); int x = 1, y = 1;
     for (int i = 0; i < base.glyphCount; ++i) {
         const char* rows = nullptr; for (const Glyph& g : kRedrawn) if (g.code == base.glyphs[i].value) rows = g.rows;
         const int w = rows ? static_cast<int>(std::strchr(rows, '|') - rows) : static_cast<int>(base.recs[i].width), h = static_cast<int>(base.recs[i].height);
-        if (x + w + 1 >= 256) { x = 1; y += h + 2; }
-        for (int b = 0; b < h; ++b) for (int a = 0; a < w; ++a) if (rows ? rows[b * (w + 1) + a] == '#' : GetImageColor(base.glyphs[i].image, a, b).a > 100) ImageDrawPixel(&sheet, x + a, y + b, WHITE);
-        font.recs[i] = {static_cast<float>(x), static_cast<float>(y), static_cast<float>(w), static_cast<float>(h)}; x += w + 2;
+        if (x + w * 2 + 1 >= 512) { x = 1; y += h * 2 + 2; }
+        const bool stem = base.glyphs[i].value < 128 && std::strchr("BDEFHKLMNPR[", base.glyphs[i].value);  // a D keeps its square back, or it reads as an O
+        const auto at = [&](int a, int b) { return a >= 0 && b >= 0 && a < w && b < h && (rows ? rows[b * (w + 1) + a] == '#' : GetImageColor(base.glyphs[i].image, a, b).a > 100); };
+        for (int b = 0; b < h * 2; ++b) for (int a = 0; a < w * 2; ++a) if (stem && a < w ? at(a / 2, b / 2) : DoubledDot(at, a, b)) ImageDrawPixel(&sheet, x + a, y + b, WHITE);
+        font.glyphs[i] = base.glyphs[i]; font.glyphs[i].offsetX *= 2; font.glyphs[i].offsetY *= 2; font.glyphs[i].advanceX *= 2;
+        font.recs[i] = {static_cast<float>(x), static_cast<float>(y), w * 2.0f, h * 2.0f}; x += w * 2 + 2;
     }
     font.texture = LoadTextureFromImage(sheet); UnloadImage(sheet); SetTextureFilter(font.texture, TEXTURE_FILTER_POINT);
     return font;
 }
-void Raw(const char* text, float x, float y, int size, Color c) { DrawTextEx(Letters(), text, {std::floor(x), std::floor(y)}, static_cast<float>(size), Spacing(size), c); }
+// The Chinese or Japanese letters, drawn once on their own sheet.
+struct AsianSheet { Texture2D texture{}; std::vector<Rectangle> places; int language{-1}, count{0}; };
+const AsianSheet& Asian() {
+    static AsianSheet sheet;
+    if (sheet.language == CurrentLanguage() && sheet.count == LetterCount() && IsTextureValid(sheet.texture)) return sheet;
+    if (sheet.texture.id && IsTextureValid(sheet.texture)) UnloadTexture(sheet.texture);
+    sheet.language = CurrentLanguage(); sheet.count = LetterCount(); sheet.places.assign(static_cast<size_t>(sheet.count), {});
+    const int side = sheet.count > 3400 ? 2048 : 1536; Image img = GenImageColor(side, side, {255, 255, 255, 0}); ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA); unsigned char* dots = static_cast<unsigned char*>(img.data);
+    for (int i = 0, x = 1, y = 1; i < sheet.count; ++i) {
+        int code = 0; const Letter& l = LetterAt(i, code); if (x + l.width * 2 + 1 >= side) { x = 1; y += 25; } if (y + 24 >= side) break;
+        const int h = std::min<int>(l.height, 12); const auto at = [&](int a, int b) { return a >= 0 && b >= 0 && a < l.width && b < h && (l.rows[b] >> (15 - a) & 1); };
+        for (int b = 0; b < h * 2; ++b) for (int a = 0; a < l.width * 2; ++a) if (DoubledDot(at, a, b)) dots[((y + b) * side + x + a) * 2 + 1] = 255;
+        sheet.places[static_cast<size_t>(i)] = {static_cast<float>(x), static_cast<float>(y), l.width * 2.0f, l.height * 2.0f}; x += l.width * 2 + 1;
+    }
+    sheet.texture = LoadTextureFromImage(img); UnloadImage(img); SetTextureFilter(sheet.texture, TEXTURE_FILTER_POINT);
+    return sheet;
+}
+// Goes letter by letter, each one from the sheet that has it. Returns the width.
+float Mixed(const char* text, float x, float y, int size, Color c, bool draw) {
+    const Font& latin = Letters(); const float k = static_cast<float>(size) / 10, from = x, gap = Spacing(size); int first = 0;
+    const Letter* const base = LetterCount() ? &LetterAt(0, first) : nullptr;
+    for (int i = 0, n = 0; text[i]; i += std::max(1, n)) {
+        const int code = GetCodepointNext(text + i, &n);
+        if (const Letter* l = code > 255 ? FindLetter(code) : nullptr) {
+            if (draw && l->width) { const AsianSheet& sheet = Asian(); const Rectangle from_ = sheet.places[static_cast<size_t>(l - base)]; DrawTexturePro(sheet.texture, from_, {x, y + l->top * k, from_.width * k * .5f, from_.height * k * .5f}, {}, 0, c); }
+            x += l->advance * k;
+        } else { const int g = GetGlyphIndex(latin, code); if (draw && code != ' ') DrawTextCodepoint(latin, code, {x, y}, static_cast<float>(size), c); x += (latin.glyphs[g].advanceX ? static_cast<float>(latin.glyphs[g].advanceX) : latin.recs[g].width) * k * .5f + gap; }
+    }
+    return std::max(0.0f, x - from - gap);
+}
+void Raw(const char* text, float x, float y, int size, Color c) { if (AsianLetters()) Mixed(text, Snap(x), Snap(y), size, c, true); else DrawTextEx(Letters(), text, {Snap(x), Snap(y)}, static_cast<float>(size), Spacing(size), c); }
+float RawWidth(const char* text, int size) { return AsianLetters() ? Mixed(text, 0, 0, size, WHITE, false) : MeasureTextEx(Letters(), text, static_cast<float>(size), Spacing(size)).x; }
 Color Lighter(Color c, float t) { return {static_cast<unsigned char>(c.r + (255 - c.r) * t), static_cast<unsigned char>(c.g + (255 - c.g) * t), static_cast<unsigned char>(c.b + (255 - c.b) * t), c.a}; }
-float Aligned(const char* text, float x, int size, Align a) { return a == Align::Left ? x : x - TextWidth(text, size) * (a == Align::Center ? .5f : 1.0f); }
+float Aligned(const char* text, float x, int size, Align a) { return a == Align::Left ? x : x - RawWidth(text, size) * (a == Align::Center ? .5f : 1.0f); }
+void Shadowed(const char* text, float x, float y, int size, Color color, Align align) {
+    x = Aligned(text, x, size, align);
+    Raw(text, x + size / 10, y + size / 10, size, ColorAlpha({10, 6, 22, 255}, .7f * color.a / 255.0f));
+    Raw(text, x, y, size, color);
+}
+// Chinese and Japanese have no spaces: a line can end after any letter, but
+// does not begin with a closing mark.
+bool Wide(int code) { return code >= 0x2E80; }
+bool Closing(int code) { for (int c : {0x3001, 0x3002, 0xFF01, 0xFF0C, 0xFF1A, 0xFF1B, 0xFF1F, 0xFF09, 0x300D, 0x30FC, 0x3063, 0x30C3, 0x3083, 0x3085, 0x3087, 0x30E3, 0x30E5, 0x30E7}) if (c == code) return true; return false; }
 size_t Utf8Pop(std::string& s) { size_t n = 0; while (!s.empty()) { const unsigned char c = static_cast<unsigned char>(s.back()); s.pop_back(); ++n; if ((c & 0xC0) != 0x80) break; } return n; }
 }
 std::string TidyCode(const std::string& text) {
@@ -51,40 +103,43 @@ std::string TidyCode(const std::string& text) {
     if (clean.size() > 8) return text;
     return clean.size() > 4 ? clean.substr(0, 4) + "-" + clean.substr(4) : clean;
 }
-float TextWidth(const char* text, int size) { return MeasureTextEx(Letters(), text, static_cast<float>(size), Spacing(size)).x; }
-void Text(const char* text, float x, float y, int size, Color color, Align align) {
-    x = Aligned(text, x, size, align);
-    Raw(text, x + size / 10, y + size / 10, size, ColorAlpha({10, 6, 22, 255}, .7f * color.a / 255.0f));
-    Raw(text, x, y, size, color);
-}
+float TextWidth(const char* text, int size) { return RawWidth(Tr(text), size); }
+void Text(const char* text, float x, float y, int size, Color color, Align align) { Shadowed(Tr(text), x, y, size, color, align); }
+void Named(const char* text, bool person, float x, float y, int size, Color color, Align align) { if (!person || !std::strcmp(text, "Jugador")) return Text(text, x, y, size, color, align); Shadowed(text, x, y, size, color, align); }
+void PlainText(const char* text, float x, float y, int size, Color color) { Raw(text, x, y, size, color); }
+float PlainWidth(const char* text, int size) { return RawWidth(text, size); }
 void OutlinedText(const char* text, float x, float y, int size, Color color, Align align, Color outline) {
-    x = Aligned(text, x, size, align);
+    text = Tr(text); x = Aligned(text, x, size, align);
     outline.a = color.a;
     const float o = static_cast<float>(std::max(1, size / 20));
     for (int dy = -1; dy <= 1; ++dy) for (int dx = -1; dx <= 1; ++dx) if (dx || dy) Raw(text, x + dx * o, y + dy * o, size, outline);
     Raw(text, x, y, size, color);
 }
 void Title(const char* text, float x, float y, int size, Align align, Color top, Color bottom) {
-    x = std::floor(Aligned(text, x, size, align));
+    text = Tr(text); x = std::floor(Aligned(text, x, size, align));
     const int o = std::max(1, size / 10);
     for (int d = 0; d <= o + 1; ++d) for (int dy = -1; dy <= 1; ++dy) for (int dx = -1; dx <= 1; ++dx) Raw(text, x + dx * o, y + dy * o + d, size, {20, 10, 34, 255});
     Raw(text, x, y + o * .5f, size, {150, 58, 44, 255});
-    const int w = static_cast<int>(TextWidth(text, size)) + 4;
+    const int w = static_cast<int>(RawWidth(text, size)) + 4;
     // The cut falls inside the letters, giving a polished metal look.
-    BeginScissorMode(static_cast<int>(x) - 2, static_cast<int>(y) - 2, w, static_cast<int>(size * .46f) + 2); Raw(text, x, y, size, top); EndScissorMode();
-    BeginScissorMode(static_cast<int>(x) - 2, static_cast<int>(y + size * .46f), w, size); Raw(text, x, y, size, bottom); EndScissorMode();
+    Clip(static_cast<int>(x) - 2, static_cast<int>(y) - 2, w, static_cast<int>(size * .46f) + 2); Raw(text, x, y, size, top); EndScissorMode();
+    Clip(static_cast<int>(x) - 2, static_cast<int>(y + size * .46f), w, size); Raw(text, x, y, size, bottom); EndScissorMode();
 }
-float Wrapped(const std::string& text, Rectangle box, int size, Color color, Align align) {
-    std::string line; float y = box.y; size_t i = 0;
+float Wrapped(const std::string& spanish, Rectangle box, int size, Color color, Align align) {
+    const std::string text = Tr(spanish); std::string line; float y = box.y; size_t i = 0;
     const float x = align == Align::Left ? box.x : align == Align::Center ? box.x + box.width * .5f : box.x + box.width;
-    auto flush = [&] { Text(line.c_str(), x, y, size, color, align); y += size + size * .2f; line.clear(); };
+    auto flush = [&] { Shadowed(line.c_str(), x, y, size, color, align); y += size + size * .2f; line.clear(); };
+    bool spaced = false;
     while (i < text.size()) {
-        const size_t space = std::min(text.find(' ', i), text.size());
-        const std::string word = text.substr(i, space - i), next = line.empty() ? word : line + " " + word;
-        if (!line.empty() && TextWidth(next.c_str(), size) > box.width) { flush(); line = word; } else line = next;
-        i = space + 1;
+        if (text[i] == ' ') { spaced = true; ++i; continue; }
+        size_t end = i; int n = 0;
+        do { const int code = GetCodepointNext(text.c_str() + end, &n); end += static_cast<size_t>(std::max(1, n)); if (Wide(code) && end < text.size() && !Closing(GetCodepointNext(text.c_str() + end, &n))) break; if (end < text.size() && !Wide(code) && Wide(GetCodepointNext(text.c_str() + end, &n)) && !Closing(GetCodepointNext(text.c_str() + end, &n))) break; } while (end < text.size() && text[end] != ' ');
+        const std::string word = text.substr(i, end - i), next = line.empty() ? word : line + (spaced ? " " : "") + word; spaced = false;
+        if (!line.empty() && RawWidth(next.c_str(), size) > box.width) { flush(); line = word; } else line = next;
+        i = end;
     }
     if (!line.empty()) flush();
+    if (watchTexts && box.height > 0 && y - box.y > box.height + 3 && std::find(TightTexts().begin(), TightTexts().end(), text) == TightTexts().end()) TightTexts().push_back(text);
     return y - box.y;
 }
 void Panel(Rectangle r, Color fill, Color border) {
@@ -109,7 +164,7 @@ float KeycapWidth(const char* key) { return std::max(13.0f, TextWidth(key) + 8);
 void Keycap(const char* key, float x, float y) {
     const float w = KeycapWidth(key);
     DrawRectangleRec({x, y + 1, w, 13}, {12, 9, 24, 255}); DrawRectangleRec({x + 1, y + 1, w - 2, 12}, {150, 142, 186, 255}); DrawRectangleRec({x + 1, y + 1, w - 2, 10}, {238, 234, 252, 255});
-    Raw(key, x + (w - TextWidth(key)) * .5f, y + 1, 10, {40, 32, 70, 255});
+    Raw(Tr(key), x + (w - TextWidth(key)) * .5f, y + 1, 10, {40, 32, 70, 255});
 }
 bool Ui::Button(int id, Rectangle r, const char* text, Look look, bool selected, bool active) {
     const bool over = active && Hover(r);
@@ -134,7 +189,8 @@ bool Ui::Button(int id, Rectangle r, const char* text, Look look, bool selected,
     if (TextWidth(text, size) > r.width - 8) size = 10;
     const bool darkText = selected && size == 10;
     const float ty = b.y + (b.height - 3 - size) * .5f + (size == 10 ? .5f : 1);
-    if (darkText) Raw(text, b.x + (b.width - TextWidth(text, size)) * .5f, ty, size, {48, 26, 14, 255});
+    if (watchTexts && TextWidth(text, size) > r.width - 2 && std::find(TightTexts().begin(), TightTexts().end(), Tr(text)) == TightTexts().end()) TightTexts().push_back(Tr(text));
+    if (darkText) Raw(Tr(text), b.x + (b.width - TextWidth(text, size)) * .5f, ty, size, {48, 26, 14, 255});
     else Text(text, b.x + b.width * .5f, ty, size, active ? ink::Text : Color{110, 104, 140, 255}, Align::Center);
     if (over && pressed) { Click(); return true; }
     return false;
@@ -183,7 +239,11 @@ bool Ui::TextField(int id, Rectangle r, std::string& text, size_t max, const cha
     DrawRectangleRec(r, {18, 14, 36, 255});
     const float ty = r.y + (r.height - 10) * .5f;
     if (text.empty() && !editing) Text(placeholder, r.x + 6, ty, 10, {112, 104, 150, 255});
-    else Text((text + (editing && std::fmod(time, 1.0f) < .5f ? "_" : "")).c_str(), r.x + 6, ty, 10);
+    else {  // a long one shows its end while it is written, and its beginning otherwise
+        const Verbatim own; std::string seen = text; const float room = r.width - 20;
+        while (seen.size() > 1 && TextWidth(seen.c_str()) > room) { if (!editing) { Utf8Pop(seen); continue; } size_t n = 1; while (n < seen.size() && (static_cast<unsigned char>(seen[n]) & 0xC0) == 0x80) ++n; seen.erase(0, n); }
+        Text((seen + (editing && std::fmod(time, 1.0f) < .5f ? "_" : "")).c_str(), r.x + 6, ty, 10);
+    }
     return submit;
 }
 
@@ -228,7 +288,7 @@ void Ui::Keys() {
 void Ui::DrawKeyboard() {
     if (!Typing() || kPhoneKeyboard) return;
     DrawRectangleRec({0, kKeysTop, kUiW, kUiH - kKeysTop}, {14, 11, 28, 250}); DrawRectangleRec({0, kKeysTop, kUiW, 1}, ink::Line);
-    Text((editing + (std::fmod(time, 1.0f) < .5f ? "_" : "")).c_str(), kUiW * .5f, kKeysTop + 6, 10, ink::Gold, Align::Center);
+    { const Verbatim own; Text((editing + (std::fmod(time, 1.0f) < .5f ? "_" : "")).c_str(), kUiW * .5f, kKeysTop + 6, 10, ink::Gold, Align::Center); }
     for (const Key& k : KeyList()) {
         const bool special = k.code < 0, held = keyDown == k.code;
         Panel(k.box, held ? ink::Line : k.code == kKeyDone ? Color{44, 110, 70, 255} : special ? ink::Night : ink::Panel, k.code == kKeyShift && upper ? ink::Gold : ink::Line);

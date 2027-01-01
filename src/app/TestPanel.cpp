@@ -79,7 +79,7 @@ void Coliseum::TestPanel() {
             if (n) OutlinedText(TextFormat("%d", n), c.x + c.width - 2, c.y + c.height - 11, 10, ink::Gold, Align::Right);
         }, &tip);
         if (k > 0) { if (!panelRemove_) Summon(k); else for (int i = kMaxFighters - 1; i > 0; --i) if (m.fighters[i].active && m.fighters[i].kind == k) m.Remove(i); }
-        if (tip > 0) { const CreatureDef& c = Creature(tip); Text(TextFormat("%s  ·  vida %.0f", c.name, c.hp), x, y + 188, 10, RarityColor(c.reward)); BeginScissorMode(static_cast<int>(x), static_cast<int>(y) + 198, 320, 12); Text(c.hint, x, y + 200, 10, ink::Dim); EndScissorMode(); }
+        if (tip > 0) { const CreatureDef& c = Creature(tip); Text(TextFormat("%s  ·  vida %.0f", c.name, c.hp), x, y + 188, 10, RarityColor(c.reward)); Clip(static_cast<int>(x), static_cast<int>(y) + 198, 320, 12); Text(c.hint, x, y + 200, 10, ink::Dim); EndScissorMode(); }
         else Text("Aparecen junto a ti, del lado al que apuntas", x, y + 188, 10, ink::Dim);
         toggle(150, {x, y + 214, 156, 18}, "Enemigos dormidos", m.sleepers); toggle(151, {x + 164, y + 214, 156, 18}, "Soy invencible", m.god);
     } else {

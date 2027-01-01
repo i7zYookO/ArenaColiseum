@@ -1,5 +1,7 @@
 #include "app/Coliseum.h"
 #include "app/GameApp.h"
+#include "royale/Lang.h"
+#include "royale/Ui.h"
 #include "raymath.h"
 #include "core/MathUtil.h"
 #include "core/Mobile.h"
@@ -24,7 +26,8 @@ void GameApp::InitAmmo() {
 void GameApp::Init() {
 #if defined(ARENA_MOBILE)
     SetConfigFlags(FLAG_FULLSCREEN_MODE | FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
-    { Profile p; p.Load(); const int level = p.graphics ? p.graphics : p.reached ? p.reached : Profile::Medium; ScreenRows(level == Profile::High ? 0 : level == Profile::Low ? 540 : 720); }
+    { Profile p; p.Load(); const int level = p.graphics ? p.graphics : p.reached ? p.reached : Profile::Medium; ScreenRows(level == Profile::High ? 0 : level == Profile::Low ? 720 : 1080);
+      royale::canvasScale = p.graphics == Profile::Low ? 1 : royale::kArtScale; }  // half the pixels only for who asks for it
     InitWindow(0, 0, "Arena Coliseum");
 #else
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
@@ -46,10 +49,17 @@ void GameApp::Init() {
     settings_.Load();
     coliseum_ = std::make_unique<Coliseum>(settings_, updater_);
     coliseum_->Load();
+    render::translator = [](const char* text) { return royale::Tr(text); };
+    render::measurer = [](const char* text, int size) { return royale::AsianLetters() ? royale::PlainWidth(text, size) : 0.0f; };
+    render::painter = [](const char* text, float x, float y, int size, Color c) {
+        if (!royale::AsianLetters()) return false;
+        royale::PlainText(text, x + 1, y + 1, size, ColorAlpha(BLACK, .75f)); royale::PlainText(text, x, y, size, c); return true;
+    };
     ApplySettings();
 #ifndef ARENA_ADMIN
     updater_.Check();
 #endif
+    coliseum_->StartNews();
     maps_ = world::BuildMaps();
     params_ = game::GetDifficultyParams(selectedDifficulty_);
     currentMap_ = maps_[0];

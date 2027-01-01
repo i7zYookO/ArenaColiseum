@@ -11,20 +11,39 @@ timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" !
 adb shell settings put global hide_error_dialogs 1; sleep 25  # a phone that has just started is slow
 adb install -r "$APK" || exit 1
 adb shell settings put secure immersive_mode_confirmations confirmed  # that notice of Android covers the game and eats the touches
+adb() { timeout 60 adb "$@"; }  # a virtual phone that stops answering must not hold everything
 APP=com.yooko.arenacoliseum; adb logcat -c
 # Whatever happens, the log stays.
 trap 'adb logcat -b crash -d | tail -120 > "$OUT/android-caidas.txt"; adb logcat -d | grep -iE "raylib|arenacoliseum|DEBUG  *:|AndroidRuntime|ANR in" | tail -400 > "$OUT/android-registro.txt"' EXIT
 abre() { adb shell am start -W -n $APP/.Juego | tee "$OUT/abrir.txt"; grep -q 'Status: ok' "$OUT/abrir.txt"; }
+rm -f "$OUT"/atorado*.txt
 if ! abre; then  # where it is stuck, and once more: the virtual phone sometimes fails by itself
   echo "no abrio a la primera"; adb root >/dev/null; sleep 3; adb shell 'debuggerd -b $(pidof '$APP')' > "$OUT/atorado.txt" 2>&1
   adb logcat -d | tail -300 > "$OUT/atorado-registro.txt"; adb shell am force-stop $APP; sleep 5; abre || exit 1
 fi
 sleep 12
 foto() { adb exec-out screencap -p > "$OUT/android-$1.png"; }
-foto 1-inicio
+# The home page always moves: the same picture twice means that it is stuck. Where?
+# Opened several times, because what starts at once in other threads is never the same.
+VEZ=$(mktemp -d)
+for N in $(seq 12); do
+  [ "$(adb get-state 2>/dev/null)" = device ] || { echo "el telefono virtual dejo de responder, vez $N"; exit 1; }
+  adb exec-out screencap -p > "$VEZ/a.png"; sleep 1; adb exec-out screencap -p > "$VEZ/b.png"; sleep 1; adb exec-out screencap -p > "$VEZ/c.png"
+  if cmp -s "$VEZ/a.png" "$VEZ/b.png" && cmp -s "$VEZ/b.png" "$VEZ/c.png"; then
+    echo "el inicio no se mueve, vez $N"; adb logcat -d | grep -E "raylib.*musica/" | tail -2; adb root >/dev/null; sleep 3; P=$(adb shell pidof $APP | tr -d '\r')
+    for K in 1 2 3; do adb shell "top -H -b -n 1 -p $P | head -14; debuggerd -b $P" >> "$OUT/atorado.txt" 2>&1; sleep 2; done
+    cp "$VEZ/c.png" "$OUT/android-1-inicio.png"; exit 1
+  fi
+  echo "vez $N: se mueve"; [ "$N" = 1 ] && cp "$VEZ/a.png" "$OUT/android-1-inicio.png"
+  adb shell am force-stop $APP; sleep 3  # Android still closing the old one would take the new one with it
+  [ $((N % 2)) = 1 ] && adb shell pm clear $APP >/dev/null  # half of them, as if just installed
+  sleep 2; abre >/dev/null; sleep 9
+done
+echo "abre y se mueve $N veces"
 # Canvas of 640x360 centred on the landscape screen.
 read -r W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' '); [ "$W" -lt "$H" ] && { T=$W; W=$H; H=$T; }
-toca() { adb shell input tap $(( W / 2 + ($1 - 320) * H / 360 )) $(( $2 * H / 360 )); sleep "${3:-1}"; }
+# A finger stays for a moment: a touch of no length can fall between two pictures of a slow virtual phone.
+toca() { local X=$(( W / 2 + ($1 - 320) * H / 360 )) Y=$(( $2 * H / 360 )); adb shell input swipe $X $Y $X $Y 150; sleep "${3:-1}"; }
 adb shell pidof $APP || echo "se cerro sola en el inicio"
 toca 90 268; foto 2-controles; adb shell pidof $APP || { echo "se cerro al abrir los controles"; adb logcat -d | tail -150 > "$OUT/caida-registro.txt"; exit 1; }; toca 370 260
 toca 140 155 2; foto 3-tres-modos; toca 120 304 2; foto 3-arenas; toca 360 50 2; foto 3-duelo; toca 60 50; toca 520 312 4; foto 4-juego

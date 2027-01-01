@@ -1,6 +1,7 @@
 #pragma once
 // Drawing helpers and widgets for the 640x360 interface canvas.
 #include "raylib.h"
+#include "royale/Layer.h"
 #include "royale/Sfx.h"
 #include <string>
 #include <vector>
@@ -14,6 +15,11 @@ inline constexpr Color Good{92, 222, 132, 255}, Bad{250, 84, 92, 255}, Sky{98, 1
 enum class Align { Left, Center, Right };
 float TextWidth(const char* text, int size = 10);
 void Text(const char* text, float x, float y, int size = 10, Color color = ink::Text, Align align = Align::Left);
+// The name of somebody: what people wrote is not translated.
+void Named(const char* text, bool person, float x, float y, int size = 10, Color color = ink::Text, Align align = Align::Left);
+// Without shadow nor translation, for the classic modes.
+void PlainText(const char* text, float x, float y, int size, Color color);
+float PlainWidth(const char* text, int size);
 void OutlinedText(const char* text, float x, float y, int size, Color color, Align align = Align::Left, Color outline = {14, 10, 26, 255});
 // A room code: the hyphen appears by itself. Addresses are left as they are.
 std::string TidyCode(const std::string& text);

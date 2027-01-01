@@ -19,7 +19,7 @@ quedan_25|Pablo|12|112|¡Quedan veinticinco! ¡Esto se pone bueno!
 quedan_10|Pablo|16|112|¡Quedan diez! ¡Diez, señoras y señores!
 quedan_3|Laura|18|110|¡Quedan tres! ¡Que nadie parpadee!
 duelo|Pablo|18|110|¡Duelo final! ¡Solo uno saldrá de pie!
-zona|Laura|10|116|¡La zona se cierra! ¡Y los cofres se llenan otra vez!
+zona|Laura|10|116|¡La zona se cierra! ¡Corran todos al círculo!
 circulo_final|Pablo|16|112|¡Círculo final! ¡Ya no hay a dónde correr!
 cofres|Laura|12|114|¡Los cofres se cerraron! ¡A abrirlos otra vez!
 campeon|Pablo|18|108|¡Tenemos campeón! ¡Qué final, señoras y señores!

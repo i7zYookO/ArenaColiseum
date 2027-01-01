@@ -440,7 +440,7 @@ int Match::NearDrop(int slot) const {
 }
 
 int Match::RollWeapon(Rarity chest, int luck) {
-    constexpr float odds[5][5] = {{46,34,16,4,0}, {25,40,25,8,2}, {8,32,38,17,5}, {0,12,40,34,14}, {0,0,20,44,36}};
+    constexpr float odds[5][5] = {{48,35,14,3,0}, {27,42,24.5f,6,.5f}, {10,37,38,13.5f,1.5f}, {0,20,46,30,4}, {0,6,36,46,12}};  // a legendary one is an event
     float weights[5]; float total = 0;
     for (int r = 0; r < 5; ++r) { weights[r] = odds[static_cast<int>(chest)][r] * (1 + .15f * luck * r); total += weights[r]; }
     float roll = rng.Unit() * total; int rarity = 0;
@@ -1355,12 +1355,12 @@ void Match::StepZone(float dt) {
     // Every closing may wake up something enormous.
     if (rng.Chance(.55f) && colossi_ < 3 && std::none_of(fighters.begin(), fighters.end(), [](const Fighter& f) { return f.active && IsGiant(f.kind); })) SummonGiant(zone.nextCenter);
     Emit(EventType::ZonePhase, zone.phase, 0, zone.nextCenter, {}, zone.nextRadius);
-    CloseChests();
-    // Golden chests fall inside the next circle: a reason to fight for it.
+    // What was opened stays open: towards the end there is less and less to
+    // take. One golden chest falls inside the next circle, worth a fight.
     if (zone.phase < 4 && chests.size() < 120) {
         std::vector<int> inside;
         for (int n : area) { const auto c = nav.Cell(n); if (Vector2Distance({c.x * kTile + 8, c.y * kTile + 8}, zone.nextCenter) < zone.nextRadius * .85f) inside.push_back(n); }
-        for (int k = 0; k < 2 && !inside.empty(); ++k) {
+        if (!inside.empty()) {
             const auto c = nav.Cell(inside[rng.Range(0, static_cast<int>(inside.size()) - 1)]);
             chests.push_back({{c.x * kTile + 8, c.y * kTile + 8}, Rarity::Legendary, false, 0, true, P_COUNT});
             RollChest(chests.back());

@@ -380,6 +380,7 @@ void Match::StepHazard(float dt) {
         nextHazard_ = 15 + rng.Unit() * 9;
         std::vector<int> options;  // the ones that have not happened yet, then all of them again
         for (int k = 1; k < static_cast<int>(HazardKind::Favor); ++k) if (std::find(pastHazards_.begin(), pastHazards_.end(), k) == pastHazards_.end()) options.push_back(k);
+        if (zone.phase >= 2 && options.size() > 1) options.erase(std::remove(options.begin(), options.end(), static_cast<int>(HazardKind::ChestFever)), options.end());  // enough loot by then
         // Good and bad ones take turns, more or less.
         int kind = options[rng.Range(0, static_cast<int>(options.size()) - 1)];
         for (int t = 0; t < 3 && !pastHazards_.empty() && HazardGroupOf(static_cast<HazardKind>(kind)) == HazardGroupOf(static_cast<HazardKind>(pastHazards_.back())); ++t) kind = options[rng.Range(0, static_cast<int>(options.size()) - 1)];

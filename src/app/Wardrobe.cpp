@@ -47,6 +47,7 @@ void Coliseum::Collect(const royale::Match& m, int me, bool played) {
     pay(bossKills_ * kPay.boss, TextFormat(bossKills_ == 1 ? "%d jefe" : "%d jefes", bossKills_));
     if (won) pay(kPay.win, "¡Victoria!");
     else if (played && f.place > 0) { if (f.place <= 3) pay(kPay.top3, "Entre los 3 primeros"); else if (f.place <= 10 && m.config.totalFighters > 20) pay(kPay.top10, "Entre los 10 primeros"); }
+    if (const int times = CoinEvent(); times > 1) pay(coinsWon_ * (times - 1), TextFormat("Evento: monedas x%d", times));
     if (played || f.kills) ++profile_.matches;
     profile_.kills += f.kills; profile_.wins += won; newRecord_ = f.kills > profile_.best && f.kills > 0; profile_.best = std::max(profile_.best, f.kills);
     profile_.coins = std::min(9999999, profile_.coins + coinsWon_); profile_.bosses += bossKills_;
@@ -81,7 +82,7 @@ void Coliseum::CharacterPage() {
     else if (t >= 4.4f && t < 5.4f) { const float j = t - 4.4f; pose = j < .5f ? PoseJump : PoseFall; lift = std::sin(j * PI) * 26; }
     if (t > 2 && t < 5.4f) View::SampleTrail(trial_.trail, {118, 222 - lift}, time_, 5, kTeamColors[me.color]);
     Hero(trial_, me.color, {127, 232 - lift}, 6, pose, t < 2);
-    OutlinedText(me.name.c_str(), 127, 62, 10, Mix(kTeamColors[me.color], WHITE, .35f), Align::Center);
+    OutlinedText(Own(me.name).c_str(), 127, 62, 10, Mix(kTeamColors[me.color], WHITE, .35f), Align::Center);
 
     const int worn = Profile::Part(trial_, slot_); const bool own = profile_.Owns(slot_, worn);
     Text(PartName(slot_, worn), 127, 246, 20, WHITE, Align::Center);

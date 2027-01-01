@@ -11,7 +11,7 @@ int main(int argc, char** argv) {
     SetTraceLogLevel(LOG_WARNING); SetConfigFlags(FLAG_WINDOW_HIDDEN); InitWindow(320, 180, "preview");
     MakeDirectory(out.c_str());
     { Art art; art.Load(); Sfx sfx; View view(art, sfx);
-    RenderTexture2D world = LoadRenderTexture(kMaxViewW, kMaxViewH), ui = LoadRenderTexture(kUiW, kUiH), all = LoadRenderTexture(1280, 720);
+    RenderTexture2D world = LoadLayer(kMaxViewW, kMaxViewH), ui = LoadLayer(kUiW, kUiH), all = LoadRenderTexture(1280, 720);
     const auto arenas = BuildArenas();
     std::array<FighterInput, kMaxFighters> none{};
     auto save = [&](Match& m, const std::string& name) {

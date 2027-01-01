@@ -1,0 +1,2 @@
+zh /tmp/f/fusion-pixel-10px-proportional-zh_hans.ttf ascent 11 letters 4006 used 1345 lost 
+ja /tmp/f/fusion-pixel-10px-proportional-ja.ttf ascent 11 letters 3307 used 993 lost 
