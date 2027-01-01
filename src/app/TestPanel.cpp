@@ -87,7 +87,7 @@ void Coliseum::TestPanel() {
         if (ui_.Button(146, {x + 236, y, 84, 17}, "Terminar", Look::Danger, false, m.hazard.kind != HazardKind::None)) { m.hazard.warn = 0; m.hazard.left = .05f; }
         Sections({x, y + 22, 78, 150}, ware, shelf);
         if (const int k = Drawers({gx, y + 22, gw, 140}, ids, shelf, {120, 20}, [&](int id, Rectangle c, bool over) {
-            constexpr Color colors[3] = {{120, 190, 255, 255}, {110, 226, 140, 255}, {255, 110, 100, 255}}; const HazardKind h = static_cast<HazardKind>(id); const Color gc = colors[static_cast<int>(HazardGroupOf(h))];
+            constexpr Color colors[4] = {{120, 190, 255, 255}, {110, 226, 140, 255}, {255, 110, 100, 255}, {190, 130, 255, 255}}; const HazardKind h = static_cast<HazardKind>(id); const Color gc = colors[static_cast<int>(HazardGroupOf(h))];
             DrawRectangleRec(c, m.hazard.kind == h ? ink::GoldDark : Mix(ink::Night, gc, over ? .45f : .16f)); DrawRectangleRec({c.x, c.y, 2, c.height}, gc); Text(HazardName(h), c.x + 7, c.y + 4, 10, WHITE);
         }, &tip); k > 0) m.StartHazard(static_cast<HazardKind>(k), 2);
         if (tip > 0) Wrapped(HazardHint(static_cast<HazardKind>(tip)), {gx, y + 180, gw - 4, 14}, 10, ink::Dim);

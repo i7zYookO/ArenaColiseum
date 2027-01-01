@@ -150,6 +150,7 @@ float Match::Scaled(int attacker, int victim, float damage, Vector2 from) const 
     if (a.rage > 0) k += .25f * std::max<int>(1, a.perks[P_HurtRage]);
     if (s.lastStand > 0 && InPlay() <= 10) k += s.lastStand;
     if (During(HazardKind::DoubleDamage)) k *= 2;
+    if (During(HazardKind::Mutation) && !a.kind) k *= a.scale > 1 ? 1.5f : .85f;
     return damage * k;
 }
 

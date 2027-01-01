@@ -224,8 +224,13 @@ enum class HazardKind : uint8_t { None, Meteors, Lava, Tsunami, LowGravity, Loot
     AcidRain, HeatWave, Wind, HeavyGravity, Ice, Geysers,
     DoubleDamage, HealRain, EndlessAmmo, GoldShields, ChestFever, Vampires, DashFever, Bouncy, Criticals, PowerRain, Pinata, Trampoline,
     Airstrike, Invasion, SkyLasers, HotPotato, Bounty, Tiny, Graveyard, NoShields,
+    // 5.0: one for each arena, in the order of the themes (MapEvents.cpp)
+    Favor, ShortCircuit, Plants, Eruption, Avalanche, Pulse, Sandworm, Updraft, SoulSwap, SugarRush, Airlock,
+    SharkTide, TimeStop, CowRain, GlassWalls, MagicAct, ArrowVolley, GhostTrain, Mutation, Jellyfish, Honor,
     Count };
-enum class HazardGroup : uint8_t { Weather, Good, Bad, Count };
+constexpr HazardKind MapEvent(Theme theme) { return static_cast<HazardKind>(static_cast<int>(HazardKind::Favor) + static_cast<int>(theme)); }
+constexpr bool IsMapEvent(HazardKind kind) { return kind >= HazardKind::Favor && kind < HazardKind::Count; }
+enum class HazardGroup : uint8_t { Weather, Good, Bad, Map, Count };
 HazardGroup HazardGroupOf(HazardKind kind);
 const char* HazardGroupName(HazardGroup g);
 const char* HazardHint(HazardKind kind);
@@ -239,6 +244,9 @@ struct Hazard {
 };
 const char* HazardName(HazardKind kind);
 inline constexpr float kWaveWidth = 280, kWaveSpeed = 330, kTornadoRadius = 105, kHoleRadius = 430;
+struct MapBeat { float warn{0}, every{0}; };
+inline constexpr float kTrainLong = 620, kTrainTall = 62, kPulseReach = 540, kAirlockReach = 640, kAirlockDoor = 30, kUpdraftWide = 46, kHonorReach = 85;
+inline constexpr Vector2 kJellyCell{250, 190};
 
 enum class EventType : uint8_t {
     ShotSpawn, ShotEnd, Blast, Hit, Block, Kill, ChestOpen, Pickup, PerkTaken, ComboUnlocked,
@@ -351,6 +359,20 @@ public:
     bool InWave(Vector2 p) const;
     Vector2 TornadoAt() const;           // foot of the tornado
     bool Roofed(Vector2 p) const;        // something solid overhead
+    // The event that only this arena has.
+    float Past() const { return hazard.total - hazard.left; }
+    float Across() const;                // how wide the arena is
+    MapBeat Beat() const;
+    float BeatTime() const;
+    int BeatHits() const;
+    bool TimeStopped() const;            // the shots hang in the air
+    float TideY() const;
+    float SnowX() const;
+    float TrainX() const;
+    float UpdraftX(int k) const;
+    Vector2 JellyIn(int cx, int cy) const;
+    Vector2 JellyNear(Vector2 p) const;
+    float EventScale(int slot) const;
     bool HeadShot(int slot, Vector2 p) const;  // only while heads are huge
     int Dig(Vector2 at, float radius);   // blocks broken
     void BreakTiles(Vector2 at, uint32_t mask, bool back = false);  // what Dig decided; guests repeat it
@@ -449,7 +471,16 @@ private:
     void StepGiant(int slot, float dt);
     int toldLeft_{1000};
     float potato_{0};
-    // look: 0 meteor, 1 lightning, 2 spikes, 3 tentacle, 4 geyser, 5 bomb, -1 nothing
+    struct Borrowed { int16_t weapon{-1}, ammo{0}, reserve{0}, given{-1}; };
+    std::array<std::array<Borrowed, 2>, kContestants> borrowed_{};
+    std::array<float, kMaxFighters> touchedAt_{};
+    int beatHits_{0}, beatTurns_{0}, mapEventIn_{1};
+    float mapTick_{0};
+    void StartMapEvent();
+    void StepMapEvent(const std::vector<int>& people, float dt);
+    void MoveInMapEvent(const Fighter& f, Stats& s) const;
+    void GiveBack();
+    // look: 0 meteor, 1 lightning, 2 spikes, 3 tentacle, 4 geyser, 5 bomb, 7 plant, 8 fire, 9 worm, 10 cow, -1 nothing
     struct Rock { Vector2 at; float time; bool bolt{false}; int owner{-1}; int look{0}; float radius{60}, damage{44}; };
     int lastGiant_{0};
     std::vector<Rock> meteors_;

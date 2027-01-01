@@ -190,6 +190,7 @@ FighterInput BotBrain::Think(Match& m, int slot, float dt) {
         in.aim = {c.x + f.body.facing * 60.0f, c.y};
         if (f.ammo[f.hand] * 2 < w.mag && f.reloadTime <= 0 && in.reload == f.last.reload) ++in.reload;
     }
+    if (!f.kind && event == HazardKind::ArrowVolley && m.Beat().warn - m.BeatTime() < .25f && m.Beat().warn - m.BeatTime() > -.1f && !m.Roofed(c) && (slot * 7 + m.BeatHits()) % 10 < 6) { in.shield = true; in.fire = false; in.aim = {c.x, c.y - 90}; }
     if (f.shield <= 5) in.shield = false;
 
     // Where to go: safety first, then loot, then people.
@@ -201,7 +202,7 @@ FighterInput BotBrain::Think(Match& m, int slot, float dt) {
         const bool outside = Vector2Distance(c, safeCenter) > safeRadius;
         Vector2 goal = c; float best = 1e9f; bool found = false;
         float lava = 1e9f;
-        if (m.hazard.kind == HazardKind::Lava && !f.kind) lava = world::MapHeight(m.map) * 16.0f * .64f - 24;
+        if ((m.hazard.kind == HazardKind::Lava || m.hazard.kind == HazardKind::SharkTide) && !f.kind) lava = world::MapHeight(m.map) * 16.0f * .64f - 24;
         if (f.kind) {  // guards stay around their place; bosses roam a little
             if (s.target >= 0) { goal = m.fighters[s.target].Center(); found = true; }
             else if ((f.kind == K_Guard || (IsBoss(f.kind) && IsChaos(m.config.mode))) && Vector2Distance(c, f.home) > 90) { goal = f.home; found = true; }

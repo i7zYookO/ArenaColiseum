@@ -57,14 +57,37 @@ constexpr HazardDef kHazards[] = {
     {"¡Todos chiquitos!", "Más pequeños, más difíciles de pegar", HG::Bad, 17},
     {"¡Noche de muertos!", "Los esqueletos salen de la tierra", HG::Bad, 14},
     {"¡Sin escudos!", "Los escudos no funcionan", HG::Bad, 12},
+    // Only in their own arena, in the order of the themes
+    {"¡Favor del público!", "Cada eliminación te cura y te da un poder", HG::Map, 22},
+    {"¡Cortocircuito!", "Salta cuando el piso se ilumine", HG::Map, 15},
+    {"¡Plantas carnívoras!", "Salen del suelo. No te quedes encima", HG::Map, 16},
+    {"¡Erupción!", "El suelo escupe lava y te prende fuego", HG::Map, 16},
+    {"¡Avalancha!", "Métete bajo techo o quedas congelado", HG::Map, 0},
+    {"¡Pulso orbital!", "Cúbrete detrás de una pared", HG::Map, 19},
+    {"¡Gusano de arena!", "Si la arena tiembla, corre", HG::Map, 17},
+    {"¡Corrientes de aire!", "Métete en una columna de viento y vuela", HG::Map, 20},
+    {"¡Cambio de almas!", "Cada pocos segundos cambias de lugar con alguien", HG::Map, 18},
+    {"¡Fiebre de azúcar!", "Primero vuelas, luego te da el bajón", HG::Map, 18},
+    {"¡Compuerta abierta!", "Si el vacío te traga, sales por otro lado", HG::Map, 15},
+    {"¡Marea de tiburones!", "Sal del agua antes de que te muerdan", HG::Map, 19},
+    {"¡El tiempo se detiene!", "Las balas se congelan en el aire y luego siguen", HG::Map, 19},
+    {"¡Lluvia de vacas!", "Caen del cielo y algunas dejan curación", HG::Map, 16},
+    {"¡Paredes de cristal!", "Todas las balas atraviesan las paredes", HG::Map, 17},
+    {"¡Acto de magia!", "Tu arma cambia sola. Al final te la devuelven", HG::Map, 18},
+    {"¡Lluvia de flechas!", "Busca techo o levanta el escudo hacia arriba", HG::Map, 16},
+    {"¡Tren fantasma!", "Atraviesa todo. Quítate de la vía", HG::Map, 15},
+    {"¡Mutación!", "Unos crecen y pegan más, otros se encogen", HG::Map, 20},
+    {"¡Medusas eléctricas!", "Suben flotando. No las toques", HG::Map, 18},
+    {"¡Duelo de honor!", "De cerca pegas el doble, de lejos casi nada", HG::Map, 17},
 };
+static_assert(static_cast<int>(HazardKind::Count) - static_cast<int>(HazardKind::Favor) == kThemeCount && static_cast<int>(HazardKind::Count) <= 127);
 static_assert(std::size(kHazards) == static_cast<size_t>(HazardKind::Count));
 const HazardDef& Info(HazardKind kind) { return kHazards[std::clamp(static_cast<int>(kind), 0, static_cast<int>(HazardKind::Count) - 1)]; }
 }  // namespace
 
 HazardGroup HazardGroupOf(HazardKind kind) { return Info(kind).group; }
 const char* HazardHint(HazardKind kind) { return Info(kind).hint; }
-const char* HazardGroupName(HazardGroup g) { constexpr const char* names[] = {"Clima", "Buenos", "Malos"}; return names[static_cast<int>(g)]; }
+const char* HazardGroupName(HazardGroup g) { constexpr const char* names[] = {"Clima", "Buenos", "Malos", "De mapa"}; return names[static_cast<int>(g)]; }
 
 const char* ModeName(GameMode mode) {
     constexpr const char* names[] = {"Chaos", "Deathmatch", "Equipos", "Gun Game", "1 contra 1", "2 contra 2", "Ranked Chaos", "Modo de prueba"};
@@ -124,7 +147,7 @@ Stats Match::MovingStats(int slot) const {
             s.carry = Vector2Scale(d, (90 + 330 * t) / far); s.carryRate = 1.2f + 7 * t * t;
             break;
         }
-        default: break;
+        default: MoveInMapEvent(f, s); break;
     }
     return s;
 }
@@ -318,6 +341,8 @@ void Match::StartHazard(HazardKind kind, float warn) {
     if (kind == HazardKind::Airstrike) hazard.at = {zone.center.x, 0};
     if (kind == HazardKind::Tornado) hazard.at = {80 + rng.Unit() * (w - 160), 0};
     if (kind == HazardKind::BlackHole) { hazard.at = IsChaos(config.mode) ? zone.center : Middle(); hazard.at.y = std::clamp(hazard.at.y - 60, 120.0f, world::MapHeight(map) * kTile - 120); }
+    GiveBack();
+    if (IsMapEvent(kind)) StartMapEvent();
     Emit(EventType::Hazard, static_cast<int>(kind), hazard.who < 0 ? 255 : hazard.who, hazard.at, {}, warn);
 }
 
@@ -330,30 +355,36 @@ void Match::StepHazard(float dt) {
         if (rock.bolt) Explode({rock.at.x, rock.at.y - 6}, 46, rock.owner < 0 ? 42.0f : rock.damage, owner, 190, -1);
         else if (rock.look == 0) Explode({rock.at.x, rock.at.y - 5}, 60, 44, owner, 300, -1, WF_Dig);
         else if (rock.look == 5) Explode({rock.at.x, rock.at.y - 5}, rock.radius, rock.damage, owner, 320, -1, WF_Dig);
-        else if (rock.look == 6) { const Vector2 sky{rock.at.x, rock.at.y - 420}; Emit(EventType::Beam, 255, 0, sky, rock.at, 10); for (int i = 0; i < kContestants; ++i) { Fighter& f = fighters[i]; if (f.active && f.alive && std::fabs(f.Center().x - rock.at.x) < 17 && f.Center().y < rock.at.y + 10 && f.Center().y > sky.y) Hurt(i, rock.damage, -1, sky, 60, -1); } }
+        else if (rock.look == 10) {  // a cow; now and then it brings something for the wounds
+            Explode({rock.at.x, rock.at.y - 5}, rock.radius, rock.damage, owner, 420, -1);
+            if (rng.Chance(.4f)) { if (rng.Chance(.5f)) drops.push_back({nextId_++, -1, 0, 0, {rock.at.x, rock.at.y - 14}, {rng.Signed() * 60, -150}, 0}); else DropItem({rock.at.x, rock.at.y - 14}, RollItem(0)); }
+        } else if (rock.look == 6) { const Vector2 sky{rock.at.x, rock.at.y - 420}; Emit(EventType::Beam, 255, 0, sky, rock.at, 10); for (int i = 0; i < kContestants; ++i) { Fighter& f = fighters[i]; if (f.active && f.alive && std::fabs(f.Center().x - rock.at.x) < 17 && f.Center().y < rock.at.y + 10 && f.Center().y > sky.y) Hurt(i, rock.damage, -1, sky, 60, -1); } }
         else {  // from the ground up: spikes, tentacles, geysers, or the end of a pull
             if (rock.look < 0) Emit(EventType::Blast, owner < 0 ? 255 : owner, 0, rock.at, {}, rock.radius);
             for (int i = 0; i < kContestants; ++i) {
                 Fighter& f = fighters[i];
                 if (!f.active || !f.alive) continue;
                 const Vector2 d = Vector2Subtract(f.Center(), rock.at);
-                const float height = rock.look == 4 ? 150.0f : rock.look == 3 ? 78.0f : rock.look == 2 ? 34.0f : rock.radius;
+                const float height = rock.look == 8 ? 130.0f : rock.look == 9 ? 150.0f : rock.look == 7 ? 62.0f : rock.look == 4 ? 150.0f : rock.look == 3 ? 78.0f : rock.look == 2 ? 34.0f : rock.radius;
                 const bool inside = rock.look < 0 ? Vector2Length(d) < rock.radius : std::fabs(d.x) < rock.radius * .6f && d.y < 12 && d.y > -height;
                 if (!inside) continue;
-                Push(i, {d.x * 2, rock.look == 4 ? -520.0f : -260.0f});
+                Push(i, {d.x * 2, rock.look == 4 || rock.look == 9 ? -520.0f : -260.0f});
                 Hurt(i, rock.damage, owner, rock.at, 0, -1);
+                if (rock.look == 8 && f.alive) { f.burn = std::max(f.burn, 2.2f); f.burnOwner = -1; }
             }
+            if (rock.look == 9) for (int k = -1; k <= 1; ++k) Dig({rock.at.x + k * 22.0f, rock.at.y + 8}, 20);
         }
     }
     if (hazard.kind == HazardKind::None) {
         if (!IsChaos(config.mode) || (nextHazard_ -= dt) > 0) return;
         nextHazard_ = 15 + rng.Unit() * 9;
         std::vector<int> options;  // the ones that have not happened yet, then all of them again
-        for (int k = 1; k < static_cast<int>(HazardKind::Count); ++k) if (std::find(pastHazards_.begin(), pastHazards_.end(), k) == pastHazards_.end()) options.push_back(k);
+        for (int k = 1; k < static_cast<int>(HazardKind::Favor); ++k) if (std::find(pastHazards_.begin(), pastHazards_.end(), k) == pastHazards_.end()) options.push_back(k);
         // Good and bad ones take turns, more or less.
         int kind = options[rng.Range(0, static_cast<int>(options.size()) - 1)];
         for (int t = 0; t < 3 && !pastHazards_.empty() && HazardGroupOf(static_cast<HazardKind>(kind)) == HazardGroupOf(static_cast<HazardKind>(pastHazards_.back())); ++t) kind = options[rng.Range(0, static_cast<int>(options.size()) - 1)];
         if (InPlay() < 6 && (kind == static_cast<int>(HazardKind::Bounty) || kind == static_cast<int>(HazardKind::Invasion))) kind = static_cast<int>(HazardKind::DoubleDamage);
+        if (--mapEventIn_ < 0) { mapEventIn_ = 3; kind = static_cast<int>(MapEvent(theme)); }  // the second of the match is the one of the arena, and then one of every four
         if (pastHazards_.size() > 24) pastHazards_.erase(pastHazards_.begin());
         pastHazards_.push_back(kind);
         StartHazard(static_cast<HazardKind>(kind));
@@ -363,6 +394,7 @@ void Match::StepHazard(float dt) {
     hazard.left -= dt; hazardTick_ -= dt;
     std::vector<int> people;
     for (int i = 0; i < kContestants; ++i) if (fighters[i].active && fighters[i].alive) people.push_back(i);
+    if (IsMapEvent(hazard.kind) && hazard.left > 0) StepMapEvent(people, dt);
     const float w = world::MapWidth(map) * kTile;
     // First floor under the open sky of that column.
     auto ground = [&](float x) {
@@ -518,7 +550,7 @@ void Match::StepHazard(float dt) {
         default: hazardTick_ = 1; break;
     }
     if (hazard.left <= 0) {
-        const Hazard last = hazard; hazard = {};
+        const Hazard last = hazard; hazard = {}; GiveBack();
         if (last.kind == HazardKind::BlackHole) Explode(last.at, 170, 40, -1, 520, -1, WF_Dig);  // what it swallowed comes out
         if (last.kind == HazardKind::HotPotato && last.who >= 0) {
             Explode(last.at, 95, 70, -1, 420, -1, WF_Dig);

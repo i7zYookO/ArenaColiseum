@@ -208,7 +208,7 @@ void Match::Start(const Arena& arena, const MatchConfig& cfgIn, const std::vecto
     fighters = {}; shots.clear(); chests.clear(); drops.clear(); events.clear();
     time = 0; over = false; intro = config.intro && IsChaos(config.mode) ? kIntro : 0; winner = -1; nextId_ = 1; zone = {}; hazard = {};
     toldLeft_ = 1000; potato_ = 0; wake.clear(); holes_.clear();
-    meteors_.clear(); nextHazard_ = 34; hazardTick_ = navOld_ = 0; navNew_ = {}; creatureT_ = 20; lastHazard_ = colossi_ = 0; pastHazards_.clear();
+    meteors_.clear(); nextHazard_ = 34; hazardTick_ = navOld_ = 0; navNew_ = {}; creatureT_ = 20; lastHazard_ = colossi_ = 0; pastHazards_.clear(); mapEventIn_ = 1; borrowed_ = {};
     tracks.assign(replica ? kMaxFighters : 0, Track{});
     god = endlessAmmo = sleepers = false; lag = {};
     brain_->Reset();
@@ -518,6 +518,7 @@ void Match::Hurt(int victim, float amount, int attacker, Vector2 from, float kno
     if (weapon >= 0 && Weapon(weapon).blast > 0) amount *= v.stats.blastTaken;
     if (v.going == S_Burrow) amount *= .15f;
     amount *= v.stats.taken;
+    if (weapon >= 0 && attacker >= 0 && During(HazardKind::Honor) && !fighters[attacker].kind) amount *= Vector2Distance(fighters[attacker].Center(), v.Center()) < kHonorReach + (v.kind ? 40 : 0) ? 2.2f : .45f;
     if (IsChaos(config.mode) && attacker >= 0 && attacker != victim && !v.kind) {
         amount *= config.pace;
         // A crowd shoots from everywhere. The bots hold back, most of all among
@@ -599,6 +600,7 @@ void Match::Die(int slot, int killer, int weapon) {
     }
     const bool wanted = hazard.kind == HazardKind::Bounty && hazard.who == slot;
     if (wanted) { hazard.left = 0; if (killer >= 0 && !fighters[killer].kind) MakeOffer(killer, 5, Rarity::Epic); }
+    if (During(HazardKind::Favor) && killer >= 0 && killer != slot && !fighters[killer].kind && fighters[killer].alive) { Heal(killer, 60); if (const int p = RollPerk(killer, 1); p < P_COUNT && !f.kind) GivePerk(killer, static_cast<Perk>(p)); }
     drops.push_back({nextId_++, -1, 0, 0, f.Center(), {rng.Signed() * 60, -140}, 0});
     if (killer >= 0 && killer != slot) {
         Fighter& k = fighters[killer];
@@ -715,6 +717,7 @@ void Match::SpawnShot(int owner, int weapon, Vector2 at, Vector2 dir, float scal
         if (s.split > 0 && rng.Chance(s.split)) p.flags |= WF_Split;
         if (s.chainShot > 0 && rng.Chance(s.chainShot)) { p.flags |= WF_Chain; ++p.pierce; }
     }
+    if (During(HazardKind::GlassWalls) && !(p.flags & (WF_Mine | WF_Stick | WF_Fuse | WF_Orbit | WF_Teleport | WF_Hook | WF_Puddle))) p.flags |= WF_Ghost;
     p.fragment = fragment; p.drone = drone;
     p.lag = owner < static_cast<int>(lag.size()) && fighters[owner].human ? lag[static_cast<size_t>(owner)] : 0;
     if ((w.flags & WF_Random) ? rng.Chance(w.elementChance) : own && s.randomElement > 0 && rng.Chance(s.randomElement)) p.element = static_cast<Element>(rng.Range(1, 4));
@@ -1370,7 +1373,7 @@ void Match::Step(const std::array<FighterInput, kMaxFighters>& inputs, float dt)
     if (intro > 0) { intro = Falling(intro, dt); return; }
     time += dt;
     StepRules(dt);
-    for (int i = 0; i < kContestants; ++i) fighters[i].scale = During(HazardKind::Tiny) ? .6f : 1.0f;
+    for (int i = 0; i < kContestants; ++i) fighters[i].scale = EventScale(i);
     for (int i = 0; i < kMaxFighters && !over; ++i) {
         Fighter& f = fighters[i];
         if (f.active && f.respawn > 0 && (f.respawn -= dt) <= 0) Respawn(i);
@@ -1378,12 +1381,13 @@ void Match::Step(const std::array<FighterInput, kMaxFighters>& inputs, float dt)
         if (f.kind) StepCreature(i, dt);
         if (!f.active || !f.alive) continue;
         FighterInput in = IsGiant(f.kind) ? FighterInput{} : f.human ? inputs[i] : sleepers ? f.last : brain_->Think(*this, i, dt);
+        if (!f.human && !f.kind && During(HazardKind::ShortCircuit) && std::fabs(Beat().warn - BeatTime() - .06f) < .16f && (i * 7 + BeatHits()) % 10 < 7) in.jump = true;  // most of them know
         if (!f.human && sleepers) { in.move = 0; in.jump = in.down = in.dash = in.fire = in.shield = false; }
         if (!f.active) continue;
         StepFighter(i, in, dt);
         f.last = in;
     }
-    if (!over) StepShots(dt);
+    if (!over && !TimeStopped()) StepShots(dt);
     StepWake(dt);
     StepDrops(dt);
     for (Chest& c : chests) if (c.open) c.openTime += dt;
@@ -1392,8 +1396,8 @@ void Match::Step(const std::array<FighterInput, kMaxFighters>& inputs, float dt)
 void Match::StepReplica(float dt) {
     if (intro > 0) { intro = Falling(intro, dt); return; }
     time += dt;
-    for (int i = 0; i < kContestants; ++i) fighters[i].scale = During(HazardKind::Tiny) ? .6f : 1.0f;
-    for (Shot& p : shots) {
+    for (int i = 0; i < kContestants; ++i) fighters[i].scale = EventScale(i);
+    if (!TimeStopped()) for (Shot& p : shots) {
         p.age += dt; p.life -= dt;
         SteerShot(p, dt);
         const int steps = std::clamp(static_cast<int>(std::ceil(Vector2Length(p.vel) * dt / 4)), 1, 10);

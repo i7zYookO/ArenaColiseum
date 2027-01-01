@@ -20,6 +20,40 @@ int main(int argc, char** argv) {
         BeginTextureMode(all); PresentLayer(world, {0, 0, 1280, 720}, false, 1, {static_cast<float>(view.Width()), static_cast<float>(view.Height())}); PresentLayer(ui, {0, 0, 1280, 720}, true); EndTextureMode();
         Image img = LoadImageFromTexture(all.texture); ImageFlipVertical(&img); ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8); ExportImage(img, (out + "/" + name + ".png").c_str()); UnloadImage(img);
     };
+    // The event that only each arena has, warning and then happening.
+    if (argc > 2 && std::string(argv[2]) == "propios") {
+        for (int k = static_cast<int>(HazardKind::Favor); k < static_cast<int>(HazardKind::Count); ++k) {
+            const HazardKind kind = static_cast<HazardKind>(k); size_t home = 0; while (MapEvent(arenas[home].theme) != kind) ++home;
+            Match m; MatchConfig c; c.seed = 70 + static_cast<uint32_t>(k); c.totalFighters = kCrowd; m.Start(arenas[home], c, {}); view.Begin(m, 0); m.god = true;
+            float rock = 0;  // how long until something comes out close by
+            auto step = [&] {
+                m.Step(none, 1.0f / 60);
+                const Vector2 c = m.fighters[0].Center();
+                if (kind == HazardKind::Pulse && m.hazard.Active() && m.BeatTime() < .1f) m.hazard.at = {c.x + 100, c.y - 46};
+                if (kind == HazardKind::GhostTrain && m.hazard.Active() && m.BeatTime() < .1f) m.hazard.at.y = c.y + 9;
+                for (const Event& e : m.events) if (rock <= 0 && e.type == EventType::Meteor && std::fabs(e.pos.x - c.x) < 130 && std::fabs(e.pos.y - c.y) < 70) rock = e.value + 1.0f / 60;
+                view.Consume(m, m.events, 0); m.ClearEvents(); view.Update(m, 0, {240, 135}, 1.0f / 60);
+            };
+            for (int i = 0; i < 60 * 9; ++i) step();
+            m.StartHazard(kind, .5f); const std::string name = "propio_" + std::to_string(k - static_cast<int>(HazardKind::Favor));
+            const float warn = m.Beat().warn; for (int i = 0; i < 60 * (.5f + (warn > 1 ? warn * .85f : 3.4f)); ++i) step(); save(m, name + "_a");
+            auto now = [&] {  // until it is in front of the one who is watched
+                const Vector2 c = m.fighters[0].Center();
+                if (kind == HazardKind::Avalanche) return std::fabs(m.SnowX() - c.x) < 60;
+                if (kind == HazardKind::GhostTrain) return m.BeatTime() > warn && std::fabs(m.TrainX() - c.x) < 90;
+                if (kind == HazardKind::SharkTide) return m.Past() > 7; if (kind == HazardKind::SugarRush) return m.Past() > 12.5f;
+                if (kind == HazardKind::Airlock) { if (!m.hazard.Active()) return false; m.hazard.at = {c.x + 110, c.y - 50}; return m.Past() > 4; }
+                return warn > 0 ? m.BeatTime() > warn + .1f : m.Past() > 4.3f;
+            };
+            if (kind == HazardKind::Plants || kind == HazardKind::Eruption || kind == HazardKind::Sandworm || kind == HazardKind::CowRain) {
+                for (int i = 0; i < 60 * 20 && rock <= 0; ++i) { if (!m.hazard.Active()) m.StartHazard(kind, .1f); step(); }
+                const float wait = rock; for (int i = 0; i < wait * 45; ++i) step(); save(m, name + "_a");
+                for (int i = 0; i < wait * 15 + 20; ++i) step();
+            } else for (int i = 0; i < 60 * 14 && !now(); ++i) step();
+            save(m, name + "_b");
+        }
+        return 0;
+    }
     // Every event of the arena, and every boss while it attacks.
     const char* const events[] = {"", "meteoritos", "lava", "tsunami", "gravedad", "botin", "terremoto"};
     for (int k = 1; k < static_cast<int>(HazardKind::Count); ++k) {

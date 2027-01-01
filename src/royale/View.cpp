@@ -284,7 +284,8 @@ void View::Consume(const Match& m, const std::vector<Event>& events, int me) {
                 std::string tip = touch && kind == HazardKind::ZeroGravity ? "Nada con la palanca hacia donde quieras ir" : HazardHint(kind);
                 if (!who.empty() && kind == HazardKind::HotPotato) tip = e.b == me ? "¡Tú tienes la bomba! Toca a alguien para pasársela" : who + " tiene la bomba. No dejes que te toque";
                 if (!who.empty() && kind == HazardKind::Bounty) tip = e.b == me ? "¡Eres tú! Aguanta y te llevas un premio" : "Quien elimine a " + who + " gana un poder épico";
-                Say(HazardName(kind), tip, group == HazardGroup::Good ? ink::Gold : group == HazardGroup::Weather ? Color{255, 120, 90, 255} : Color{255, 96, 140, 255}, 3.8f);
+                Say(HazardName(kind), tip, group == HazardGroup::Good ? ink::Gold : group == HazardGroup::Map ? Color{190, 130, 255, 255} : group == HazardGroup::Weather ? Color{255, 120, 90, 255} : Color{255, 96, 140, 255}, group == HazardGroup::Map ? 4.4f : 3.8f);
+                if (group == HazardGroup::Map) sfx_.Play(Snd::Gong, .8f, 1.2f);
                 sfx_.Play(group == HazardGroup::Good ? Snd::Fanfare : Snd::Alarm, .7f); if (kind == HazardKind::Tsunami) sfx_.Play(Snd::Wave, .7f);
                 sfx_.Speak("evento_" + std::to_string(k), 2);
                 break;
@@ -467,6 +468,7 @@ void View::Update(const Match& m, int me, Vector2 mouse, float dt) {
     beams_.erase(std::remove_if(beams_.begin(), beams_.end(), [](const Beam& b) { return b.life <= 0; }), beams_.end());
     for (auto& w : warnings_) w.time -= dt;
     warnings_.erase(std::remove_if(warnings_.begin(), warnings_.end(), [&](const Warning& w) { return w.time <= 0 || !m.fighters[w.slot].alive; }), warnings_.end());
+    MoveMapEvent(m, dt);
     for (auto& s : strikes_) s.life -= dt;
     strikes_.erase(std::remove_if(strikes_.begin(), strikes_.end(), [](const Strike& s) { return s.life <= 0; }), strikes_.end());
     sky_ = std::max(0.0f, sky_ - dt * 3.2f);
@@ -477,6 +479,10 @@ void View::Update(const Match& m, int me, Vector2 mouse, float dt) {
         else if (r.look == 3) { strikes_.push_back({r.at, .9f, .9f, rng_.Range(0, 9999), 3}); sfx_.Play(Snd::Splash, .7f * ear, .6f, pan); if (close) Burst(r.at, 14, {150, 70, 170, 255}, 150, .6f, 300, 3); }
         else if (r.look == 4) { strikes_.push_back({r.at, .7f, .7f, rng_.Range(0, 9999), 4}); sfx_.Play(Snd::Splash, .6f * ear, 1.1f, pan); if (close) Burst(r.at, 16, {220, 244, 255, 255}, 200, .7f, 200, 3); }
         else if (r.look == 5) shake_ = std::max(shake_, 3 * ear);
+        else if (r.look == 7) { strikes_.push_back({r.at, .9f, .9f, rng_.Range(0, 9999), 7}); sfx_.Play(Snd::Hit, .7f * ear, .6f, pan); if (close) Burst(r.at, 12, {110, 200, 80, 255}, 140, .6f, 300, 3); }
+        else if (r.look == 8) { strikes_.push_back({r.at, .8f, .8f, rng_.Range(0, 9999), 8}); sfx_.Play(Snd::Blast, .5f * ear, 1.2f, pan); if (close) { Burst(r.at, 20, {255, 140, 40, 255}, 240, .8f, 300, 3, true); shake_ = std::max(shake_, 2 * ear); } }
+        else if (r.look == 9) { strikes_.push_back({r.at, 1.5f, 1.5f, rng_.Range(0, 9999), 9}); sfx_.Play(Snd::Roar, .9f * ear, .7f, pan); sfx_.Play(Snd::Crumble, .7f * ear, .6f, pan); shake_ = std::max(shake_, 8 * ear); if (close) Burst(r.at, 40, {238, 200, 130, 255}, 260, .9f, 320, 4); }
+        else if (r.look == 10) { sfx_.Play(Snd::Ooh, .25f * ear, .5f, pan); if (close) Burst(r.at, 14, {246, 242, 232, 255}, 180, .7f, 300, 4); }
     } else if (r.look == 1) {
         if ((r.time -= dt) > 0) continue;
         float pan = .5f; const float ear = Hear(r.at, pan);
@@ -819,7 +825,7 @@ void View::DrawWorld(const Match& m, int me) {
     }
     EndBlendMode();
     DrawArenaEvent(m, me, corner);
-    DrawWeather(m, corner);
+    DrawWeather(m, corner); DrawMapEvent(m, me, corner);
     DrawVeil(m, me, corner);
     for (const Flash& f : flashes_) if (f.ring) { const float t = 1 - f.life / f.max, R = f.radius * (.35f + .65f * std::sqrt(t)); DrawRing(f.pos, std::max(0.0f, R - 5 * (1 - t)), R, 0, 360, 36, Dim(Mix(f.color, WHITE, .3f), 1 - t)); }
 
@@ -893,7 +899,7 @@ void View::DrawArenaEvent(const Match& m, int me, Vector2 corner) {
     for (const Rock& r : rocks_) {
         if (!Visible(r.at, 360)) continue;
         const float t = r.time / r.max, pulse = .5f + .5f * std::sin(time_ * 18);
-        if (r.look == 255) continue;
+        if (r.look == 255 || DrawMapRock(r)) continue;
         if (r.look == 2) { DrawRectangleRec({r.at.x - 9, r.at.y - 2, 18, 2}, Dim({255, 190, 90, 255}, .4f + .5f * pulse)); continue; }
         if (r.look == 3) {  // the ground boils where a tentacle comes
             DrawEllipse(static_cast<int>(r.at.x), static_cast<int>(r.at.y), 40 * (1 - t) + 8, 5, Dim({120, 40, 150, 255}, .5f)); DrawEllipseLines(static_cast<int>(r.at.x), static_cast<int>(r.at.y), 44, 6, Dim({230, 120, 255, 255}, .9f));

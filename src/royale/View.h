@@ -107,6 +107,11 @@ private:
     void DrawGiant(const Match& m, int slot);
     void MoveGiant(const Match& m, int slot, float dt);
     void DrawWeather(const Match& m, Vector2 corner);  // inside the world
+    void MoveMapEvent(const Match& m, float dt);       // the event that only this arena has
+    void DrawMapEvent(const Match& m, int me, Vector2 corner);
+    bool DrawMapRock(const Rock& r);
+    void DrawMapStrike(const Strike& s);
+    int beatSeen_{-1};
     void DrawVeil(const Match& m, int me, Vector2 corner);
     void DrawLinks();
     float linksBottom_{78};
