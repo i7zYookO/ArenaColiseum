@@ -366,7 +366,7 @@ void View::Consume(const Match& m, const std::vector<Event>& events, int me) {
                 switch (news) {
                     case News::BossDown: sfx_.Play(Snd::Fanfare, .7f); sfx_.Play(Snd::Goal, e.b == me ? .75f : .4f); sfx_.Speak(e.b == me ? "derrotaste" : "cayo", 2); sfx_.Speak("jefe_" + std::to_string(e.c), 2); break;
                     case News::EventBoss:
-                        Say("¡" + std::string(Creature(e.c).name) + "!", std::string("Jefe de evento: ") + Creature(e.c).hint, {255, 110, 60, 255}, 4.5f);
+                        Say(Creature(e.c).name, std::string("Jefe de evento: ") + Creature(e.c).hint, {255, 110, 60, 255}, 4.5f);
                         sfx_.Play(Snd::Gong, .9f); sfx_.Speak("llega", 3); sfx_.Speak("jefe_" + std::to_string(e.c), 3); break;
                     case News::Left50: Say("¡Quedan 50!", m.config.totalFighters >= 90 ? "La mitad ya está fuera" : "Esto apenas empieza", ink::Gold, 2.4f); sfx_.Play(Snd::Gong, .7f); sfx_.Play(Snd::Cheer, .5f); if (m.config.totalFighters >= 90) sfx_.Speak("quedan_50", 2); break;
                     case News::Left25: Say("¡Quedan 25!", "Esto se pone bueno", ink::Gold, 2.4f); sfx_.Play(Snd::Gong, .7f); sfx_.Play(Snd::Cheer, .5f); sfx_.Speak("quedan_25", 2); break;

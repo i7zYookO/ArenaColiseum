@@ -333,6 +333,22 @@ struct AppRegression {
         BeginTextureMode(all); ClearBackground(BLACK); royale::PresentLayer(c.world_, {-249, 0, 1778, 1000}, false, 1, {480, 270}); royale::PresentLayer(c.canvas_, {-249, 0, 1778, 1000}, true); EndTextureMode();
         SetTextureFilter(all.texture, TEXTURE_FILTER_BILINEAR); BeginTextureMode(out); DrawTexturePro(all.texture, {10, 0, 1260, -1000}, {0, 0, 630, 500}, {}, 0, WHITE); EndTextureMode(); Save(out, "portada"); UnloadRenderTexture(all); UnloadRenderTexture(out);
     }
+    // Fights for the store page, in English: argument "tienda".
+    static void Store(GameApp& app) {
+        using namespace royale; Coliseum& c = *app.coliseum_; c.settings_.music = 0; c.profile_.language = 1; SetLanguage(1); c.profile_.meter = false; c.session_.intro = false;
+        RenderTexture2D all = LoadRenderTexture(1280, 720); const int giants[] = {K_Dragon, K_Mecha, K_Reaper, K_Hydra, K_Kraken, K_Phoenix, K_Spider, K_Colossus};
+        for (int g = 0; g < 8; ++g) {
+            c.profile_.mode = 0; c.profile_.me.outfit = Outfit::Set(3 + g * 5); c.StartOffline(); Coliseum::Pointer p{{420, 150}, false, false}; for (int i = 0; i < 200; ++i) c.Frame(1.0f / 60, &p);
+            Match& m = c.session_.match; m.god = m.endlessAmmo = true; m.fighters[0].weapons[0] = WeaponOrder()[static_cast<size_t>(60 + g * 9)];
+            Vector2 me = m.fighters[0].Center(); int put = 0; for (size_t i = 1; i < m.fighters.size() && put < 5; ++i) if (m.fighters[i].active && m.fighters[i].alive && static_cast<int>(i) < kContestants) { m.fighters[i].body.pos = {me.x + (put % 2 ? 1 : -1) * (40.0f + put * 22), m.fighters[0].body.pos.y - 20}; ++put; }
+            m.SummonGiant({me.x + 110, me.y - 40}, giants[g]); p.down = true; for (int i = 0; i < 170; ++i) c.Frame(1.0f / 60, &p);
+            for (int k = 0; k < 3; ++k) {
+                for (int i = 0; i < 50; ++i) c.Frame(1.0f / 60, &p);
+                BeginTextureMode(all); PresentLayer(c.world_, {0, 0, 1280, 720}, false, 1, {static_cast<float>(c.view_.Width()), static_cast<float>(c.view_.Height())}); PresentLayer(c.canvas_, {0, 0, 1280, 720}, true); EndTextureMode(); Save(all, "tienda_" + std::to_string(g) + "_" + std::to_string(k));
+            }
+        }
+        UnloadRenderTexture(all);
+    }
     // The shields, big, and what happens when one goes up: argument "rangos".
     static void Ranks(GameApp& app) {
         Coliseum& c = *app.coliseum_; RenderTexture2D all = LoadRenderTexture(1280, 720); const Coliseum::Pointer p{{620, 340}, false, false};
@@ -461,7 +477,7 @@ struct AppRegression {
         try { if (part.rfind("toques:", 0) == 0) {  // the phone pages in one language
                 const int l = std::stoi(part.substr(7)); app.coliseum_->profile_.language = l; royale::SetLanguage(l); royale::watchTexts = true; Phone(app);
                 for (const auto& t : royale::MissingTexts()) std::printf("FALTA  %s\n", t.c_str()); for (const auto& t : royale::TightTexts()) std::printf("ESTRECHO  %s\n", t.c_str());
-            } else if (part.rfind("idioma", 0) == 0) Languages(app, part.size() > 7 ? part.substr(7) : ""); else if (part == "medir") Speed(app); else if (part == "portada") Cover(app); else if (part == "rangos") Ranks(app); else if (part == "novedades") Board(app); else if (part == "nuevo") News(app); else if (phone) Phone(app); else Run(app); std::cout << "OK: direcciones, menus, partida completa, sala en linea y modos clasicos\n"; }
+            } else if (part.rfind("idioma", 0) == 0) Languages(app, part.size() > 7 ? part.substr(7) : ""); else if (part == "medir") Speed(app); else if (part == "portada") Cover(app); else if (part == "tienda") Store(app); else if (part == "rangos") Ranks(app); else if (part == "novedades") Board(app); else if (part == "nuevo") News(app); else if (phone) Phone(app); else Run(app); std::cout << "OK: direcciones, menus, partida completa, sala en linea y modos clasicos\n"; }
         catch (const std::exception& e) { std::cerr << "FALLO: " << e.what() << '\n'; result = 1; }
         app.Shutdown();
         return result;
