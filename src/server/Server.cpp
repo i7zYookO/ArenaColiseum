@@ -240,6 +240,7 @@ void Server::Begin(Room& room) {
     }
     if (!room.match) room.match = std::make_unique<Match>();
     MatchConfig play = room.config; if (play.arena < 0) play.arena = AnyArena(play.mode, rng_);
+    play.intro = true;  // everybody takes their place first, in the modes with a crowd
     room.match->Start(arenas_[static_cast<size_t>(play.arena)], play, people);
     room.playing = true; room.over = room.quiet = room.startsAt = 0; room.pings = {};
     Tell(room);  // names and seats arrive before the start

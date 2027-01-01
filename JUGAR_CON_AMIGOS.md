@@ -1,6 +1,6 @@
 # Jugar con amigos, cada quien desde su casa
 
-Hasta 16 personas por sala. En Chaos los demás luchadores son bots hasta juntar 75, y en 1 contra 1 y 2 contra 2 juegan los que caben y los demás ven y se turnan. Se juega en Windows 10 u 11 y en celulares Android, todos en la misma sala.
+Hasta 16 personas por sala. En Chaos los demás luchadores son bots hasta juntar 50, y en 1 contra 1 y 2 contra 2 juegan los que caben y los demás ven y se turnan. Se juega en Windows 10 u 11 y en celulares Android, todos en la misma sala.
 
 ## 1. Instalar (una vez cada quien)
 

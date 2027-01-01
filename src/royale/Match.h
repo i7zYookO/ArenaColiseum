@@ -417,6 +417,7 @@ public:
 
 private:
     friend class BotBrain;
+    friend struct Probe;  // the tests
     uint32_t AcceptRemoteBody(Fighter& f, const FighterInput& in, float dt);
     void StepFighter(int slot, const FighterInput& in, float dt);
     void StepShots(float dt);

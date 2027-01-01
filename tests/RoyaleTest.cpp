@@ -1,5 +1,6 @@
 // Headless checks of the Coliseo mode: content, arenas and complete bot matches.
 #include "world/Collision.h"
+#include "app/Rank.h"
 #include "royale/Match.h"
 #include "raymath.h"
 #include <algorithm>
@@ -11,7 +12,12 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+using namespace ac;
 using namespace ac::royale;
+namespace ac::royale { struct Probe {
+    static void Shot(Match& m, Vector2 at, Vector2 way) { m.SpawnShot(0, 0, at, way, 1, false, true); }
+    static void Drop(Match& m, Vector2 at) { m.DropWeapon(at, 2, 9); }
+}; }
 namespace {
 void Require(bool ok, const std::string& what) { if (!ok) throw std::runtime_error(what); }
 constexpr float kDt = 1.0f / 60;
@@ -53,6 +59,39 @@ void TestWeather() {
     { Duel d; const auto rows = d.m.map.rows; for (int i = 0; i < 2; ++i) d.m.fighters[i].stats.maxHp = d.m.fighters[i].hp = 9000; const int c = d.m.SummonGiant({400, 200}, K_Colossus); Require(c >= kContestants, "the colossus arrives"); d.Run(20);
       Require(d.m.map.rows != rows && d.m.fighters[0].hp + d.m.fighters[1].hp < 17900, "the colossus breaks the map and hurts"); }
     Require(MostFighters(GameMode::Chaos) == 100, "a hundred in Chaos");
+}
+
+// What people asked for in 5.0.
+void TestFive() {
+    using ac::app::RankOf; using ac::app::Tier;
+    for (int i = 0; i < kWeaponCount; ++i) Require(Weapon(i).homing <= 0 || Weapon(i).rarity == Rarity::Legendary, std::string("only the legendary ones follow people: ") + Weapon(i).name);
+    Require(kBaseShield == 250, "the shield lasts 250");
+    { Duel d(1, GameMode::Test); Fighter& f = d.m.fighters[0]; int rifle = 1; while (Weapon(rifle).mag < 10) ++rifle; f.weapons = {0, static_cast<int16_t>(rifle)}; f.ammo[1] = f.reserve[1] = 0; f.hand = 0; ++d.in[0].swap; d.Run(1.5f); Require(f.hand == 1, "an empty weapon can be picked");
+      Probe::Drop(d.m, f.Center()); d.Run(.5f); ++d.in[0].interact; d.Run(.3f); Require(f.weapons[1] == 2 && f.weapons[0] == 0, "and changed for another one"); }
+    { Duel d(1, GameMode::Test); int hook = 0; while (!(Weapon(hook).flags & WF_Hook)) ++hook; for (int x = 5; x < 30; ++x) d.m.map.rows[14][static_cast<size_t>(x)] = '='; Require(world::IsPlatform(d.m.map, 12, 14), "a platform");
+      d.m.SetWeapon(0, 0, hook); const Vector2 c = d.m.fighters[0].Center(); d.in[0].aim = {c.x, c.y - 200}; d.Run(.6f); d.in[0].fire = true; d.Run(.1f); d.in[0].fire = false; float top = 1e9f; for (int i = 0; i < 60; ++i) { d.Run(kDt); top = std::min(top, d.m.fighters[0].Center().y); } std::cout << "  el gancho sube " << c.y - top << " px hasta una plataforma\n"; Require(c.y - top > 50, "the hook holds on to platforms"); }
+    { Match m; MatchConfig c; c.totalFighters = kCrowd; c.seed = 5; c.intro = true; m.Start(BuildArenas()[0], c, {}); std::array<FighterInput, kMaxFighters> in{}; for (int i = 0; i < 60; ++i) m.Step(in, kDt); Require(m.time == 0 && m.intro > 5 && m.InPlay() == kCrowd, "everybody waits for the count");
+      for (int i = 0; i < 60 * 7; ++i) m.Step(in, kDt); Require(m.intro <= 0 && m.time > .5f, "and then it begins"); }
+    Require(RankOf(0, 101).tier == Tier::Iron && RankOf(0, 101).step == 1 && RankOf(1799, 90).tier == Tier::Diamond && RankOf(1799, 90).step == 3 && RankOf(1900, 60).tier == Tier::Hell && RankOf(2400, 4).tier == Tier::Heaven, "the ranks"); Require(ac::app::PointsFor(RankOf(0, 101), 1, 100, 5, 0) > 40 && ac::app::PointsFor(RankOf(1500, 90), 80, 100, 0, 0) < -10, "winning and losing points");
+    // The event that only one arena has. It comes soon, and only its own.
+    { const auto arenas = BuildArenas(); Match m; MatchConfig c; c.totalFighters = 20; c.seed = 3; m.Start(arenas[6], c, {}); m.god = true; std::array<FighterInput, kMaxFighters> in{}; bool own = false; for (int i = 0; i < 60 * 130 && !m.over; ++i) { m.Step(in, kDt); if (IsMapEvent(m.hazard.kind)) { Require(m.hazard.kind == MapEvent(arenas[6].theme), "the event of another arena"); own = true; } } Require(own, "the event of the arena comes soon"); }
+    struct With : Duel { explicit With(HazardKind kind, int people = 2) : Duel(people, GameMode::Test) { for (int i = 0; i < people; ++i) m.fighters[i].stats.maxHp = m.fighters[i].hp = 5000; m.StartHazard(kind, .01f); } };
+    auto lost = [](const Duel& d, int i = 0) { return 5000 - d.m.fighters[i].hp; };
+    for (HazardKind k : {HazardKind::ShortCircuit, HazardKind::Plants, HazardKind::Eruption, HazardKind::Avalanche, HazardKind::Pulse, HazardKind::Sandworm, HazardKind::SharkTide, HazardKind::CowRain, HazardKind::ArrowVolley, HazardKind::GhostTrain, HazardKind::Jellyfish}) {
+        With d(k); for (int i = 0; i < 60 * 30 && d.m.hazard.kind != HazardKind::None; ++i) { if (k == HazardKind::Jellyfish) { const Vector2 j = d.m.JellyNear({300, 200}); d.m.fighters[0].body.pos = {j.x - 6, j.y - 8}; } d.Run(kDt); }
+        std::cout << "  " << HazardName(k) << " quita " << lost(d) << " y " << lost(d, 1) << "\n"; Require(lost(d) + lost(d, 1) > 10 && d.m.hazard.kind == HazardKind::None, std::string("it hurts and ends: ") + HazardName(k)); }
+    { With d(HazardKind::ShortCircuit); for (int i = 0; i < 60 * 15; ++i) { d.in[0].jump = d.m.Beat().warn - d.m.BeatTime() < .2f && d.m.BeatTime() < d.m.Beat().warn + .15f; d.Run(kDt); } Require(lost(d) < 1 && lost(d, 1) > 40, "whoever jumps in time is safe"); }
+    { With d(HazardKind::ArrowVolley); d.in[0].shield = true; d.in[0].aim = {d.m.fighters[0].Center().x, 0}; d.Run(15); Require(lost(d) < 1 && lost(d, 1) > 30, "the shield stops the arrows"); }
+    { With d(HazardKind::Avalanche); for (int x = 1; x < 59; ++x) d.m.map.rows[14][static_cast<size_t>(x)] = '#'; d.Run(6); Require(lost(d) + lost(d, 1) < 1, "under a roof there is no snow"); }
+    { With d(HazardKind::Updraft, 1); const float y = d.m.fighters[0].Center().y; float top = y; for (int i = 0; i < 60 * 4; ++i) { d.m.fighters[0].body.pos.x = d.m.UpdraftX(0) - 6; d.Run(kDt); top = std::min(top, d.m.fighters[0].Center().y); } Require(y - top > 120, "the wind lifts people"); }
+    { With d(HazardKind::SoulSwap); const float a = d.m.fighters[0].Center().x, b = d.m.fighters[1].Center().x; d.Run(1.8f); Require(std::fabs(d.m.fighters[0].Center().x - b) < 12 && std::fabs(d.m.fighters[1].Center().x - a) < 12, "they change places"); }
+    { With d(HazardKind::TimeStop); d.Run(2.5f); Probe::Shot(d.m, {100, 200}, {1, 0}); d.Run(.3f); const float x = d.m.shots.back().pos.x; d.Run(1.2f); Require(!d.m.shots.empty() && std::fabs(d.m.shots.back().pos.x - x) < 1, "the shots hang in the air"); d.Run(1.2f); Require(d.m.shots.empty() || d.m.shots.back().pos.x > x + 20, "and then go on"); }
+    { With d(HazardKind::MagicAct); d.m.SetWeapon(0, 0, 3); d.m.fighters[0].ammo[0] = 2; bool other = false; for (int i = 0; i < 60 * 19; ++i) { d.Run(kDt); other |= d.m.fighters[0].weapons[0] != 3; } Require(other && d.m.fighters[0].weapons[0] == 3, "the magician gives the weapon back"); }
+    { With d(HazardKind::Honor); d.Run(.1f); d.m.Hurt(0, 10, 1, {}, 0, 0); const float near = lost(d); d.m.fighters[1].body.pos.x = 700; d.m.Hurt(0, 10, 1, {}, 0, 0); Require(near > (lost(d) - near) * 3, "honour is fought up close"); }
+    { With d(HazardKind::Airlock); d.Run(.1f); d.m.hazard.at = d.m.fighters[0].Center(); d.Run(.3f); Require(lost(d) > 20, "the airlock swallows people"); }
+    { With d(HazardKind::GlassWalls); d.Run(.1f); Probe::Shot(d.m, {100, 200}, {1, 0}); Require(d.m.shots.back().flags & WF_Ghost, "the shots go through walls"); }
+    { With d(HazardKind::Favor); d.m.fighters[0].hp = 100; d.Run(.1f); d.m.fighters[1].lives = 1; d.m.Hurt(1, 99999, 0, {}, 0, 0); Require(d.m.fighters[0].hp > 140, "the crowd heals whoever wins"); }
+    { With d(HazardKind::Mutation); d.Run(.1f); Require(d.m.fighters[0].scale != 1 && d.m.fighters[1].scale != 1, "everybody changes size"); d.Run(21); Require(d.m.fighters[0].scale == 1, "and goes back"); }
 }
 
 void TestContent() {
@@ -446,6 +485,7 @@ int main(int argc, char** argv) {
         std::cout << std::unitbuf;
         // Each part can run on its own (and at the same time as the others).
         const std::string part = argc > 1 ? argv[1] : "todo"; const bool all = part == "todo"; const int rounds = argc > 2 ? std::atoi(argv[2]) : 2;
+        if (part == "nuevo") TestFive();
         if (part == "parado") TestStanding();
         if (part == "quieto") TestIdlePlayer();
         if (part == "duelos") { TestSeats(); TestMatches(3, GameMode::Duel); TestMatches(3, GameMode::Pairs); }
@@ -462,7 +502,7 @@ int main(int argc, char** argv) {
         if (!all && part != "reglas") { std::cout << "PASS\n"; return 0; }
         std::cout << "Contenido\n"; TestContent();
         TestRules(); std::cout << "Reglas OK\n";
-        TestModes(); TestWeather(); std::cout << "Modos OK\n";
+        TestModes(); TestWeather(); TestFive(); std::cout << "Modos OK\n";
         TestArenas(); TestShipEvents(); std::cout << "Arenas OK\n";
         if (all) { TestIdlePlayer(); TestMatches(rounds, GameMode::Chaos); TestMatches(1, GameMode::Deathmatch); TestMatches(1, GameMode::GunGame); }
         std::cout << "PASS\n"; return 0;

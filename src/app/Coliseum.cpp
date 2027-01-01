@@ -1007,7 +1007,7 @@ Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake, const std::vecto
         bossKills_ = coinsWon_ = 0; giftSlot_ = -1; panelHand_ = 0; resend_ = 0; panel_ = session_.match.config.mode == GameMode::Test;
         sfx_.Play(Snd::Start, .8f); fight_ = 0;
         const GameMode kind = session_.match.config.mode;
-        if (IsChaos(kind)) { int line = GetRandomValue(1, 3); if (line == 2 && session_.match.config.totalFighters != kCrowd) line = 1; sfx_.Speak(TextFormat("bienvenida_%d", line), 4); } else if (kind == GameMode::Deathmatch) sfx_.Speak("duelo_libre", 4); else if (kind == GameMode::Teams || kind == GameMode::Pairs) sfx_.Speak("equipos", 4); else if (kind == GameMode::Duel) sfx_.Speak("bienvenida_1", 4); else if (kind == GameMode::GunGame) sfx_.Speak("escalera", 4);
+        if (kind == GameMode::Ranked) sfx_.Speak("ranked", 4); else if (IsChaos(kind)) { int line = GetRandomValue(1, 3); if (line == 2 && session_.match.config.totalFighters != kCrowd) line = 1; sfx_.Speak(TextFormat("bienvenida_%d", line), 4); } else if (kind == GameMode::Deathmatch) sfx_.Speak("duelo_libre", 4); else if (kind == GameMode::Teams || kind == GameMode::Pairs) sfx_.Speak("equipos", 4); else if (kind == GameMode::Duel) sfx_.Speak("bienvenida_1", 4); else if (kind == GameMode::GunGame) sfx_.Speak("escalera", 4);
     };
     begin();
     Measure(page_ == Page::Playing ? &session_.match : nullptr);

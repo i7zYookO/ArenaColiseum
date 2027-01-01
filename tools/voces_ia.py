@@ -79,13 +79,18 @@ def plain(s):
     s = unicodedata.normalize("NFD", s.lower()); return re.sub(r"[^a-z0-9 ]", "", "".join(c for c in s if unicodedata.category(c) != "Mn"))
 
 
+def recorded(name):
+    return os.path.exists(f"media/voz/{name}.ogg")  # to say a line again, delete its sound
+
+
 def decir(part, parts):
+    lines = [l for l in LINES if not recorded(l[0])][part::parts]; os.makedirs("crudo", exist_ok=True)
+    if not lines: return
     import torch, librosa
     from chatterbox.mtl_tts import ChatterboxMultilingualTTS
     from faster_whisper import WhisperModel
-    os.makedirs("crudo", exist_ok=True); torch.set_num_threads(os.cpu_count()); tts = ChatterboxMultilingualTTS.from_pretrained(device="cpu"); ears = WhisperModel("small", compute_type="int8")
-    for n, (name, voice, _, _, text) in enumerate(LINES):
-        if n % parts != part: continue
+    torch.set_num_threads(os.cpu_count()); tts = ChatterboxMultilingualTTS.from_pretrained(device="cpu"); ears = WhisperModel("small", compute_type="int8")
+    for n, (name, voice, _, _, text) in enumerate(lines):
         best = None
         for t in range(4):
             torch.manual_seed(100 * n + t)
@@ -104,9 +109,9 @@ def decir(part, parts):
 
 def mezclar():
     rng = np.random.default_rng(3); room = hall(rng, 1.3); os.makedirs("media/voz", exist_ok=True); os.makedirs("media/publico", exist_ok=True)
-    missing = [l[0] for l in LINES if not os.path.exists(f"crudo/{l[0]}.wav")]
+    missing = [l[0] for l in LINES if not recorded(l[0]) and not os.path.exists(f"crudo/{l[0]}.wav")]
     for name, *_ in LINES:
-        if name in missing: continue
+        if not os.path.exists(f"crudo/{name}.wav"): continue
         x, rate = sf.read(f"crudo/{name}.wav"); x = signal.resample_poly(x, RATE, rate) if rate != RATE else x
         on = np.flatnonzero(np.abs(x) > .02 * np.abs(x).max()); x = x[max(0, on[0] - 240):on[-1] + 1200]
         x = signal.sosfilt(signal.butter(2, 110, "highpass", fs=RATE, output="sos"), x)
@@ -115,7 +120,8 @@ def mezclar():
         dry = np.concatenate([x / x.std(), np.zeros(int(.7 * RATE))]); wet = signal.fftconvolve(dry, room)[: len(dry)]; slap = np.zeros_like(dry); d = int(.115 * RATE); slap[d:] = dry[:-d]
         y = fade(dry + .3 * wet / wet.std() + .1 * slap, .004, .5); sf.write(f"media/voz/{name}.ogg", loud(y, .19), RATE, format="OGG", subtype="VORBIS")
     for pack, level in (("publico", .2), ("ambiente", .12)):
-        for k, v in np.load(f"crudo/{pack}.npz").items(): sf.write(f"media/publico/{k}.ogg", loud(v, level), RATE, format="OGG", subtype="VORBIS")
+        for k, v in np.load(f"crudo/{pack}.npz").items():
+            if not os.path.exists(f"media/publico/{k}.ogg"): sf.write(f"media/publico/{k}.ogg", loud(v, level), RATE, format="OGG", subtype="VORBIS")
     print("faltan", missing); assert not missing
     for f in glob.glob("media/voz/*.qoa"): os.remove(f)
 

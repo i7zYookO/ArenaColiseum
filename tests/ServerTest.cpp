@@ -83,8 +83,8 @@ void Next(const std::vector<Arena>& arenas) {
     b.session.JoinServer("127.0.0.1", s.port(), {"Beto", Outfit::Set(2), 2}, net::Want::Find, GameMode::Chaos);
     // Two bots in the middle of a crowd do not last: when both are out, the room goes on.
     Check(Run(s, {&a, &b}, 230, [&] { return a.matches >= 2 && b.matches >= 2; }), "cuando ya no queda ninguna persona empieza otra, en la misma sala");
-    Vector2 from{}; bool set = false; float moved = 0;
-    Run(s, {&a, &b}, 6, [&] { const Vector2 at = b.session.match.fighters[static_cast<size_t>(a.session.me())].body.pos; if (!set && b.session.snapshotsSeen > 5) { from = at; set = true; } if (set) moved = std::max(moved, std::hypot(at.x - from.x, at.y - from.y)); return false; });
+    Vector2 from{}; bool set = false; float moved = 0;  // everybody takes their place first
+    Run(s, {&a, &b}, 13, [&] { const Vector2 at = b.session.match.fighters[static_cast<size_t>(a.session.me())].body.pos; if (!set && b.session.snapshotsSeen > 5) { from = at; set = true; } if (set) moved = std::max(moved, std::hypot(at.x - from.x, at.y - from.y)); return false; });
     Check(moved > 20, "y en la segunda se siguen moviendo");
 }
 

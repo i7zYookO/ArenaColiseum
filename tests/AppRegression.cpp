@@ -23,7 +23,7 @@ struct AppRegression {
     }
     // The same game on a phone: fingers instead of mouse and keyboard.
     static void Phone(GameApp& app) {
-        Coliseum& c = *app.coliseum_; c.touch_ = true; c.session_.useRooms = false; c.pad_.Reset();
+        Coliseum& c = *app.coliseum_; c.touch_ = true; c.session_.useRooms = c.session_.intro = false; c.pad_.Reset();
         ClearWindowState(FLAG_BORDERLESS_WINDOWED_MODE); SetWindowSize(1200, 540); PollInputEvents();
         const float width = c.PadWidth(), side = (width - 640) * .5f; std::vector<Finger> fingers;
         Require(std::fabs(width - 800) < 2, "pantalla larga de celular: " + std::to_string(width));
@@ -71,7 +71,7 @@ struct AppRegression {
         c.profile_.mode = 0; c.touch_ = false; c.view_.touch = false; c.view_.healthAt = {8, 314}; c.view_.weaponAt = {460, 314}; c.now_ = {}; c.context_ = {}; c.ui_.touch = false;
     }
     static void Run(GameApp& app) {
-        Coliseum& c = *app.coliseum_;
+        Coliseum& c = *app.coliseum_; c.session_.intro = false;  // News looks at the entrance
         RenderTexture2D all = LoadRenderTexture(1280, 720);
         Vector2 mouse{620, 200};
         auto frames = [&](int n, float dt = 1.0f / 60) { const Coliseum::Pointer p{mouse, false, false}; for (int i = 0; i < n; ++i) c.Frame(dt, &p); };
@@ -102,13 +102,13 @@ struct AppRegression {
         click(398, 218); Require(c.updateT_ < 0 && c.page_ == Page::Home, "actualizar despues"); frames(30); Require(c.updateT_ < 0, "el aviso no insiste"); app.updater_.state = UpdateService::State::Current;
         click(140, 155); Require(c.page_ == Page::Play, "Jugar abre los tres modos"); shot("menu_tres_modos"); click(320, 304); Require(c.page_ == Page::Online, "online en construccion"); shot("menu_online"); click(50, 25); click(120, 304); Require(c.page_ == Page::Setup, "Offline abre la eleccion de arena"); frames(10);
         click(120, 100); Require(c.profile_.arena == royale::kAnyArena, "elegir aleatorio"); click(320, 100); Require(c.profile_.arena == 0, "la primera arena"); click(520, 100); Require(c.profile_.arena == 1, "elegir la segunda arena");
-        click(360, 50); Require(c.profile_.mode == static_cast<int>(royale::GameMode::Duel) && c.Choices(royale::GameMode::Duel).size() == 6, "los duelos tienen sus arenas"); frames(40); shot("menu_uno_contra_uno"); click(320, 200); Require(c.profile_.tiny == 24 && c.profile_.arena == 1, "cada tipo recuerda la suya"); click(50, 50); click(70, 312); Require(c.profile_.skill == 0, "dificultad"); click(150, 312); shot("menu_jugar");
+        click(406, 50); Require(c.profile_.mode == static_cast<int>(royale::GameMode::Duel) && c.Choices(royale::GameMode::Duel).size() == 6, "los duelos tienen sus arenas"); frames(40); shot("menu_uno_contra_uno"); click(320, 200); Require(c.profile_.tiny == 24 && c.profile_.arena == 1, "cada tipo recuerda la suya"); click(50, 50); click(70, 312); Require(c.profile_.skill == 0, "dificultad"); click(150, 312); shot("menu_jugar");
         click(50, 25); click(50, 25); Require(c.page_ == Page::Home, "volver al inicio");
         click(90, 236); Require(c.page_ == Page::Character, "personaje");         Require(c.profile_.me.outfit == royale::Outfit{} && c.profile_.coins == 250, "todos empiezan con el cuerpo basico"); shot("menu_ropero");
         click(596, 100); Require(c.trial_.head == 6 && c.profile_.me.outfit.head == royale::kBasePart, "probarse algo que no es tuyo"); click(127, 287); Require(c.profile_.me.outfit.head == 6 && c.profile_.coins == 90, "comprar con monedas");
         click(334, 62); click(596, 100); shot("menu_ropero_compra"); click(127, 287); Require(c.profile_.me.outfit.chest == royale::kBasePart && c.profile_.coins == 90, "sin monedas no se compra");
         click(454, 62); shot("menu_ropero_espalda"); click(514, 62); click(400, 100); shot("menu_ropero_estela"); click(274, 62); click(523, 241); shot("menu_ropero_2"); click(523, 241); shot("menu_ropero_3"); Require(c.trial_ == c.profile_.me.outfit, "lo que no compraste se quita");
-        click(584, 62); Require(c.page_ == Page::Draw && static_cast<int>(c.sheet_.size()) == royale::kSpriteLetters, "creador de sprites"); const std::string blank = c.sheet_;
+        c.profile_.studio = true; click(584, 62); Require(c.page_ == Page::Draw && static_cast<int>(c.sheet_.size()) == royale::kSpriteLetters, "creador de sprites"); const std::string blank = c.sheet_;
         click(480, 97); const char ink = c.ink_; Require(ink != 'A', "elegir tinta"); click(126, 72); Require(c.sheet_[0] == ink && c.sheet_[13] == ink, "el lapiz pinta en espejo"); shot("menu_dibujo"); click(58, 152); Require(c.sheet_ == blank, "deshacer el dibujo");
         click(126, 72); click(514, 299); Require(c.page_ == Page::Character && c.profile_.me.outfit.head == royale::kOwnPart && c.profile_.me.outfit.sprite == c.sheet_, "usar el dibujo");
         click(403, 277); Require(c.profile_.me.color == 3, "elegir color"); shot("menu_personaje");
@@ -143,14 +143,14 @@ struct AppRegression {
         c.paused_ = true; click(320, 306); Require(c.page_ == Page::Home && !c.session_.playing(), "salir de la partida");
 
         // The quick modes, and the weapons of Deathmatch.
-        click(140, 155); click(120, 304); click(130, 57); Require(c.profile_.mode == 1, "elegir Deathmatch"); click(520, 312); Require(c.session_.match.config.mode == royale::GameMode::Deathmatch, "Deathmatch inicia"); frames(60);
+        click(140, 155); click(120, 304); click(148, 50); Require(c.profile_.mode == 1, "elegir Deathmatch"); click(520, 312); Require(c.session_.match.config.mode == royale::GameMode::Deathmatch, "Deathmatch inicia"); frames(60);
         Require(c.session_.match.fighters[0].weapons[0] == c.profile_.loadout[0] && c.session_.match.fighters[0].weapons[1] == c.profile_.loadout[1], "empiezas con tus armas");
         c.panel_ = true; const int gun = royale::WeaponOrder()[2]; shot("juego_elegir_arma"); click(344, 94); Require(c.profile_.loadout[0] == gun, "elegir arma"); frames(60); Require(c.session_.match.fighters[0].weapons[0] == gun || !c.session_.match.fighters[0].alive, "el arma elegida llega"); c.panel_ = false;
         frames(60 * 20); shot("juego_deathmatch"); c.paused_ = true; click(320, 306);
-        click(140, 155); click(120, 304); click(280, 57); click(520, 312); Require(c.session_.match.config.mode == royale::GameMode::GunGame, "Gun Game inicia"); frames(60 * 20); shot("juego_gungame"); c.paused_ = true; click(320, 306);
+        click(140, 155); click(120, 304); click(320, 50); click(520, 312); Require(c.session_.match.config.mode == royale::GameMode::GunGame, "Gun Game inicia"); frames(60 * 20); shot("juego_gungame"); c.paused_ = true; click(320, 306);
 
         // Two teams: nobody hurts a friend, and the end shows who won.
-        click(140, 155); click(120, 304); click(204, 57); Require(c.profile_.mode == static_cast<int>(royale::GameMode::Teams), "elegir equipos"); shot("menu_equipos"); click(520, 312); frames(60 * 8);
+        click(140, 155); click(120, 304); click(234, 50); Require(c.profile_.mode == static_cast<int>(royale::GameMode::Teams), "elegir equipos"); shot("menu_equipos"); click(520, 312); frames(60 * 8);
         { royale::Match& m = c.session_.match; int red = 0, blue = 0; for (const auto& f : m.fighters) if (f.active) ++(f.team ? blue : red); Require(red == blue && red > 1, "equipos parejos"); shot("juego_equipos");
           const int had = c.profile_.coins; for (int i = 0; i < royale::kContestants; ++i) if (m.fighters[i].active && m.fighters[i].team == m.fighters[0].team) { m.fighters[i].kills = 200; break; }
           m.fighters[0].kills = 3; m.time = 9999; frames(100); shot("victoria_equipos"); frames(300); shot("resultados_equipos"); Require(c.profile_.coins > had, "ganar en equipo da monedas"); }
@@ -218,7 +218,7 @@ struct AppRegression {
             for (int i = 0; i < 900 && c.session_.Lobby().playerCount < 16; ++i) everybody(1);
             Require(c.session_.Lobby().playerCount == 16 && c.session_.Lobby().activePlayerMask == 0xffff, "caben dieciseis"); everybody(60); shot("sala_16");
             royale::Session extra(c.arenas_); extra.Join("127.0.0.1", c.session_.host()->GetPort(), {"Tarde", {}, 1}); for (int i = 0; i < 300 && extra.Online(); ++i) { extra.Poll(); everybody(1); } Require(!extra.Online() && c.session_.Lobby().playerCount == 16, "el diecisiete no entra");
-            click(523, 65); Require(c.page_ == Page::Setup && c.picking_, "elegir el mapa de la sala"); shot("sala_mapas"); click(360, 50); click(120, 100); click(520, 312); everybody(20);
+            click(523, 65); Require(c.page_ == Page::Setup && c.picking_, "elegir el mapa de la sala"); shot("sala_mapas"); click(406, 50); click(120, 100); click(520, 312); everybody(20);
             Require(c.page_ == Page::Lobby && crowd[5]->Lobby().arena == net::RANDOM_ARENA && (crowd[5]->Lobby().mode & 0x7f) == static_cast<int>(royale::GameMode::Duel), "el mapa aleatorio y el duelo llegan a todos"); shot("sala_duelo");
             int last = -1; std::array<int, 16> turns{};
             for (int round = 0; round < 8; ++round) {
@@ -269,6 +269,7 @@ struct AppRegression {
         }
 
         Phone(app);
+        News(app); c.session_.intro = false;
 
         // Classic modes.
         auto capture = [&](Scene scene, const std::string& name) { app.scene_ = scene; app.sceneTransitionT_ = 0; app.hasRenderedFrame_ = false; app.Render(); Save(app.rt_, name); };
