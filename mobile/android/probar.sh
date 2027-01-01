@@ -13,7 +13,7 @@ adb install -r "$APK" || exit 1
 adb shell settings put secure immersive_mode_confirmations confirmed  # that notice of Android covers the game and eats the touches
 APP=com.yooko.arenacoliseum; adb logcat -c
 # Whatever happens, the log stays.
-trap 'adb logcat -d | grep -iE "raylib|arenacoliseum|DEBUG  *:|AndroidRuntime|ANR in" | tail -400 > "$OUT/android-registro.txt"' EXIT
+trap 'adb logcat -b crash -d | tail -120 > "$OUT/android-caidas.txt"; adb logcat -d | grep -iE "raylib|arenacoliseum|DEBUG  *:|AndroidRuntime|ANR in" | tail -400 > "$OUT/android-registro.txt"' EXIT
 abre() { adb shell am start -W -n $APP/.Juego | tee "$OUT/abrir.txt"; grep -q 'Status: ok' "$OUT/abrir.txt"; }
 if ! abre; then  # where it is stuck, and once more: the virtual phone sometimes fails by itself
   echo "no abrio a la primera"; adb root >/dev/null; sleep 3; adb shell 'debuggerd -b $(pidof '$APP')' > "$OUT/atorado.txt" 2>&1
@@ -25,7 +25,8 @@ foto 1-inicio
 # Canvas of 640x360 centred on the landscape screen.
 read -r W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' '); [ "$W" -lt "$H" ] && { T=$W; W=$H; H=$T; }
 toca() { adb shell input tap $(( W / 2 + ($1 - 320) * H / 360 )) $(( $2 * H / 360 )); sleep "${3:-1}"; }
-toca 90 268; foto 2-controles; toca 370 260
+adb shell pidof $APP || echo "se cerro sola en el inicio"
+toca 90 268; foto 2-controles; adb shell pidof $APP || { echo "se cerro al abrir los controles"; adb logcat -d | tail -150 > "$OUT/caida-registro.txt"; exit 1; }; toca 370 260
 toca 140 155 2; foto 3-tres-modos; toca 120 304 2; foto 3-arenas; toca 360 50 2; foto 3-duelo; toca 60 50; toca 520 312 4; foto 4-juego
 cmp -s "$OUT/android-1-inicio.png" "$OUT/android-4-juego.png" && { echo "los toques no llegan al juego"; exit 1; }
 # Both sticks: walk to the right, then aim up and shoot.
