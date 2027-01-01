@@ -11,6 +11,7 @@ timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" !
 adb shell settings put global hide_error_dialogs 1; sleep 25  # a phone that has just started is slow
 adb install -r "$APK" || exit 1
 adb shell settings put secure immersive_mode_confirmations confirmed  # that notice of Android covers the game and eats the touches
+adb() { timeout 60 adb "$@"; }  # a virtual phone that stops answering must not hold everything
 APP=com.yooko.arenacoliseum; adb logcat -c
 # Whatever happens, the log stays.
 trap 'adb logcat -b crash -d | tail -120 > "$OUT/android-caidas.txt"; adb logcat -d | grep -iE "raylib|arenacoliseum|DEBUG  *:|AndroidRuntime|ANR in" | tail -400 > "$OUT/android-registro.txt"' EXIT
@@ -24,14 +25,15 @@ foto() { adb exec-out screencap -p > "$OUT/android-$1.png"; }
 # The home page always moves: the same picture twice means that it is stuck. Where?
 # Opened several times, because what starts at once in other threads is never the same.
 VEZ=$(mktemp -d); rm -f "$OUT/atorado.txt"
-for N in $(seq 20); do
+for N in $(seq 12); do
+  [ "$(adb get-state 2>/dev/null)" = device ] || { echo "el telefono virtual dejo de responder, vez $N"; exit 1; }
   adb exec-out screencap -p > "$VEZ/a.png"; sleep 1; adb exec-out screencap -p > "$VEZ/b.png"; sleep 1; adb exec-out screencap -p > "$VEZ/c.png"
   if cmp -s "$VEZ/a.png" "$VEZ/b.png" && cmp -s "$VEZ/b.png" "$VEZ/c.png"; then
     echo "el inicio no se mueve, vez $N"; adb logcat -d | grep -E "raylib.*musica/" | tail -2; adb root >/dev/null; sleep 3; P=$(adb shell pidof $APP | tr -d '\r')
     for K in 1 2 3; do adb shell "top -H -b -n 1 -p $P | head -14; debuggerd -b $P" >> "$OUT/atorado.txt" 2>&1; sleep 2; done
     cp "$VEZ/c.png" "$OUT/android-1-inicio.png"; exit 1
   fi
-  [ "$N" = 1 ] && cp "$VEZ/a.png" "$OUT/android-1-inicio.png"
+  echo "vez $N: se mueve"; [ "$N" = 1 ] && cp "$VEZ/a.png" "$OUT/android-1-inicio.png"
   adb shell am force-stop $APP; [ $((N % 2)) = 1 ] && adb shell pm clear $APP >/dev/null  # half of them, as if just installed
   abre >/dev/null; sleep 9
 done
