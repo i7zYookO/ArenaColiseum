@@ -157,7 +157,7 @@ Taladradora	Driller	Foreuse	Bohrer	钻机	ドリル
 Se abre paso entre bloques.	Digs through blocks.	Se fraie un chemin dans les blocs.	Bohrt sich durch Blöcke.	在方块中开路。	ブロックを掘り進む。
 Ventisca	Blizzard	Blizzard	Schneesturm	暴风雪	ブリザード
 Congela a un batallón.	Freezes a battalion.	Gèle un bataillon.	Friert ein Bataillon ein.	冻住一个营。	一個大隊を凍らせる。
-Mamut	Mammoth	Mammouth	Mammut	猛犸	マンモス
+Mamut	Mammoth	Mammouth	Mammut	巨象	マンモス
 Diez kilos por bala.	Ten kilos per bullet.	Dix kilos par balle.	Zehn Kilo pro Kugel.	每发十公斤。	一発十キロ。
 Apocalipsis	Apocalypse	Apocalypse	Apokalypse	天启	アポカリプス
 Cada bala trae su explosión.	Every bullet brings a blast.	Chaque balle a son explosion.	Jede Kugel explodiert.	每发都会爆炸。	一発ごとに爆発。
@@ -223,7 +223,7 @@ Pasa una vez cada partida.	Comes once per match.	Passe une fois par partie.	Komm
 Granada de piña	Pineapple Grenade	Grenade ananas	Ananasgranate	菠萝手雷	パイナップル手榴弾
 La clásica de toda la vida.	The all-time classic.	La grande classique.	Der ewige Klassiker.	永远的经典。	昔ながらの定番。
 Cóctel casero	Homemade Cocktail	Cocktail maison	Hausgemachter Cocktail	土制燃烧瓶	手作りカクテル
-Botella, trapo y mala idea.	Bottle, rag and a bad idea.	Bouteille, chiffon et mauvaise idée.	Flasche, Lappen, schlechte Idee.	瓶子、破布和馊主意。	瓶と布と悪い考え。
+Botella, trapo y mala idea.	Bottle, rag and a bad idea.	Bouteille, chiffon et mauvaise idée.	Flasche, Lappen, schlechte Idee.	瓶子、破布和坏主意。	瓶と布と悪い考え。
 Pegajosa	Sticky	Collante	Klebrige	粘弹	ネバネバ
 Una vez pegada, no hay modo.	Once stuck, there's no way out.	Une fois collée, c'est fini.	Einmal dran, kein Entkommen.	粘上就没救了。	くっついたら終わり。
 Bola de nieve	Snowball	Boule de neige	Schneeball	雪球	雪玉
@@ -973,7 +973,7 @@ Tamaño: %s	Size: %s	Taille : %s	Größe: %s	大小：%s	大きさ: %s
 Sí	Yes	Oui	Ja	是	はい
 No	No	Non	Nein	否	いいえ
 Ayuda de puntería	Aim assist	Aide à la visée	Zielhilfe	辅助瞄准	エイム補助
-Zurdo (cambia los lados)	Left-handed (swaps sides)	Gaucher (inverse les côtés)	Linkshänder (Seiten tauschen)	左手模式（左右互换）	左利き（左右を入れ替え）
+Zurdo (cambia los lados)	Left-handed (swaps sides)	Gaucher	Linkshänder	左手模式（左右互换）	左利き（左右を入れ替え）
 Saltar con el joystick	Jump with the joystick	Sauter avec le joystick	Springen mit dem Joystick	用摇杆跳跃	スティックでジャンプ
 Restaurar	Reset	Réinitialiser	Zurücksetzen	恢复默认	初期化
 Se cerró la conexión	The connection was closed	La connexion a été fermée	Verbindung wurde geschlossen	连接已断开	接続が切れました
@@ -1830,3 +1830,8 @@ EDITOR	EDITOR	ÉDITEUR	EDITOR	编辑器	エディター
 ARSENAL	ARSENAL	ARSENAL	ARSENAL	武器库	武器庫
 %d a %d	%d to %d	%d à %d	%d bis %d	%d - %d	%d ～ %d
 %s: %s	%s: %s	%s : %s	%s: %s	%s：%s	%s: %s
+espacio	space	espace	Leertaste	空格	スペース
+toca	tap	touche	tippen	点击	タッチ
+TOMAR	TAKE	PRENDRE	NEHMEN	拾取	拾う
+%s   %d:%d	%s   %d:%d	%s   %d:%d	%s   %d:%d	%s   %d:%d	%s   %d:%d
+Daño %.0f  ·  %.0f por segundo  ·  %d balas	Damage %.0f  ·  %.0f per second  ·  %d bullets	Dégâts %.0f  ·  %.0f par seconde  ·  %d balles	Schaden %.0f  ·  %.0f pro Sekunde  ·  %d Kugeln	伤害 %.0f  ·  每秒 %.0f  ·  %d 发	ダメージ %.0f  ·  毎秒 %.0f  ·  %d 発

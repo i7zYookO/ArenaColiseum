@@ -1,6 +1,6 @@
 #pragma once
 // The languages of the game. Everything is written in Spanish in the code and
-// changes when it is drawn: media/idiomas/textos.tsv has each text and its
+// changes when it is drawn: media/idiomas/textos.txt has each text and its
 // translations. A text with %d or %s matches whatever was put there.
 #include <string>
 #include <vector>

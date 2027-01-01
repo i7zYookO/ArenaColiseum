@@ -401,7 +401,10 @@ struct AppRegression {
         std::filesystem::create_directories("reports/screenshots");
         GameApp app; app.Init(); SetTargetFPS(0); ClearWindowState(FLAG_VSYNC_HINT); SetMasterVolume(0);
         int result = 0; app.coliseum_->profile_.language = 0; royale::SetLanguage(0);
-        try { if (part.rfind("idioma", 0) == 0) Languages(app, part.size() > 7 ? part.substr(7) : ""); else if (part == "medir") Speed(app); else if (part == "nuevo") News(app); else if (phone) Phone(app); else Run(app); std::cout << "OK: direcciones, menus, partida completa, sala en linea y modos clasicos\n"; }
+        try { if (part.rfind("toques:", 0) == 0) {  // the phone pages in one language
+                const int l = std::stoi(part.substr(7)); app.coliseum_->profile_.language = l; royale::SetLanguage(l); royale::watchTexts = true; Phone(app);
+                for (const auto& t : royale::MissingTexts()) std::printf("FALTA  %s\n", t.c_str()); for (const auto& t : royale::TightTexts()) std::printf("ESTRECHO  %s\n", t.c_str());
+            } else if (part.rfind("idioma", 0) == 0) Languages(app, part.size() > 7 ? part.substr(7) : ""); else if (part == "medir") Speed(app); else if (part == "nuevo") News(app); else if (phone) Phone(app); else Run(app); std::cout << "OK: direcciones, menus, partida completa, sala en linea y modos clasicos\n"; }
         catch (const std::exception& e) { std::cerr << "FALLO: " << e.what() << '\n'; result = 1; }
         app.Shutdown();
         return result;

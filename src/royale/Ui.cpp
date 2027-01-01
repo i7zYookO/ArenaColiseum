@@ -93,7 +93,7 @@ std::string TidyCode(const std::string& text) {
 }
 float TextWidth(const char* text, int size) { return RawWidth(Tr(text), size); }
 void Text(const char* text, float x, float y, int size, Color color, Align align) { Shadowed(Tr(text), x, y, size, color, align); }
-void Named(const char* text, bool person, float x, float y, int size, Color color, Align align) { if (!person) return Text(text, x, y, size, color, align); Shadowed(text, x, y, size, color, align); }
+void Named(const char* text, bool person, float x, float y, int size, Color color, Align align) { if (!person || !std::strcmp(text, "Jugador")) return Text(text, x, y, size, color, align); Shadowed(text, x, y, size, color, align); }
 void PlainText(const char* text, float x, float y, int size, Color color) { Raw(text, x, y, size, color); }
 float PlainWidth(const char* text, int size) { return RawWidth(text, size); }
 void OutlinedText(const char* text, float x, float y, int size, Color color, Align align, Color outline) {

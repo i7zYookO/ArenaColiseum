@@ -4,7 +4,7 @@ Fusion Pixel (SIL Open Font License 1.1). Runs on GitHub Actions (letras.yml).
   python tools/letras.py FOLDER_OF_THE_FONT
 
 Leaves media/idiomas/letras-zh.txt and letras-ja.txt: the letters that
-textos.tsv uses and the most common ones, for what people write.
+textos.txt uses and the most common ones, for what people write.
 Each line: code, width, height, top, advance, rows of 16 dots in hexadecimal.
 """
 import glob, sys
@@ -18,7 +18,7 @@ def common(codec, first, last):
             except UnicodeDecodeError: pass
     return out
 
-rows = [l.rstrip("\r\n").split("\t") for l in open("media/idiomas/textos.tsv", encoding="utf-8") if l.strip() and not l.startswith("#")]
+rows = [l.rstrip("\r\n").split("\t") for l in open("media/idiomas/textos.txt", encoding="utf-8") if l.strip() and not l.startswith("#")]
 for code, column, names, extra in (("zh", 4, ("zh_hans", "zh-hans", "zh_cn"), common("gb2312", 0xA1, 0xA3) | common("gb2312", 0xB0, 0xD7)), ("ja", 5, ("ja",), common("euc_jp", 0xA1, 0xA5) | common("euc_jp", 0xB0, 0xCF))):
     files = [f for n in names for f in glob.glob(f"{sys.argv[1]}/**/*proportional-{n}.ttf", recursive=True)]
     font = ImageFont.truetype(files[0], 10); ascent, _ = font.getmetrics(); empty = font.getmask("\uFFFF", "1"); lost = []; lines = []

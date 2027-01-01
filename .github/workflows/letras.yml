@@ -3,7 +3,7 @@ name: Letras
 on:
   push:
     branches: [celular, idiomas]
-    paths: ["tools/letras.py", ".github/workflows/letras.yml", "media/idiomas/textos.tsv"]
+    paths: ["tools/letras.py", ".github/workflows/letras.yml", "media/idiomas/textos.txt"]
 permissions:
   contents: write
 jobs:

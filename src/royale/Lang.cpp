@@ -75,7 +75,7 @@ std::string Translate(const char* text, int depth = 0) {
             return out;
         }
     }
-    if (watchTexts && depth == 0 && Words(text) && missing.size() < 3000 && std::find(missing.begin(), missing.end(), text) == missing.end()) missing.push_back(text);
+    if (watchTexts && Words(text) && missing.size() < 3000 && std::find(missing.begin(), missing.end(), text) == missing.end()) missing.push_back(text);
     return text;
 }
 void LoadLetters(const char* file) {
@@ -114,7 +114,7 @@ void SetLanguage(int language) {
     language = std::clamp(language, 0, kLanguages - 1); if (language == current) return;
     current = language; exact.clear(); fresh.clear(); old.clear(); patterns.clear(); letters.clear(); codes.clear(); where.clear();
     if (!language) return;
-    char* text = LoadFileText("media/idiomas/textos.tsv"); if (!text) { current = 0; return; }
+    char* text = LoadFileText("media/idiomas/textos.txt"); if (!text) { current = 0; return; }
     for (char* line = text; *line;) {
         char* end = std::strchr(line, '\n'); if (end) *end = 0; if (const size_t n = std::strlen(line); n && line[n - 1] == '\r') line[n - 1] = 0;
         std::string from, to; int column = 0;

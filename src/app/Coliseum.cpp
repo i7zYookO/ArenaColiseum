@@ -466,7 +466,8 @@ void Coliseum::ChatBox(Rectangle r, bool always) {
     BeginScissorMode(static_cast<int>(r.x) + 3, static_cast<int>(r.y) + 3, static_cast<int>(r.width) - 6, static_cast<int>(r.height) - 6);
     for (int i = first; i < static_cast<int>(log.size()); ++i) {
         const std::string who = log[i].sender + ":"; const float y = r.y + 6 + (i - first) * 13.0f;
-        const Verbatim own; Text(who.c_str(), r.x + 7, y, 10, ink::Gold); Text(log[i].text.c_str(), r.x + 12 + TextWidth(who.c_str()), y, 10);
+        // What people write stays as it is; what the game says changes with the language.
+        Named(who.c_str(), true, r.x + 7, y, 10, ink::Gold); Named(log[i].text.c_str(), log[i].sender != "Coliseo", r.x + 12 + PlainWidth(who.c_str(), 10), y, 10);
     }
     EndScissorMode();
     if (log.empty() && always) Text("Aquí sale el chat de la sala", r.x + 7, r.y + 6, 10, {112, 104, 150, 255});
