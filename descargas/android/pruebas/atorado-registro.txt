@@ -1,0 +1,300 @@
+01-01 20:01:27.705  4689  4689 E BugleRcsEngine: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+01-01 20:01:27.705  4689  4689 E BugleRcsEngine: 	at java.lang.reflect.Method.invoke(Native Method)
+01-01 20:01:27.705  4689  4689 E BugleRcsEngine: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+01-01 20:01:27.705  4689  4689 E BugleRcsEngine: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+01-01 20:01:27.705  4689  4689 I BugleRcsEngine: [2] bscl.b: Destroying JibeServiceComponent
+01-01 20:01:27.706  4689  4689 E ActivityThread: Service com.google.android.ims.service.JibeService has leaked IntentReceiver com.google.android.ims.receiver.sip.DebugOptionsReceiver@7952e4b that was originally registered here. Are you missing a call to unregisterReceiver()?
+01-01 20:01:27.706  4689  4689 E ActivityThread: android.app.IntentReceiverLeaked: Service com.google.android.ims.service.JibeService has leaked IntentReceiver com.google.android.ims.receiver.sip.DebugOptionsReceiver@7952e4b that was originally registered here. Are you missing a call to unregisterReceiver()?
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.app.LoadedApk$ReceiverDispatcher.<init>(LoadedApk.java:1839)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.app.LoadedApk.getReceiverDispatcher(LoadedApk.java:1601)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.app.ContextImpl.registerReceiverInternal(ContextImpl.java:1840)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.app.ContextImpl.registerReceiver(ContextImpl.java:1799)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.content.ContextWrapper.registerReceiver(ContextWrapper.java:774)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at hkn.a(PG:1)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at hko.e(PG:2)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at hko.d(PG:1)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at com.google.android.ims.receiver.sip.DebugOptionsReceiver.a(PG:2)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at bqcs.a(PG:12)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at bscr.run(PG:23)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.os.Handler.handleCallback(Handler.java:958)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.os.Looper.loopOnce(Looper.java:205)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.os.Looper.loop(Looper.java:294)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+01-01 20:01:27.706  4689  4689 E ActivityThread: Service com.google.android.ims.service.JibeService has leaked IntentReceiver bsch@7a1c028 that was originally registered here. Are you missing a call to unregisterReceiver()?
+01-01 20:01:27.706  4689  4689 E ActivityThread: android.app.IntentReceiverLeaked: Service com.google.android.ims.service.JibeService has leaked IntentReceiver bsch@7a1c028 that was originally registered here. Are you missing a call to unregisterReceiver()?
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.app.LoadedApk$ReceiverDispatcher.<init>(LoadedApk.java:1839)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.app.LoadedApk.getReceiverDispatcher(LoadedApk.java:1601)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.app.ContextImpl.registerReceiverInternal(ContextImpl.java:1840)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.app.ContextImpl.registerReceiver(ContextImpl.java:1792)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.app.ContextImpl.registerReceiver(ContextImpl.java:1780)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.content.ContextWrapper.registerReceiver(ContextWrapper.java:755)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at bsch.a(PG:3)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at bqcs.a(PG:13)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at bscr.run(PG:23)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.os.Handler.handleCallback(Handler.java:958)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.os.Looper.loopOnce(Looper.java:205)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.os.Looper.loop(Looper.java:294)
+01-01 20:01:27.706  4689  4689 E ActivityThread: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+01-01 20:01:27.709  1432  3749 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+01-01 20:01:27.709  1432  3749 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+01-01 20:01:27.709  4227  4275 W Bugle   : TextClassifierLibManagerImpl: Reclaiming memory at level: 40
+01-01 20:01:27.709  1432  3749 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+01-01 20:01:27.735  1495  1495 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.mobstore.service.START pkg=com.google.android.gms }
+01-01 20:01:27.746  1432  3448 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+01-01 20:01:27.748  1432  3448 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+01-01 20:01:27.748  1432  3448 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+01-01 20:01:27.769  1432  1520 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.udc.service.UdcContextInitService finished executing. cause:5 result: 1 elapsed_millis: 208 uptime_millis: 208 exec_start_elapsed_seconds: 75 [CONTEXT service_id=218 ]
+01-01 20:01:27.862  1432  3462 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.gcm.gmsproc.GcmInGmsTaskService started execution. cause:5 exec_start_elapsed_seconds: 76 [CONTEXT service_id=218 ]
+01-01 20:01:27.863  1495  1526 I GCM-GMS : Registering GMS 745476177629
+01-01 20:01:27.868  1432  3462 D TrafficStats: tagSocket(245) with statsTag=0x30000407, statsUid=-1
+01-01 20:01:27.882  1432  3462 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+01-01 20:01:27.888  1432  3462 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+01-01 20:01:27.889  1432  3462 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+01-01 20:01:27.897  1495  3243 I Checkin : [CheckinOperation] Starting Checkin: Default Task Reason : 1 Force : false UserId : 0 Start time : 76178
+01-01 20:01:27.900  1495  3243 I CheckinUtil: Classify the device as Phone. [CONTEXT service_id=130 ]
+01-01 20:01:27.917  1432  3462 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+01-01 20:01:27.918  1432  3462 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+01-01 20:01:27.918  1432  3462 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+01-01 20:01:27.932  1432  1432 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.instantapps.START pkg=com.google.android.gms }
+01-01 20:01:27.982  1758  3063 W A       : [Download] response code: 400
+01-01 20:01:27.982  1495  3243 I Checkin : [AndroidCheckinProtoModule] Checkin reason type: 1 attempt count: 1.
+01-01 20:01:28.005  4650  4653 I adbd    : adbd_auth: received a new framework connection
+01-01 20:01:28.005  4650  4653 I adbd    : adbd_auth: received new framework fd 27 (current = -1)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: Failed to apply ContentProviderOperation(type=insert uri=content://media/internal/file values={instance_id=null, compilation=null, disc_number=null, duration=10170, is_ringtone=1, album_artist=null, resolution=null, orientation=null, artist=<unknown>, author=null, height=null, is_drm=0, is_audiobook=0, date_modified=1720722121, writer=null, composer=null, _modifier=3, is_recording=0, datetaken=null, mime_type=audio/ogg, is_notification=0, bitrate=192000, cd_track_number=null, xmp=[], year=null, _data=/product/media/audio/ringtones/Perseus.ogg, _size=236343, album=ringtones, genre=null, is_alarm=0, title=Perseus, track=null, width=null, is_music=0, document_id=null, is_podcast=0, capture_framerate=null, num_tracks=1, original_document_id=null, media_type=2} exceptionAllowed)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForLastInsertedRowId(Native Method)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.database.sqlite.SQLiteConnection.executeForLastInsertedRowId(SQLiteConnection.java:961)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.database.sqlite.SQLiteSession.executeForLastInsertedRowId(SQLiteSession.java:790)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.database.sqlite.SQLiteStatement.executeInsert(SQLiteStatement.java:89)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.util.DatabaseUtils.executeInsert(DatabaseUtils.java:456)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.util.SQLiteQueryBuilder.insert(SQLiteQueryBuilder.java:611)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.util.SQLiteQueryBuilder.lambda$insert$1(SQLiteQueryBuilder.java:575)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.util.SQLiteQueryBuilder.$r8$lambda$z6PmNgi8nEawad46M5nyYc14aRM(SQLiteQueryBuilder.java:0)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.util.SQLiteQueryBuilder$$ExternalSyntheticLambda4.apply(R8$$SyntheticClass:0)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.DatabaseHelper.runWithTransaction(DatabaseHelper.java:850)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.util.SQLiteQueryBuilder.insert(SQLiteQueryBuilder.java:574)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.lambda$insertAllowingUpsert$20(MediaProvider.java:4846)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.$r8$lambda$A8_bSAcDGkyGiCcvRo57xoMQkf8(MediaProvider.java:0)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda39.apply(R8$$SyntheticClass:0)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.DatabaseHelper.runWithTransaction(DatabaseHelper.java:850)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.insertAllowingUpsert(MediaProvider.java:4836)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.insertFile(MediaProvider.java:4818)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.insertInternal(MediaProvider.java:5287)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.insert(MediaProvider.java:4980)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.content.ContentProviderOperation.applyInternal(ContentProviderOperation.java:375)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.content.ContentProviderOperation.apply(ContentProviderOperation.java:347)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.content.ContentProvider.applyBatch(ContentProvider.java:2653)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.applyBatch(MediaProvider.java:5339)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.content.ContentProvider.applyBatch(ContentProvider.java:2644)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.content.ContentResolver.applyBatch(ContentResolver.java:2246)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.applyPending(ModernMediaScanner.java:938)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.maybeApplyPending(ModernMediaScanner.java:928)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.visitFile(ModernMediaScanner.java:834)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.visitFile(ModernMediaScanner.java:319)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at java.nio.file.Files.walkFileTree(Files.java:2670)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at java.nio.file.Files.walkFileTree(Files.java:2742)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.walkFileTree(ModernMediaScanner.java:435)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.runInternal(ModernMediaScanner.java:398)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.run(ModernMediaScanner.java:387)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner.scanDirectory(ModernMediaScanner.java:246)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.scanDirectory(MediaProvider.java:1939)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaService.onScanVolume(MediaService.java:204)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaService.onScanVolume(MediaService.java:172)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaService.onHandleWork(MediaService.java:95)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at androidx.core.app.JobIntentService$CommandProcessor.doInBackground(JobIntentService.java:396)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at androidx.core.app.JobIntentService$CommandProcessor.doInBackground(JobIntentService.java:387)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.os.AsyncTask$3.call(AsyncTask.java:394)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at java.lang.Thread.run(Thread.java:1012)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: Failed to apply ContentProviderOperation(type=insert uri=content://media/internal/file values={instance_id=null, compilation=null, disc_number=null, duration=3498, is_ringtone=1, album_artist=null, resolution=null, orientation=null, artist=<unknown>, author=null, height=null, is_drm=0, is_audiobook=0, date_modified=1720722121, writer=null, composer=null, _modifier=3, is_recording=0, datetaken=null, mime_type=audio/ogg, is_notification=0, bitrate=80000, cd_track_number=null, xmp=[], year=null, _data=/product/media/audio/ringtones/CanisMajor.ogg, _size=31133, album=ringtones, genre=null, is_alarm=0, title=Canis Major, track=null, width=null, is_music=0, document_id=null, is_podcast=0, capture_framerate=null, num_tracks=1, original_document_id=null, media_type=2} exceptionAllowed)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: android.database.sqlite.SQLiteConstraintException: UNIQUE constraint failed: files._data (code 2067 SQLITE_CONSTRAINT_UNIQUE)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.database.sqlite.SQLiteConnection.nativeExecuteForLastInsertedRowId(Native Method)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.database.sqlite.SQLiteConnection.executeForLastInsertedRowId(SQLiteConnection.java:961)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.database.sqlite.SQLiteSession.executeForLastInsertedRowId(SQLiteSession.java:790)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.database.sqlite.SQLiteStatement.executeInsert(SQLiteStatement.java:89)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.util.DatabaseUtils.executeInsert(DatabaseUtils.java:456)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.util.SQLiteQueryBuilder.insert(SQLiteQueryBuilder.java:611)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.util.SQLiteQueryBuilder.lambda$insert$1(SQLiteQueryBuilder.java:575)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.util.SQLiteQueryBuilder.$r8$lambda$z6PmNgi8nEawad46M5nyYc14aRM(SQLiteQueryBuilder.java:0)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.util.SQLiteQueryBuilder$$ExternalSyntheticLambda4.apply(R8$$SyntheticClass:0)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.DatabaseHelper.runWithTransaction(DatabaseHelper.java:850)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.util.SQLiteQueryBuilder.insert(SQLiteQueryBuilder.java:574)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.lambda$insertAllowingUpsert$20(MediaProvider.java:4846)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.$r8$lambda$A8_bSAcDGkyGiCcvRo57xoMQkf8(MediaProvider.java:0)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider$$ExternalSyntheticLambda39.apply(R8$$SyntheticClass:0)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.DatabaseHelper.runWithTransaction(DatabaseHelper.java:850)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.insertAllowingUpsert(MediaProvider.java:4836)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.insertFile(MediaProvider.java:4818)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.insertInternal(MediaProvider.java:5287)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.insert(MediaProvider.java:4980)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.content.ContentProviderOperation.applyInternal(ContentProviderOperation.java:375)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.content.ContentProviderOperation.apply(ContentProviderOperation.java:347)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.content.ContentProvider.applyBatch(ContentProvider.java:2653)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.applyBatch(MediaProvider.java:5339)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.content.ContentProvider.applyBatch(ContentProvider.java:2644)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.content.ContentResolver.applyBatch(ContentResolver.java:2246)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.applyPending(ModernMediaScanner.java:938)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.maybeApplyPending(ModernMediaScanner.java:928)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.visitFile(ModernMediaScanner.java:834)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.visitFile(ModernMediaScanner.java:319)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at java.nio.file.Files.walkFileTree(Files.java:2670)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at java.nio.file.Files.walkFileTree(Files.java:2742)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.walkFileTree(ModernMediaScanner.java:435)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.runInternal(ModernMediaScanner.java:398)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.run(ModernMediaScanner.java:387)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.scan.ModernMediaScanner.scanDirectory(ModernMediaScanner.java:246)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaProvider.scanDirectory(MediaProvider.java:1939)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaService.onScanVolume(MediaService.java:204)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaService.onScanVolume(MediaService.java:172)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at com.android.providers.media.MediaService.onHandleWork(MediaService.java:95)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at androidx.core.app.JobIntentService$CommandProcessor.doInBackground(JobIntentService.java:396)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at androidx.core.app.JobIntentService$CommandProcessor.doInBackground(JobIntentService.java:387)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at android.os.AsyncTask$3.call(AsyncTask.java:394)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+01-01 20:01:28.043  1727  2342 W ModernMediaScanner: 	at java.lang.Thread.run(Thread.java:1012)
+01-01 20:01:28.113   338  4768 I resolv  : GetAddrInfoHandler::run: {101 786533 101 983141 10131 0}
+01-01 20:01:28.115  4227  4277 W Bugle   : TextClassifierLibManagerImpl: Reclaiming memory at level: 40
+01-01 20:01:28.116  4227  4774 I BugleNetwork: NewLightTickleFcmHandler: Handling firebase new token
+01-01 20:01:28.117  4227  4774 I BugleNetwork: RegistrationProvider: Refresh Tachyon Registration Now
+01-01 20:01:28.118  4227  4358 I BugleNetwork: RegistrationProvider: Tachyon registration token is null, ignore immediate refresh
+01-01 20:01:28.118  4227  4358 I BugleNetwork: NewLightTickleFcmHandler: Successfully handled firebase new token.
+01-01 20:01:28.120   338  4771 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 20:01:28.120   338  4771 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x79ce24c54350
+01-01 20:01:28.120   338  4771 I resolv  : doQuery: rcode=0, ancount=8, return value=264
+01-01 20:01:28.122   338  4772 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 20:01:28.122   338  4772 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x79ced4c57610
+01-01 20:01:28.122   338  4772 I resolv  : doQuery: rcode=0, ancount=8, return value=168
+01-01 20:01:28.123  1495  3243 D TrafficStats: tagSocket(192) with statsTag=0x30000408, statsUid=-1
+01-01 20:01:28.132  1495  3243 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+01-01 20:01:28.134  1495  3243 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+01-01 20:01:28.134  1495  3243 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+01-01 20:01:28.135  4227  4774 I BugleNetwork: NewLightTickleFcmHandler: Handling firebase new token
+01-01 20:01:28.135  4227  4774 I BugleNetwork: RegistrationProvider: Refresh Tachyon Registration Now
+01-01 20:01:28.136  4227  4332 I BugleNetwork: RegistrationProvider: Tachyon registration token is null, ignore immediate refresh
+01-01 20:01:28.136  4227  4332 I BugleNetwork: NewLightTickleFcmHandler: Successfully handled firebase new token.
+01-01 20:01:28.166  1495  3243 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+01-01 20:01:28.166  1495  3243 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
+01-01 20:01:28.167  1495  3243 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+01-01 20:01:28.197  3348  3362 I DynamiteModule: Considering local module com.google.android.gms.googlecertificates:7 and remote module com.google.android.gms.googlecertificates:7
+01-01 20:01:28.197  3348  3362 I DynamiteModule: Selected local version of com.google.android.gms.googlecertificates
+01-01 20:01:28.203  3348  3616 W DG      : [flow tachyon_registration] DroidGuardRunner.newVmProcessForFastSignalCollection(): Fast program not found [CONTEXT service_id=25 ]
+01-01 20:01:28.206  3348  3633 D TrafficStats: tagSocket(105) with statsTag=0x1803, statsUid=10130
+01-01 20:01:28.283   527   541 I RemoteProvisionSysSvc: getRegistration(android.hardware.security.keymint.IRemotelyProvisionedComponent/default)
+01-01 20:01:28.285   527   527 I RegistrationProxy: onServiceConnected: com.android.rkpdapp.service.RemoteProvisioningService
+01-01 20:01:28.288   527  1120 I RegistrationProxy: IGetRegistrationCallback.onSuccess
+01-01 20:01:28.290   527   541 I RemoteProvisionSysSvc: Fetching key 10131 for client 167074255
+01-01 20:01:28.290   527   541 I RegistrationProxy: getKeyAsync operation started with callback 65961820
+01-01 20:01:28.484     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+01-01 20:01:28.290  3869  3960 I RkpdRegistrationBinder: Key requested for : android.hardware.security.keymint.IRemotelyProvisionedComponent/default, clientUid: 1017, keyId: 10131, callback: 222441296
+01-01 20:01:28.290  3869  3960 I RkpdRegistrationBinder: Key successfully assigned to client
+01-01 20:01:28.291   527   527 I RemoteProvisionSysSvc: Successfully fetched key for client 167074255
+01-01 20:01:28.310  3348  3616 W SystemServiceRegistry: No service published for: persistent_data_block
+01-01 20:01:28.334  1495  3243 I Checkin : [CheckinRequestProcessor] updateCheckinIdTokenFileFromResponse, Reading existing AID
+01-01 20:01:28.349  1495  1526 I GCM-GMS : Got GMS registration
+01-01 20:01:28.350  1495  3243 I Checkin : [CheckinRequestProcessor] Default Task : Checkin Succeeded: https://android.googleapis.com/checkin (fragment #1).
+01-01 20:01:28.378  1495  4582 I AccountSeedingPrefetchI: AccountSeedingPrefetchInit intent operation started. [CONTEXT service_id=42 ]
+01-01 20:01:28.385  1495  3243 I Checkin : [CheckinOperation] Checkin Operation finished with result: SUCCESS finish time: 76665.
+01-01 20:01:28.389  1432  1432 I GCoreUlr: GCM registration ID changed: Intent { act=com.google.android.gms.gcm.REGISTERED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/com.google.android.location.reporting.service.GcmRegistrationReceiver (has extras) }
+01-01 20:01:28.442  1495  4777 I Authzen : [AuthZenEventHandler] Handling event: com.google.android.gms.gcm.REGISTERED
+01-01 20:01:28.443  1495  1536 E MDM     : [53] aywf.a: No Google accounts; deferring server state update.
+01-01 20:01:28.458  1432  3462 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.gcm.gmsproc.GcmInGmsTaskService finished executing. cause:5 result: 1 elapsed_millis: 575 uptime_millis: 575 exec_start_elapsed_seconds: 76 [CONTEXT service_id=218 ]
+01-01 20:01:28.515  1432  1432 I GCoreUlr: Unbound from all signal providers.
+01-01 20:01:28.516  1432  1432 I GCoreUlr: Stopping handler for UlrDispSvcFast
+01-01 20:01:28.520  1495  1503 I gle.android.gms: Background young concurrent copying GC freed 89249(4239KB) AllocSpace objects, 72(7576KB) LOS objects, 35% free, 19MB/30MB, paused 31us,15us total 167.806ms
+01-01 20:01:28.599  1432  3450 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 76 [CONTEXT service_id=218 ]
+01-01 20:01:28.601  1495  1526 I Pay     : Device does not support HCE. [CONTEXT service_id=198 ]
+01-01 20:01:28.603  1432  3749 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService finished executing. cause:5 result: 2 elapsed_millis: 53 uptime_millis: 53 exec_start_elapsed_seconds: 76 [CONTEXT service_id=218 ]
+01-01 20:01:28.658  1432  3749 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.gcm.gmsproc.GcmInGmsTaskService started execution. cause:5 exec_start_elapsed_seconds: 76 [CONTEXT service_id=218 ]
+01-01 20:01:28.672   338   384 I netd    : tetherGetStats() -> {[]} <0.66ms>
+01-01 20:01:28.675  1432  1432 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.clearcut.bootcount.service.START pkg=com.google.android.gms }
+01-01 20:01:28.676  1432  3450 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.gcm.gmsproc.GcmInGmsTaskService finished executing. cause:5 result: 1 elapsed_millis: 35 uptime_millis: 35 exec_start_elapsed_seconds: 76 [CONTEXT service_id=218 ]
+01-01 20:01:28.678   338   384 I netd    : bandwidthSetGlobalAlert(2097152) <0.12ms>
+01-01 20:01:28.680   338   384 I netd    : bandwidthRemoveInterfaceQuota(eth0) <0.35ms>
+01-01 20:01:28.680   338   384 I netd    : bandwidthSetInterfaceQuota(eth0, 9223372036854775807) <0.30ms>
+01-01 20:01:28.689   338   384 I netd    : bandwidthRemoveInterfaceQuota(eth0) <0.48ms>
+01-01 20:01:28.690   338   384 I netd    : bandwidthSetInterfaceQuota(eth0, 9223372036854775807) <0.37ms>
+01-01 20:01:28.692   527   777 D NetworkStatsObservers: Registering observer for RequestInfo from pid/uid:527/1000(android) for DataUsageRequest [ requestId=9, networkTemplate=NetworkTemplate: matchRule=MOBILE, matchSubscriberIds=[310260...], matchWifiNetworkKeys=[], metered=YES, defaultNetwork=NO, thresholdInBytes=3428692 ] accessLevel:3
+01-01 20:01:28.695   527   857 D NetworkStatsObservers: Unregistering RequestInfo from pid/uid:527/1000(android) for DataUsageRequest [ requestId=8, networkTemplate=NetworkTemplate: matchRule=MOBILE, matchSubscriberIds=[310260...], matchWifiNetworkKeys=[], metered=YES, defaultNetwork=NO, thresholdInBytes=3434502 ] accessLevel:3
+01-01 20:01:28.711   338   384 I netd    : tetherGetStats() -> {[]} <0.29ms>
+01-01 20:01:28.770  1432  3749 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.udc.service.UdcContextInitService started execution. cause:5 exec_start_elapsed_seconds: 77 [CONTEXT service_id=218 ]
+01-01 20:01:28.832  1432  3450 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.udc.service.UdcContextInitService finished executing. cause:5 result: 1 elapsed_millis: 68 uptime_millis: 68 exec_start_elapsed_seconds: 77 [CONTEXT service_id=218 ]
+01-01 20:01:28.920   338  4780 I resolv  : GetAddrInfoHandler::run: {101 786533 101 983141 10131 0}
+01-01 20:01:28.922  3348  3616 D TrafficStats: tagSocket(119) with statsTag=0x1809, statsUid=-1
+01-01 20:01:28.924  3348  3616 D TrafficStats: tagSocket(119) with statsTag=0x1809, statsUid=-1
+01-01 20:01:28.925  3348  3616 D TrafficStats: tagSocket(119) with statsTag=0x1809, statsUid=-1
+01-01 20:01:28.934  3348  3348 W binder:3348_4: type=1400 audit(0.0:37): avc:  denied  { read } for  name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=292 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 20:01:28.941  3348  3616 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+01-01 20:01:28.945  3348  3616 W libc    : Access denied finding property "service.adb.tls.port"
+01-01 20:01:28.938  3348  3348 W binder:3348_4: type=1400 audit(0.0:38): avc:  denied  { read } for  name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=60 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 20:01:29.011  4227  4358 W ziparchive: Unable to open '/data/user_de/0/com.google.android.gms/app_chimera/m/00000002/DynamiteLoader.dm': No such file or directory
+01-01 20:01:29.011  4227  4358 W ziparchive: Unable to open '/data/user_de/0/com.google.android.gms/app_chimera/m/00000002/DynamiteLoader.dm': No such file or directory
+01-01 20:01:29.015  4227  4358 I DynamiteModule: Considering local module com.google.android.gms.cronet_dynamite:0 and remote module com.google.android.gms.cronet_dynamite:2411
+01-01 20:01:29.015  4227  4358 I DynamiteModule: Selected remote version of com.google.android.gms.cronet_dynamite, version >= 2411
+01-01 20:01:29.015  4227  4358 V DynamiteModule: Dynamite loader version >= 2, using loadModule2NoCrashUtils
+01-01 20:01:29.028  4227  4358 W ziparchive: Unable to open '/data/user_de/0/com.google.android.gms/app_chimera/m/00000001/CronetDynamite.dm': No such file or directory
+01-01 20:01:29.028  4227  4358 W ziparchive: Unable to open '/data/user_de/0/com.google.android.gms/app_chimera/m/00000001/CronetDynamite.dm': No such file or directory
+01-01 20:01:29.042  4227  4358 D nativeloader: Configuring clns-11 for other apk . target_sdk_version=34, uses_libraries=ALL, library_path=/data/user_de/0/com.google.android.gms/app_chimera/m/00000001/CronetDynamite.apk!/lib/x86_64:/data/user_de/0/com.google.android.gms/app_chimera/m/00000001/CronetDynamite.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand
+01-01 20:01:29.052  4227  4358 I cr_CronetLibraryLoader: Cronet version: 113.0.5672.51, arch: x86_64
+01-01 20:01:29.074  4227  4358 I BugleNetwork: Creating gRPC Managed channel with Cronet: instantmessaging-pa.googleapis.com:443
+01-01 20:01:29.101   527  2394 D ConnectivityService: requestNetwork for uid/pid:10130/4227 activeRequest: null callbackRequest: 117 [NetworkRequest [ REQUEST id=118, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.apps.messaging UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+01-01 20:01:29.104   527   786 D ConnectivityService: NetReassign [118 : null → 101] [c 0] [a 2] [i 0]
+01-01 20:01:29.105   527   779 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=118, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.apps.messaging UnderlyingNetworks: Null] ]
+01-01 20:01:29.105   527   779 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=118, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.apps.messaging UnderlyingNetworks: Null] ]
+01-01 20:01:29.105   527   779 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=118, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.apps.messaging UnderlyingNetworks: Null] ]
+01-01 20:01:29.105   527   779 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=118, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.apps.messaging UnderlyingNetworks: Null] ]
+01-01 20:01:29.107   527   786 D ConnectivityService: NetReassign [no changes] [c 1] [a 0] [i 1]
+01-01 20:01:29.145   338  4792 I resolv  : GetAddrInfoHandler::run: {101 786533 101 983141 10130 0}
+01-01 20:01:29.150   338  4794 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 20:01:29.166   338  4794 I resolv  : res_nsend: used send_dg 180 terrno: 0
+01-01 20:01:29.166   338  4794 I resolv  : doQuery: rcode=0, ancount=8, return value=180
+01-01 20:01:29.175   338  4793 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 20:01:29.198   338  4793 I resolv  : res_nsend: used send_dg 276 terrno: 0
+01-01 20:01:29.198   338  4793 I resolv  : doQuery: rcode=0, ancount=8, return value=276
+01-01 20:01:29.457  4227  4787 I cr_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@393bb44
+01-01 20:01:29.479  4227  4358 I Bugle   : VerifiedSmsEnabledCheckerImpl: VSMS is disabled via Phenotype flag.
+01-01 20:01:29.483   527   623 D ActivityManager: freezing 3276 com.google.android.onetimeinitializer
+01-01 20:01:29.513  4227  4275 I Bugle   : VerifiedSmsStartupTask: Checking if Verified SMS tasks should be enqueued. feature supported: false, feature enabled: false, eligible / has registered key: false, C11N: false
+01-01 20:01:29.513  4227  4275 I Bugle   : VerifiedSmsStartupTask: Not enqueuing VSMS periodic task, VSMS is disabled or not supported.
+01-01 20:01:29.513  4227  4324 I Bugle   : VerifiedSmsStartupTask: Not calling C11N to get phone numbers.
+01-01 20:01:30.033   858   858 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 20:01:30.117  1543  1543 V ContactsProvider: Scheduled notifyChange started.
+01-01 20:01:30.120  1054  1054 D BluetoothPbapService:  onChange on contact uri 
+01-01 20:01:30.138  1054  4796 D BluetoothPbapUtils: primaryVersionCounter = 0, secondaryVersionCounter=0
+01-01 20:01:30.139   527   945 D WifiNl80211Manager: Scan result ready event
+01-01 20:01:30.139   527   945 D WifiNative: Scan result ready event
+01-01 20:01:30.211   338   384 I netd    : tetherGetStats() -> {[]} <0.41ms>
+01-01 20:01:30.219   338   384 I netd    : bandwidthSetGlobalAlert(2097152) <0.06ms>
+01-01 20:01:30.221   338   384 I netd    : bandwidthRemoveInterfaceQuota(eth0) <0.36ms>
+01-01 20:01:30.222   338   384 I netd    : bandwidthSetInterfaceQuota(eth0, 9223372036854775807) <0.26ms>
+01-01 20:01:30.227   338   384 I netd    : bandwidthRemoveInterfaceQuota(eth0) <0.41ms>
+01-01 20:01:30.228   338   384 I netd    : bandwidthSetInterfaceQuota(eth0, 9223372036854775807) <0.40ms>
+01-01 20:01:30.235   527   857 D NetworkStatsObservers: Unregistering RequestInfo from pid/uid:527/1000(android) for DataUsageRequest [ requestId=9, networkTemplate=NetworkTemplate: matchRule=MOBILE, matchSubscriberIds=[310260...], matchWifiNetworkKeys=[], metered=YES, defaultNetwork=NO, thresholdInBytes=3428692 ] accessLevel:3
+01-01 20:01:30.238   527   777 D NetworkStatsObservers: Registering observer for RequestInfo from pid/uid:527/1000(android) for DataUsageRequest [ requestId=10, networkTemplate=NetworkTemplate: matchRule=MOBILE, matchSubscriberIds=[310260...], matchWifiNetworkKeys=[], metered=YES, defaultNetwork=NO, thresholdInBytes=3425459 ] accessLevel:3
+01-01 20:01:30.242  1432  3749 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.icing.proxy.IcingInternalCorporaUpdateService started execution. cause:9 exec_start_elapsed_seconds: 78 [CONTEXT service_id=218 ]
+01-01 20:01:30.258  1432  1520 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.icing.proxy.IcingInternalCorporaUpdateService finished executing. cause:9 result: 1 elapsed_millis: 29 uptime_millis: 29 exec_start_elapsed_seconds: 78 [CONTEXT service_id=218 ]
+01-01 20:01:30.264   338   384 I netd    : tetherGetStats() -> {[]} <0.56ms>
+01-01 20:01:30.322  1495  4446 W PeopleGmsPhenoRgstrIntentOp: Google Api connection failed
+01-01 20:01:30.360  4800  4800 I debuggerd: libdebuggerd_client: started dumping process 4449
+01-01 20:01:30.361   195   195 I tombstoned: registered intercept for pid 4449 and type kDebuggerdNativeBacktrace
+01-01 20:01:30.367  4449  4449 I libc    : Requested dump for pid 4449 (o.arenacoliseum)
+01-01 20:01:30.534  4806  4806 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+01-01 20:01:30.535   195   195 I tombstoned: received crash request for pid 4449
+01-01 20:01:30.535   195   195 I tombstoned: found intercept fd 512 for pid 4449 and type kDebuggerdNativeBacktrace
+01-01 20:01:30.537  4806  4806 I crash_dump64: performing dump of process 4449 (target tid = 4449)
+01-01 20:01:30.738  4800  4800 I debuggerd: libdebuggerd_client: done dumping process 4449
+01-01 20:01:30.738   195   195 W tombstoned: skipping tombstone file creation due to intercept
+01-01 20:01:30.945     0     0 I init    : Untracked pid 4806 exited with status 0
+01-01 20:01:30.947     0     0 I init    : Untracked pid 4806 did not have an associated service entry and will not be reaped
+01-01 20:01:30.958     0     0 I init    : Untracked pid 4808 exited with status 0
+01-01 20:01:30.960     0     0 I init    : Untracked pid 4808 did not have an associated service entry and will not be reaped
+01-01 20:01:30.791   527   623 D ActivityManager: freezing 3158 com.android.traceur
+01-01 20:01:30.792   527   623 D ActivityManager: freezing 4222 com.android.emergency
+01-01 20:01:30.794   527   623 D ActivityManager: freezing 4252 com.google.android.healthconnect.controller
+01-01 20:01:30.797   527   623 D ActivityManager: freezing 4261 com.google.android.marvin.talkback
+01-01 20:01:31.016     0     0 I logd    : logdr: UID=0 GID=0 PID=4809 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns

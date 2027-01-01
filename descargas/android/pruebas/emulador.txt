@@ -26,7 +26,7 @@ INFO         |      Ok: System requirements to run avd: `prueba` are met
 WARNING      | Feature QuickbootFileBacked is disabled due to stability issues, if you really want that, the environment variable ANDROID_EMU_FORCE_QUICKBOOT_FILE_BACKED need to set to 1
 WARNING      | Failed to open /home/runner/.android/adbkey
 WARNING      | adbkey generation failed
-INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 4549
+INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 4653
 INFO         | Initializing gfxstream backend
 INFO         | startOpenglesRendererImpl: gpu info
 INFO         | 
@@ -133,7 +133,7 @@ INFO         | Graphics API Version OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0
 INFO         | Graphics API Extensions GL_OES_EGL_sync GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_depth24 GL_OES_depth32 GL_OES_element_index_uint GL_OES_texture_float GL_OES_texture_float_linear GL_OES_compressed_paletted_texture GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_packed_depth_stencil GL_OES_vertex_half_float GL_OES_standard_derivatives GL_OES_texture_npot GL_OES_rgb8_rgba8 GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_texture_format_BGRA8888 GL_APPLE_texture_format_BGRA8888 
 INFO         | Graphics Device Extensions N/A
 INFO         | Disabling sparse binding feature support
-INFO         | Sending adb public key [QAAAAKdb4hHpY0/BSkFyzNhoY7wgI//Kks+kkO+0FDc1etT1MIPRka0uG1fwQoxLgyqG1GEFAig5hABEsGqRTEBkd6/fcd4MAftVbvhIiVXZyq27LJbo5OakKPcXXag//MvYKazO7oFz6ULBP9/wfEsgffwGE8m4lAB/LOYrK+9DL6VCG7TQk/8v2TAd/aT5XAzTYSmI51AnQgFSEiYe56qd2eIDqSLNFLoUXNEsTD+zcPtlx5sLhTJio0aDPyeTqlkPRyG73Nu+8exjOcWS2eYiNHQexIvEWkChZlxQQFkdn6caXF9+wIPrT8OFJ/aCjE+nwphP8PxAVBcgKqT9wwAV10frDXm4rL0YoydGszah08CaFjqW9XGOnUq6omd7b8DwrsUFd2kqfZN/DDtufoYVwaRpG8xK9rOYb5V97D+WTcQIj2jS6QBEyPaFcbyJmEQd0b+DWlfVaIQ/jupj6cIbtVMdZWcsDcdO1udgJBLB4st0lcJOKKZVJ8/l4uvSdjGjapLHe6MAMVtj0gKYMKZhw9yBDVExwmPpjKv5BjW19sDBxx3Um6NvwAJ+fgkbLxTrROCVLb3PEmDGUsecNZdzWifyDFYbx4/lauGs0AaJuYz+/Itex9Kp6J0ouMMZrlCtPJAKa8+RdU4QFaVPF4BurQXO1DWXLiGjCRYCOC93aRyoSGM0egEAAQA= runner@unknown]
+WARNING      | No adb private key exists
 INFO         | Userspace boot properties:
 INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
 INFO         |   androidboot.dalvik.vm.heapsize=576m
@@ -145,7 +145,6 @@ INFO         |   androidboot.hardware.vulkan=ranchu
 INFO         |   androidboot.logcat=*:V
 INFO         |   androidboot.opengles.version=196608
 INFO         |   androidboot.qemu=1
-INFO         |   androidboot.qemu.adb.pubkey=QAAAAKdb4hHpY0/BSkFyzNhoY7wgI//Kks+kkO+0FDc1etT1MIPRka0uG1fwQoxLgyqG1GEFAig5hABEsGqRTEBkd6/fcd4MAftVbvhIiVXZyq27LJbo5OakKPcXXag//MvYKazO7oFz6ULBP9/wfEsgffwGE8m4lAB/LOYrK+9DL6VCG7TQk/8v2TAd/aT5XAzTYSmI51AnQgFSEiYe56qd2eIDqSLNFLoUXNEsTD+zcPtlx5sLhTJio0aDPyeTqlkPRyG73Nu+8exjOcWS2eYiNHQexIvEWkChZlxQQFkdn6caXF9+wIPrT8OFJ/aCjE+nwphP8PxAVBcgKqT9wwAV10frDXm4rL0YoydGszah08CaFjqW9XGOnUq6omd7b8DwrsUFd2kqfZN/DDtufoYVwaRpG8xK9rOYb5V97D+WTcQIj2jS6QBEyPaFcbyJmEQd0b+DWlfVaIQ/jupj6cIbtVMdZWcsDcdO1udgJBLB4st0lcJOKKZVJ8/l4uvSdjGjapLHe6MAMVtj0gKYMKZhw9yBDVExwmPpjKv5BjW19sDBxx3Um6NvwAJ+fgkbLxTrROCVLb3PEmDGUsecNZdzWifyDFYbx4/lauGs0AaJuYz+/Itex9Kp6J0ouMMZrlCtPJAKa8+RdU4QFaVPF4BurQXO1DWXLiGjCRYCOC93aRyoSGM0egEAAQA= runner@unknown
 INFO         |   androidboot.qemu.avd_name=prueba
 INFO         |   androidboot.qemu.camera_hq_edge_processing=0
 INFO         |   androidboot.qemu.camera_protocol_ver=1
@@ -164,14 +163,14 @@ INFO         |   androidboot.vbmeta.digest=451e57ed688ff746d2c636d52169ade253e2b
 INFO         |   androidboot.vbmeta.hash_alg=sha256
 INFO         |   androidboot.vbmeta.size=6656
 INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7f1c21e01000 as it is in the protected range from 0x7f1b61e00000 to 0x7f1c22000000
+WARNING: cannnot unmap ptr 0x7fb4f5801000 as it is in the protected range from 0x7fb435800000 to 0x7fb4f5a00000
 INFO         | Monitoring duration of emulator setup.
 WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
 INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/4549/jwks/527f99b9-c817-44e9-946a-49f5d830401d/active.jwk
-INFO         | Scanning /run/user/1001/avd/running/4549/jwks/527f99b9-c817-44e9-946a-49f5d830401d for jwk keys.
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/4653/jwks/5f232fea-42a1-46df-968d-3ade1de81b2d/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/4653/jwks/5f232fea-42a1-46df-968d-3ade1de81b2d for jwk keys.
 INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_4549.ini
+INFO         | Advertising in: /run/user/1001/avd/running/pid_4653.ini
 INFO         | Successfully initialized netsim WiFi
 INFO         | Activated packet streamer for bluetooth emulation
 INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
@@ -180,12 +179,17 @@ INFO         | emulatorSetupEnvironment: Environment scene is not required
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 37826 ms
+INFO         | Boot completed in 37589 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
-ERROR        | bad color buffer handle 161
-ERROR        | Failed to find ColorBuffer: 245
+ERROR        | bad color buffer handle 146
+ERROR        | bad color buffer handle 302
+ERROR        | Failed to find ColorBuffer: 436
 ERROR        | Failed to bind to texture: invalid color buffer.
-ERROR        | bad color buffer handle 366
-ERROR        | bad color buffer handle 436
-ERROR        | Failed to find ColorBuffer: 509
+ERROR        | bad color buffer handle 475
+ERROR        | bad color buffer handle 548
+ERROR        | bad color buffer handle 611
+ERROR        | bad color buffer handle 745
+ERROR        | bad color buffer handle 807
+ERROR        | Failed to find ColorBuffer: 1091
 ERROR        | Failed to bind to texture: invalid color buffer.
+ERROR        | bad color buffer handle 1118
