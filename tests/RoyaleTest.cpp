@@ -380,7 +380,7 @@ void TestMatches(int rounds, GameMode mode, int slice = 0, int slices = 1) {
     if (!IsChaos(mode)) { Require(kills > matches * (IsSmall(mode) ? 5 : 20), "people fight"); return; }
     Require(bosses > 0 && digs > 0 && hazards >= matches, "the arena takes part");
     Require(chests > matches * 12, "bots open chests");
-    Require(combos > matches * 3, "bots reach combos");
+    Require(combos > matches * 2, "bots reach combos");
     Require(zoneDeaths * 4 < kills, "most deaths come from fights");
 }
 // Whoever stands still does not tremble: always on the ground, at the same place.

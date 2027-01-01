@@ -26,7 +26,8 @@ void GameApp::InitAmmo() {
 void GameApp::Init() {
 #if defined(ARENA_MOBILE)
     SetConfigFlags(FLAG_FULLSCREEN_MODE | FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
-    { Profile p; p.Load(); const int level = p.graphics ? p.graphics : p.reached ? p.reached : Profile::Medium; ScreenRows(level == Profile::High ? 0 : level == Profile::Low ? 540 : 720); }
+    { Profile p; p.Load(); const int level = p.graphics ? p.graphics : p.reached ? p.reached : Profile::Medium; ScreenRows(level == Profile::High ? 0 : level == Profile::Low ? 720 : 1080);
+      royale::canvasScale = p.graphics == Profile::Low ? 1 : royale::kArtScale; }  // half the pixels only for who asks for it
     InitWindow(0, 0, "Arena Coliseum");
 #else
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
@@ -58,6 +59,7 @@ void GameApp::Init() {
 #ifndef ARENA_ADMIN
     updater_.Check();
 #endif
+    coliseum_->StartNews();
     maps_ = world::BuildMaps();
     params_ = game::GetDifficultyParams(selectedDifficulty_);
     currentMap_ = maps_[0];

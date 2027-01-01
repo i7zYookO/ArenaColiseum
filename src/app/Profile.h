@@ -86,7 +86,7 @@ struct Profile {
             else if (key == "locutores") { if (!n) volume[2] = 0; }  // until 4.1
             else if (key == "volumenes") { std::istringstream s(value); for (int k = 0, v; k < 3 && s >> v; ++k) volume[static_cast<size_t>(k)] = std::clamp(v, 0, 100); }
             else if (key == "graficos") graphics = within(0, 3);
-            else if (key == "bajo") reached = within(0, 3);
+            else if (key == "alcance") reached = within(0, 3);
             else if (key == "medidor") meter = n != 0;
             else if (key == "idioma") language = std::clamp(n, -1, royale::kLanguages - 1);
             else if (key == "dibujo") drawing = value;
@@ -125,7 +125,7 @@ struct Profile {
         const auto temp = UserDataDir() / "perfil.tmp";
         {
             std::ofstream out(temp);
-            out << "nombre " << me.name << "\nidioma " << language << "\nropa " << int(me.outfit.head) << ' ' << int(me.outfit.chest) << ' ' << int(me.outfit.legs) << " 0\nextras " << int(me.outfit.back) << ' ' << int(me.outfit.trail) << "\nvolumenes " << volume[0] << ' ' << volume[1] << ' ' << volume[2] << "\ngraficos " << graphics << "\nbajo " << reached << "\nmedidor " << meter << "\nmonedas " << coins << "\njefes " << bosses << "\nmodo " << mode << "\narmas " << loadout[0] << ' ' << loadout[1] << "\ncolor " << int(me.color) << "\narena " << arena << "\ndificultad " << skill
+            out << "nombre " << me.name << "\nidioma " << language << "\nropa " << int(me.outfit.head) << ' ' << int(me.outfit.chest) << ' ' << int(me.outfit.legs) << " 0\nextras " << int(me.outfit.back) << ' ' << int(me.outfit.trail) << "\nvolumenes " << volume[0] << ' ' << volume[1] << ' ' << volume[2] << "\ngraficos " << graphics << "\nalcance " << reached << "\nmedidor " << meter << "\nmonedas " << coins << "\njefes " << bosses << "\nmodo " << mode << "\narmas " << loadout[0] << ' ' << loadout[1] << "\ncolor " << int(me.color) << "\narena " << arena << "\ndificultad " << skill
                 << "\narenita " << tiny << "\nluchadores " << fighters << "\npublico " << crowd << "\nrango " << points << ' ' << peak << ' ' << ranked << ' ' << podium << "\ntaller " << studio << "\njuntos " << together << "\nsacudida " << shake << "\npartidas " << matches << "\nvictorias " << wins << "\nkills " << kills << "\nrecord " << best << '\n';
             for (int k = 0; k < kSlotCount; ++k) if (owned[k].any()) { out << "tengo " << k; for (int i = 0; i < Count(k); ++i) if (owned[k][static_cast<size_t>(i)]) out << ' ' << i; out << '\n'; }
             if (!drawing.empty()) out << "dibujo " << drawing << '\n';

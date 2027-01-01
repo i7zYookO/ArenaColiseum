@@ -2,6 +2,7 @@
 // The main game: menus, lobby and Coliseo matches. GameApp owns the window and
 // only takes over for the classic modes and the map editor.
 #include "app/ArenaEditor.h"
+#include "app/News.h"
 #include "app/Profile.h"
 #include "app/Touch.h"
 #include "core/UpdateService.h"
@@ -19,7 +20,7 @@ bool ParseEndpoint(const std::string& text, std::string& host, uint16_t& port);
 
 class Coliseum {
 public:
-    enum class Page { Home, Play, Setup, Online, Custom, Lobby, Character, Draw, Arsenal, Modes, Options, Editor, Ranks, Playing };
+    enum class Page { Home, Play, Setup, Online, Custom, Lobby, Character, Draw, Arsenal, Modes, Options, Editor, Ranks, Desk, Playing };
     enum class Action { None, Quit, ClassicArena, Endless, ClassicEditor, Cosmetics };
     struct Pointer { Vector2 at{}; bool pressed{false}, down{false}; };
 
@@ -29,6 +30,7 @@ public:
     void ApplySettings();
     // One frame: input, simulation and drawing to the window. Tests pass their own pointer.
     Action Frame(float dt, const Pointer* fake = nullptr, const std::vector<Finger>* fakeFingers = nullptr);
+    void StartNews();
     bool InMenus() const { return page_ != Page::Playing; }
     royale::Art& art() { return art_; }
     const Profile& profile() const { return profile_; }
@@ -53,6 +55,14 @@ private:
     void PlayPage(); void CustomPage();
     void Hero(const royale::Outfit& outfit, int color, Vector2 feet, float scale, int pose, bool weapon = false);
     // Wardrobe.cpp: clothes, weapon skins and the drawing of the player.
+    // NewsPage.cpp: announcements, songs and events that arrive without a new version.
+    void ReadNews(); int Unread() const; int CoinEvent() const; void NewsButton(float x, float y); void NewsBox(); void DropPictures(); void SongNote();
+    void NoticeCard(const Notice& n, Texture2D pic, Rectangle r, int language);
+    News news_; royale::Songs songs_; std::vector<Texture2D> newsPics_; std::vector<std::string> newsSeen_; int newsAt_{0}; bool newsOpen_{false}, newsShown_{false}, newsWant_{false}; float bossT_{0};
+#ifdef ARENA_ADMIN
+    void DeskPage(); void TakeFile(const std::string& path);
+    NewsDesk desk_; Notice draft_; std::filesystem::path draftFile_; std::string draftHash_, deskNote_, songTitle_, songAuthor_; Texture2D draftPic_{}; int deskTab_{0}, deskList_{0}, draftTongue_{0}, draftDays_{7}, songWhere_{0}, eventTimes_{2}, sure_{0};
+#endif
     void DrawPage(); void StudioOffer(); bool studio_{false};
     void Coins(float x, float y, royale::Align align = royale::Align::Left);
     void Wear(int slot, int id);

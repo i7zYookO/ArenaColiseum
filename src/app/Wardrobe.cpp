@@ -47,6 +47,7 @@ void Coliseum::Collect(const royale::Match& m, int me, bool played) {
     pay(bossKills_ * kPay.boss, TextFormat(bossKills_ == 1 ? "%d jefe" : "%d jefes", bossKills_));
     if (won) pay(kPay.win, "¡Victoria!");
     else if (played && f.place > 0) { if (f.place <= 3) pay(kPay.top3, "Entre los 3 primeros"); else if (f.place <= 10 && m.config.totalFighters > 20) pay(kPay.top10, "Entre los 10 primeros"); }
+    if (const int times = CoinEvent(); times > 1) pay(coinsWon_ * (times - 1), TextFormat("Evento: monedas x%d", times));
     if (played || f.kills) ++profile_.matches;
     profile_.kills += f.kills; profile_.wins += won; newRecord_ = f.kills > profile_.best && f.kills > 0; profile_.best = std::max(profile_.best, f.kills);
     profile_.coins = std::min(9999999, profile_.coins + coinsWon_); profile_.bosses += bossKills_;

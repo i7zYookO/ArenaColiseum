@@ -239,7 +239,11 @@ bool Ui::TextField(int id, Rectangle r, std::string& text, size_t max, const cha
     DrawRectangleRec(r, {18, 14, 36, 255});
     const float ty = r.y + (r.height - 10) * .5f;
     if (text.empty() && !editing) Text(placeholder, r.x + 6, ty, 10, {112, 104, 150, 255});
-    else { const Verbatim own; Text((text + (editing && std::fmod(time, 1.0f) < .5f ? "_" : "")).c_str(), r.x + 6, ty, 10); }
+    else {  // a long one shows its end while it is written, and its beginning otherwise
+        const Verbatim own; std::string seen = text; const float room = r.width - 20;
+        while (seen.size() > 1 && TextWidth(seen.c_str()) > room) { if (!editing) { Utf8Pop(seen); continue; } size_t n = 1; while (n < seen.size() && (static_cast<unsigned char>(seen[n]) & 0xC0) == 0x80) ++n; seen.erase(0, n); }
+        Text((seen + (editing && std::fmod(time, 1.0f) < .5f ? "_" : "")).c_str(), r.x + 6, ty, 10);
+    }
     return submit;
 }
 

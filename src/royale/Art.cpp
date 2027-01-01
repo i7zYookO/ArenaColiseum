@@ -651,7 +651,7 @@ std::string SpriteOf(const Outfit& o) {
 
 Texture2D Art::Character(const Outfit& outfit, int color) {
     color = std::clamp(color, 0, kColorCount - 1);
-    if (characters_.size() > 220) { rlDrawRenderBatchActive(); for (auto& [k, t] : characters_) UnloadTexture(t); characters_.clear(); }  // someone drawing leaves many behind
+    if (characters_.size() > 130) { rlDrawRenderBatchActive(); for (auto& [k, t] : characters_) UnloadTexture(t); characters_.clear(); }  // someone drawing leaves many behind
     auto [it, added] = characters_.try_emplace(OutfitKey(outfit, color));
     if (added) it->second = BuildCharacter(outfit, kTeamColors[color], false);
     return it->second;
@@ -660,7 +660,7 @@ Texture2D Art::Character(const Outfit& outfit, int color) {
 void Art::DrawCharacter(const Outfit& outfit, int color, int frame, Vector2 feet, bool left, Color tint, float scale, bool silhouette) {
     Texture2D t;
     if (silhouette) {
-        if (silhouettes_.size() > 220) { rlDrawRenderBatchActive(); for (auto& [k, old] : silhouettes_) UnloadTexture(old); silhouettes_.clear(); }
+        if (silhouettes_.size() > 130) { rlDrawRenderBatchActive(); for (auto& [k, old] : silhouettes_) UnloadTexture(old); silhouettes_.clear(); }
         auto [it, added] = silhouettes_.try_emplace(OutfitKey(outfit, 0));
         if (added) it->second = BuildCharacter(outfit, WHITE, true);
         t = it->second;

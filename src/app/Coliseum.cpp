@@ -65,7 +65,7 @@ void Coliseum::Load() {
     if (std::getenv("ARENA_TACTIL")) touch_ = true;  // try the phone controls on a PC, with the mouse as a finger
     if (const char* room = std::getenv("ARENA_SALA")) { address_ = room; autoJoin_ = 90; }  // automatic tests on a phone
     pad_.Load();
-    art_.Load(); sfx_.Load(); ui_.sfx = &sfx_;
+    art_.Load(); sfx_.Load(); songs_.Load(); ui_.sfx = &sfx_;
     world_ = LoadLayer(kMaxViewW, kMaxViewH); canvas_ = LoadLayer(kUiW, kUiH);
     PickArena(profile_.Arena(profile_.mode)); ApplySettings(); SetLanguage(profile_.language < 0 ? SystemLanguage() : profile_.language);
 }
@@ -77,7 +77,7 @@ void Coliseum::LanguageRow(float x, float y) {
 }
 
 void Coliseum::Unload() {
-    session_.Leave(); view_.Unload();
+    session_.Leave(); view_.Unload(); news_.Stop(); songs_.Unload(); DropPictures();
     for (auto& b : badges_) if (b.id) { UnloadTexture(b); b = {}; }
     for (auto& p : previews_) UnloadRenderTexture(p);
     previews_.clear();
@@ -240,7 +240,10 @@ void Coliseum::HomePage() {
     else if (ui_.Button(14, {40, 256, 98, 24}, "Más modos")) Go(Page::Modes);
     if (ui_.Button(15, {146, 256, 98, 24}, "Opciones")) { optionsBack_ = Page::Home; Go(Page::Options); }
     if (ui_.Button(16, {40, 288, 204, 22}, "Salir")) action_ = Action::Quit;
-    LanguageRow(40, 320);
+    LanguageRow(40, 320); NewsButton(262, 256);
+#ifdef ARENA_ADMIN
+    if (ui_.Button(24, {262, 288, 92, 22}, "Publicar", Look::Tab, true)) { deskNote_.clear(); if (!desk_.Busy()) desk_.state = NewsDesk::State::Idle; Go(Page::Desk); }
+#endif
     if (admin_ && ui_.Button(18, {40, 318, 204, 22}, "MODO DE PRUEBA", Look::Tab, true)) { profile_.mode = static_cast<int>(GameMode::Test); Go(Page::Setup); setupStep_ = 1; }
     {   // the rank, always in sight
         const Rank rank = profile_.Rank(); const Rectangle r{262, 140, 92, 108}; const bool over = ui_.Hover(r);
@@ -946,7 +949,9 @@ float Coliseum::PadWidth() const { return static_cast<float>(GetScreenWidth()) /
 // The band plays harder the closer the fight is, and everything with a boss.
 void Coliseum::Show() {
     sfx_.Update();
-    if (page_ != Page::Playing) { sfx_.Music(-1, 0); return; }
+    const float dt = GetFrameTime(), loud = settings_.music * sfx_.Duck();
+    sfx_.band = !songs_.Has(Scene::Fight);  // the synthesised one, when there are no songs
+    if (page_ != Page::Playing) { sfx_.Music(-1, 0); bossT_ = 0; songs_.Update(page_ == Page::Editor ? Scene::Silence : Scene::Menu, loud * .5f, dt); return; }
     const royale::Match& m = session_.match; const int me = view_.watching >= 0 ? view_.watching : session_.me(); const Fighter& f = m.fighters[me]; const Vector2 c = f.Center();
     float heat = f.hurt > 0 || f.muzzle > 0 ? 1.0f : 0.0f, boss = IsChaos(m.config.mode) && m.InPlay() <= 10 ? .7f : 0.0f;
     for (int i = 0; i < kMaxFighters; ++i) {
@@ -957,6 +962,8 @@ void Coliseum::Show() {
     }
     fight_ += (heat - fight_) * std::min(1.0f, GetFrameTime() * (heat > fight_ ? 2.5f : .35f));
     sfx_.Music(static_cast<int>(m.theme), paused_ ? .3f : .62f, fight_, boss);
+    bossT_ = boss >= 1 ? 12 : std::max(0.0f, bossT_ - dt);  // its song stays a while after it is gone
+    songs_.Update(bossT_ > 0 ? Scene::Boss : Scene::Fight, loud * (paused_ ? .25f : .45f), dt);
 }
 
 // Fingers become a pointer for the menus and controls for the match.
@@ -1069,7 +1076,7 @@ Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake, const std::vecto
         const GameMode kind = session_.match.config.mode;
         if (kind == GameMode::Ranked) sfx_.Speak("ranked", 4); else if (IsChaos(kind)) { int line = GetRandomValue(1, 3); if (line == 2 && session_.match.config.totalFighters != kCrowd) line = 1; sfx_.Speak(TextFormat("bienvenida_%d", line), 4); } else if (kind == GameMode::Deathmatch) sfx_.Speak("duelo_libre", 4); else if (kind == GameMode::Teams || kind == GameMode::Pairs) sfx_.Speak("equipos", 4); else if (kind == GameMode::Duel) sfx_.Speak("bienvenida_1", 4); else if (kind == GameMode::GunGame) sfx_.Speak("escalera", 4);
     };
-    begin();
+    begin(); ReadNews();
     Measure(page_ == Page::Playing ? &session_.match : nullptr);
     if (page_ == Page::Playing) PlayingPage(dt);
     else if (session_.playing() && session_.mode() == Session::Mode::Host) session_.Update({}, dt);
@@ -1082,7 +1089,12 @@ Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake, const std::vecto
     if (page_ == Page::Setup || page_ == Page::Lobby) EnsurePreview();
     BeginLayer(canvas_, true);
     switch (page_) {
-        case Page::Home: { const bool modal = updateT_ >= 0 || updater_.state == UpdateService::State::Installing; if (modal) ui_.enabled = false; HomePage(); AutoUpdate(dt); break; }
+        case Page::Home: { const bool modal = updateT_ >= 0 || updater_.state == UpdateService::State::Installing || newsOpen_; if (modal) ui_.enabled = false; HomePage(); if (updateT_ < 0) NewsBox(); AutoUpdate(dt); break; }
+#ifdef ARENA_ADMIN
+        case Page::Desk: DeskPage(); break;
+#else
+        case Page::Desk: break;
+#endif
         case Page::Setup: SetupPage(); break;
         case Page::Play: PlayPage(); break;
         case Page::Online: OnlinePage(); break;
@@ -1110,6 +1122,7 @@ Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake, const std::vecto
             break;
         }
     }
+    SongNote();
     if (hud_) { ui_.enabled = true; HudEditorDrag(); HudEditor(); }
     ui_.DrawKeyboard();
     if (touch_) {} else if (page_ != Page::Playing || paused_ || OverPanel() || Finished()) {  // arrow pointer

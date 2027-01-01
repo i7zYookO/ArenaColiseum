@@ -1836,3 +1836,15 @@ TOMAR	TAKE	PRENDRE	NEHMEN	拾取	拾う
 %s   %d:%d	%s   %d:%d	%s   %d:%d	%s   %d:%d	%s   %d:%d	%s   %d:%d
 Daño %.0f  ·  %.0f por segundo  ·  %d balas	Damage %.0f  ·  %.0f per second  ·  %d bullets	Dégâts %.0f  ·  %.0f par seconde  ·  %d balles	Schaden %.0f  ·  %.0f pro Sekunde  ·  %d Kugeln	伤害 %.0f  ·  每秒 %.0f  ·  %d 发	ダメージ %.0f  ·  毎秒 %.0f  ·  %d 発
 Tú %d / %d    %s %d	You %d / %d    %s %d	Toi %d / %d    %s %d	Du %d / %d    %s %d	你 %d / %d    %s %d	君 %d / %d    %s %d
+Corre al círculo	Run to the circle	Cours vers le cercle	Lauf zum Kreis	跑向圈内	円の中へ走れ
+Corre al círculo. Cayó un cofre dorado adentro	Run to the circle. A golden chest fell inside	Cours vers le cercle. Un coffre doré y est tombé	Lauf zum Kreis. Eine goldene Truhe ist drin gelandet	跑向圈内，里面掉了一个金宝箱	円の中へ走れ。金の宝箱が落ちた
+ELIGE EL MODO	CHOOSE A MODE	CHOISIS LE MODE	WÄHLE DEN MODUS	选择模式	モードを選ぼう
+< Modos	< Modes	< Modes	< Modi	< 模式	< モード
+MAPA ALEATORIO	RANDOM MAP	CARTE ALÉATOIRE	ZUFÄLLIGE KARTE	随机地图	ランダムマップ
+Ver modos	See modes	Voir les modes	Modi ansehen	查看模式	モードを見る
+Cambiar modo	Change mode	Changer de mode	Modus wechseln	更换模式	モード変更
+Novedades	News	Nouveautés	Neuigkeiten	新消息	お知らせ
+NOVEDADES	NEWS	NOUVEAUTÉS	NEUIGKEITEN	新消息	お知らせ
+Por ahora no hay avisos. Aquí te contamos lo nuevo.	No news right now. This is where you'll find what's new.	Rien pour l'instant. Les nouveautés s'afficheront ici.	Gerade gibt es nichts Neues. Hier erfährst du es zuerst.	暂时没有消息。新内容会在这里公布。	今はお知らせがありません。新情報はここに出ます。
+Evento: todas tus monedas x%d hasta el %s	Event: all your coins x%d until %s	Événement : toutes tes pièces x%d jusqu'au %s	Event: alle deine Münzen x%d bis %s	活动：所有金币 x%d，截止 %s	イベント：コイン全部 x%d（%s まで）
+Evento: monedas x%d	Event: coins x%d	Événement : pièces x%d	Event: Münzen x%d	活动：金币 x%d	イベント：コイン x%d
