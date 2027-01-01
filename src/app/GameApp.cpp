@@ -1,5 +1,7 @@
 #include "app/Coliseum.h"
 #include "app/GameApp.h"
+#include "royale/Lang.h"
+#include "royale/Ui.h"
 #include "raymath.h"
 #include "core/MathUtil.h"
 #include "core/Mobile.h"
@@ -46,6 +48,11 @@ void GameApp::Init() {
     settings_.Load();
     coliseum_ = std::make_unique<Coliseum>(settings_, updater_);
     coliseum_->Load();
+    render::translator = [](const char* text) { return royale::Tr(text); };
+    render::painter = [](const char* text, float x, float y, int size, Color c) {
+        if (!royale::AsianLetters()) return false;
+        royale::PlainText(text, x + 1, y + 1, size, ColorAlpha(BLACK, .75f)); royale::PlainText(text, x, y, size, c); return true;
+    };
     ApplySettings();
 #ifndef ARENA_ADMIN
     updater_.Check();

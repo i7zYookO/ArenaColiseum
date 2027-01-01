@@ -161,7 +161,7 @@ void Coliseum::RanksPage() {
         if (line.mine) DrawRectangleRec({box.x + 4, y - 2, box.width - 8, 16}, Alpha(ink::Gold, .25f));
         Text(TextFormat("%d", i + 1), box.x + 34, y + 1, 10, i < 3 ? ink::Gold : ink::Dim, Align::Right);
         DrawTexturePro(Badge(r), {0, 0, kBadge, kBadge}, {box.x + 42, y - 2, 16, 16}, {}, 0, WHITE);
-        Text(line.name.c_str(), box.x + 66, y + 1, 10, line.mine ? WHITE : ink::Text); Text(RankName(r).c_str(), box.x + 210, y + 1, 10, RankColor(r)); Text(TextFormat("%d", line.points), box.x + box.width - 14, y + 1, 10, WHITE, Align::Right);
+        Named(line.name.c_str(), true, box.x + 66, y + 1, 10, line.mine ? WHITE : ink::Text); Text(RankName(r).c_str(), box.x + 210, y + 1, 10, RankColor(r)); Text(TextFormat("%d", line.points), box.x + box.width - 14, y + 1, 10, WHITE, Align::Right);
         y += 16;
     }
 }

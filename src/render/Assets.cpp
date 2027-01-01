@@ -207,10 +207,13 @@ void Assets::Unload() {
     tile = {};
 }
 
+const char* (*translator)(const char*) = nullptr;
+bool (*painter)(const char*, float, float, int, Color) = nullptr;
 void DrawTextShadow(const char* text, int x, int y, int fontSize, Color fg) {
     // Raylib's built-in bitmap font loses whole pixel strokes below its native
     // 10 px size when the low-resolution canvas is enlarged to the window.
-    const float readableSize = static_cast<float>(std::max(fontSize, 10));
+    const float readableSize = static_cast<float>(std::max(fontSize, 10)); if (translator) text = translator(text);
+    if (painter && painter(text, static_cast<float>(x), static_cast<float>(y), static_cast<int>(readableSize), fg)) return;
     DrawTextEx(GetFontDefault(), text, {(float)x + 1, (float)y + 1}, readableSize, 1,
                ColorAlpha(BLACK, 0.75f));
     DrawTextEx(GetFontDefault(), text, {(float)x, (float)y}, readableSize, 1, fg);

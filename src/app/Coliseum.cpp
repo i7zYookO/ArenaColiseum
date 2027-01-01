@@ -258,7 +258,7 @@ void Coliseum::HomePage() {
     Hero(me.outfit, me.color, {450, 281}, 7, pose, true);
     Coins(450, 335, Align::Center);
     if (coinsWon_) Text(TextFormat("+%d en tu última partida", coinsWon_), 450, 347, 10, ink::Good, Align::Center);
-    Text(me.name.c_str(), 450, 291, 10, WHITE, Align::Center);
+    Named(me.name.c_str(), true, 450, 291, 10, WHITE, Align::Center);
     Text(TextFormat("%d partidas  ·  %d victorias  ·  %d kills  ·  %d jefes", profile_.matches, profile_.wins, profile_.kills, profile_.bosses), 450, 320, 10, ink::Dim, Align::Center);
     UpdateCloud();
 }
@@ -501,7 +501,7 @@ void Coliseum::LobbyPage() {
         Panel(r, here ? Mix(ink::Panel, team, .14f) : Alpha(ink::Panel, .6f), mine ? ink::Gold : here ? team : ink::Line);
         if (!here) { if (person_ == i) person_ = -1; Text(open ? "Bot" : "Libre", r.x + 48, r.y + 10, 10, {112, 104, 150, 255}, Align::Center); continue; }
         Hero(FromWire(lobby.outfits[i]), lobby.colors[i], {r.x + 13, r.y + 26}, 1, PoseIdle + (std::fmod(time_ + i * .2f, .9f) > .45f));
-        BeginScissorMode(static_cast<int>(r.x) + 24, static_cast<int>(r.y), 71, 16); Text(lobby.names[i], r.x + 26, r.y + 4, 10); EndScissorMode();
+        BeginScissorMode(static_cast<int>(r.x) + 24, static_cast<int>(r.y), 71, 16); Named(lobby.names[i], true, r.x + 26, r.y + 4, 10); EndScissorMode();
         const bool measured = (i > 0 && local) || (mine && !local);
         if (i == first || mine || !measured) Text(i == first ? "Anfitrión" : mine ? "Tú" : "Listo", r.x + 26, r.y + 17, 10, i == first ? ink::Gold : ink::Good);
         if (served && !mine && ui_.Button(80 + i, {r.x + 74, r.y + 15, 20, 13}, "...")) person_ = person_ == i ? -1 : i;
@@ -512,7 +512,7 @@ void Coliseum::LobbyPage() {
         }
     }
     if (person_ >= 0) {  // silence or report, in the place of the chat
-        Panel({22, 182, 397, 118}, ink::Panel, ink::Gold); Text(lobby.names[person_], 220, 194, 10, ink::Gold, Align::Center);
+        Panel({22, 182, 397, 118}, ink::Panel, ink::Gold); Named(lobby.names[person_], true, 220, 194, 10, ink::Gold, Align::Center);
         PersonButtons(person_, {120, 212, 200, 52}); if (ui_.Button(96, {180, 274, 80, 18}, "Cerrar")) person_ = -1;
     } else ChatBox({22, 182, 397, 118}, true);
 
@@ -766,7 +766,7 @@ void Coliseum::PauseMenu() {
         const auto lobby = session_.Lobby(); int k = 0;
         for (int i = 0; i < net::MAX_PLAYERS; ++i) if (((lobby.activePlayerMask >> i) & 1) && i != session_.me()) {
             const Rectangle r{(k % 2 ? 554.0f : 464.0f), 94 + (k / 2) * 58.0f, 86, 54}; ++k;
-            Panel(r); Text(lobby.names[i], r.x + 43, r.y + 4, 10, WHITE, Align::Center); PersonButtons(i, {r.x + 3, r.y + 16, 80, 34});
+            Panel(r); Named(lobby.names[i], true, r.x + 43, r.y + 4, 10, WHITE, Align::Center); PersonButtons(i, {r.x + 3, r.y + 16, 80, 34});
         }
     }
     if (ui_.Button(122, {226, 296, 188, 20}, session_.Boss() ? "Terminar partida" : "Salir de la partida", Look::Danger)) {
@@ -851,7 +851,7 @@ void Coliseum::Results() {
         Text(IsChaos(m.config.mode) ? "Último en pie" : m.config.mode == GameMode::Duel ? "Ganó el duelo" : teams ? "El mejor del equipo" : "Primer lugar", 110, 76, 10, ink::Gold, Align::Center);
         BeginBlendMode(BLEND_ADDITIVE); art_.DrawGlow({110, 160}, 80, Alpha(team, .5f)); EndBlendMode();
         Hero(w.outfit, w.color, {110, 226 - std::fabs(std::sin(time_ * 4)) * 10}, 5, std::fabs(std::sin(time_ * 4)) > .3f ? PoseJump : PoseIdle);
-        Text(w.name.c_str(), 110, 240, 20, WHITE, Align::Center);
+        Named(w.name.c_str(), true, 110, 240, 20, WHITE, Align::Center);
         Text(TextFormat("%d kills  ·  %s", w.kills, Weapon(std::max(0, w.WeaponId())).name), 110, 266, 10, ink::Dim, Align::Center);
     } else Text("Todos cayeron", 110, 170, 10, ink::Dim, Align::Center);
     Panel({208, 66, 196, 234}); Text("Tu partida", 220, 76, 10, ink::Gold);
@@ -874,7 +874,7 @@ void Coliseum::Results() {
     std::sort(order.begin(), order.end(), [&](int a, int b) { const int pa = a == m.winner ? 0 : m.fighters[a].place, pb = b == m.winner ? 0 : m.fighters[b].place; return pa < pb; });
     const int mine = static_cast<int>(std::find(order.begin(), order.end(), me) - order.begin()); constexpr int rows = 11;
     if (static_cast<int>(order.size()) > rows) { if (mine >= rows) order[rows - 1] = me; order.resize(rows); }  // the first ones and you
-    y = 92; for (size_t k = 0; k < order.size(); ++k) { const Fighter& o = m.fighters[order[k]]; if (order[k] == me) DrawRectangleRec({418, y - 2, 196, 15}, Alpha(ink::Gold, .25f)); Text(TextFormat("%d", order[k] == me ? mine + 1 : static_cast<int>(k) + 1), 438, y, 10, k ? ink::Dim : ink::Gold, Align::Right); Text(o.name.c_str(), 444, y, 10, Mix(kTeamColors[o.color], WHITE, .4f)); Text(TextFormat("%d", o.kills), 560, y, 10, WHITE, Align::Right); Text(TextFormat("%d", static_cast<int>(o.damageDone)), 608, y, 10, WHITE, Align::Right); y += 18; }
+    y = 92; for (size_t k = 0; k < order.size(); ++k) { const Fighter& o = m.fighters[order[k]]; if (order[k] == me) DrawRectangleRec({418, y - 2, 196, 15}, Alpha(ink::Gold, .25f)); Text(TextFormat("%d", order[k] == me ? mine + 1 : static_cast<int>(k) + 1), 438, y, 10, k ? ink::Dim : ink::Gold, Align::Right); Named(o.name.c_str(), true, 444, y, 10, Mix(kTeamColors[o.color], WHITE, .4f)); Text(TextFormat("%d", o.kills), 560, y, 10, WHITE, Align::Right); Text(TextFormat("%d", static_cast<int>(o.damageDone)), 608, y, 10, WHITE, Align::Right); y += 18; }
     if (session_.mode() == Session::Mode::Offline) {
         if (ui_.Button(130, {208, 312, 196, 34}, "OTRA PARTIDA", Look::Primary) || IsKeyPressed(KEY_ENTER)) { StartOffline(); return; }
         if (ui_.Button(131, {22, 318, 176, 24}, testing_ ? "Volver al editor" : "Menú principal") || Escape()) { session_.Leave(); Go(testing_ ? Page::Editor : Page::Home); testing_ = false; return; }

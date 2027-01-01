@@ -732,7 +732,7 @@ void View::DrawFighter(const Match& m, int i, int me) {
             const float left = std::clamp(f.shield / std::max(1.0f, f.stats.shieldMax), 0.0f, 1.0f);
             DrawRectangleRec({at.x - 1, at.y + 2, bar + 2, 4}, {14, 10, 26, 220}); DrawRectangleRec({at.x, at.y + 3, std::ceil(bar * left), 2}, {92, 190, 255, 255});
         }
-        Text(f.name.c_str(), feet.x, at.y - 11, 10, f.kind >= K_Brute ? RarityColor(Creature(f.kind).reward) : f.kind ? Color{255, 150, 140, 255} : Mix(TeamColor(f), WHITE, .18f), Align::Center);
+        Named(f.name.c_str(), !f.kind, feet.x, at.y - 11, 10, f.kind >= K_Brute ? RarityColor(Creature(f.kind).reward) : f.kind ? Color{255, 150, 140, 255} : Mix(TeamColor(f), WHITE, .18f), Align::Center);
     }
 }
 
@@ -998,7 +998,8 @@ void View::DrawOffers(const Match& m, const Fighter& f) {
         DrawRectangleRec({r.x + 5, r.y + 6, 28, 28}, Dim(ink::Night, .8f));
         art_.DrawPerkIcon(id, {r.x + 8, r.y + 9}, 2, WHITE, rc);
         Text(p.name, r.x + 38, r.y + 6, 10, WHITE);
-        Text(PerkGroupName(p.group), r.x + cw - 6, r.y + 19, 10, Dim(PerkGroupColor(p.group), .9f), Align::Right);
+        // The group only where the rarity leaves it room: some languages are long.
+        if (TextWidth(TextFormat("%s  %d/%d", RarityName(p.rarity), f.perks[id] + 1, p.maxStacks)) + TextWidth(PerkGroupName(p.group)) < cw - 50) Text(PerkGroupName(p.group), r.x + cw - 6, r.y + 19, 10, Dim(PerkGroupColor(p.group), .9f), Align::Right);
         const char* const combo = [&]() -> const char* { for (int c = 0; c < C_COUNT; ++c) { const ComboDef& k = ComboInfo(c); if (f.stats.Has(static_cast<Combo>(c))) continue; PerkStacks after = f.perks; ++after[id]; if ((k.a == id || k.b == id) && after[k.a] >= k.needA && after[k.b] >= k.needB) return k.name; } return nullptr; }();
         Text(TextFormat("%s  %d/%d", RarityName(p.rarity), f.perks[id] + 1, p.maxStacks), r.x + 38, r.y + 19, 10, rc);
         Wrapped(p.effect, {r.x + 7, r.y + 38, cw - 12, 24}, 10, {222, 216, 242, 255});
@@ -1242,7 +1243,7 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
         for (size_t k = 0; k < order.size(); ++k) { const Fighter& o = m.fighters[order[k]]; const float ry = y + 24 + k * 17; const bool in = o.alive || o.respawn > 0;
             if (order[k] == me) { DrawRectangleRec({174, ry - 1, 292, 16}, Dim(ink::Gold, .22f)); if (mine > static_cast<int>(k)) Text(TextFormat("%d.", mine + 1), 184, ry + 2, 10, ink::Gold, Align::Right); }
             BeginScissorMode(178, static_cast<int>(ry) - 1, 24, 15); art_.DrawCharacter(o.outfit, o.color, 0, {190, ry + 21}, false, in ? WHITE : Dim(WHITE, .35f)); EndScissorMode();
-            const Color c = HasTeams(m.config.mode) ? Mix(TeamColor(o), WHITE, .45f) : in ? ink::Text : Color{112, 104, 140, 255}; Text(o.name.c_str(), 204, ry + 2, 10, c); Text(TextFormat("%d", o.kills), 380, ry + 2, 10, c, Align::Right); Text(TextFormat("%d", static_cast<int>(o.damageDone)), 456, ry + 2, 10, c, Align::Right); }
+            const Color c = HasTeams(m.config.mode) ? Mix(TeamColor(o), WHITE, .45f) : in ? ink::Text : Color{112, 104, 140, 255}; Named(o.name.c_str(), true, 204, ry + 2, 10, c); Text(TextFormat("%d", o.kills), 380, ry + 2, 10, c, Align::Right); Text(TextFormat("%d", static_cast<int>(o.damageDone)), 456, ry + 2, 10, c, Align::Right); }
     }
 }
 }  // namespace ac::royale

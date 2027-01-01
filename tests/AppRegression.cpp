@@ -1,6 +1,7 @@
 // Drives the real application (hidden window): menus by clicking, a whole
 // offline match, an online lobby with a second player, and the classic modes.
 #include "server/Server.h"
+#include "royale/Lang.h"
 #include "app/Coliseum.h"
 #include "app/GameApp.h"
 #include "raymath.h"
@@ -328,6 +329,38 @@ struct AppRegression {
         c.profile_.all = all_; c.Go(Page::Home); UnloadRenderTexture(all);
     }
 
+    // Every page in each language: nothing without a translation, and everything fits.
+    static void Languages(GameApp& app, const std::string& only) {
+        using namespace royale; Coliseum& c = *app.coliseum_; RenderTexture2D all = LoadRenderTexture(1280, 720); Vector2 mouse{639, 359}; int bad = 0;
+        auto frames = [&](int n, float dt = 1.0f / 60) { const Coliseum::Pointer p{mouse, false, false}; for (int i = 0; i < n; ++i) c.Frame(dt, &p); };
+        for (int l = 1; l < kLanguages; ++l) {
+            const char* codes[] = {"es", "en", "fr", "de", "zh", "ja"}; if (!only.empty() && only != codes[l]) continue;
+            c.profile_.language = l; SetLanguage(l); watchTexts = true; MissingTexts().clear(); TightTexts().clear(); Require(CurrentLanguage() == l, "hay textos del idioma");
+            auto shot = [&](const std::string& name, int rest = 14) {
+                frames(rest); BeginTextureMode(all); PresentLayer(c.world_, {0, 0, 1280, 720}, false, 1, c.page_ == Page::Playing ? Vector2{static_cast<float>(c.view_.Width()), static_cast<float>(c.view_.Height())} : Vector2{480, 270}); PresentLayer(c.canvas_, {0, 0, 1280, 720}, true); EndTextureMode();
+                Save(all, std::string("idioma_") + codes[l] + "_" + name);
+            };
+            c.profile_.me.name = "Coyote"; c.profile_.studio = true; c.Go(Page::Home); shot("inicio"); c.Go(Page::Play); shot("jugar"); c.Go(Page::Setup); for (int mode = 0; mode <= static_cast<int>(royale::GameMode::Ranked); ++mode) { c.profile_.mode = mode; shot("elegir_" + std::to_string(mode)); } c.profile_.mode = 0;
+            c.Go(Page::Custom); shot("custom"); c.Go(Page::Online); shot("online"); c.Go(Page::Modes); shot("modos"); c.Go(Page::Options); shot("opciones"); c.Go(Page::Ranks); c.rankPage_ = 0; shot("tabla"); c.rankPage_ = 1; shot("rangos"); c.rankPage_ = 0;
+            c.Go(Page::Character); for (int s = 0; s < 6; ++s) { c.slot_ = s; shot("ropa_" + std::to_string(s)); } c.studio_ = true; c.profile_.studio = false; shot("taller"); c.studio_ = false; c.profile_.studio = true; c.Go(Page::Draw); shot("dibujo"); c.editor_.Open(c.arenas_[0]); c.Go(Page::Editor); shot("editor");
+            c.Go(Page::Arsenal); for (int t = 0; t < 6; ++t) { c.tab_ = t; mouse = {t == 4 ? 200.0f : 170.0f, 120}; shot("arsenal_" + std::to_string(t)); } mouse = {639, 359};
+            c.profile_.mode = 0; c.session_.intro = false; c.PickArena(0); c.StartOffline(); auto& m = c.session_.match; m.god = true; frames(100); m.MakeOffer(0, 0); shot("juego"); m.fighters[0].offers.clear();
+            for (int k = 1; k < static_cast<int>(HazardKind::Count); k += 9) { c.view_.Say(HazardName(static_cast<HazardKind>(k)), HazardHint(static_cast<HazardKind>(k)), ink::Gold, 2); shot("evento_" + std::to_string(k), 30); frames(140); }
+            c.paused_ = true; shot("pausa"); c.paused_ = false; m.winner = 0; m.over = true; shot("victoria", 120); frames(400); shot("resultados", 120); c.Go(Page::Home); frames(4);
+            // What the pages did not show.
+            auto say = [&](const char* text) { if (text && *text) Tr(text); };
+            for (int i = 0; i < kWeaponCount; ++i) { say(Weapon(i).name); say(Weapon(i).blurb); }
+            for (int i = 0; i < P_COUNT; ++i) { say(PerkInfo(i).name); say(PerkInfo(i).effect); }
+            for (int i = 0; i < C_COUNT; ++i) { say(ComboInfo(i).name); say(ComboInfo(i).effect); }
+            for (int i = 1; i < I_COUNT; ++i) { say(ItemInfo(i).name); say(ItemInfo(i).effect); }
+            for (int i = 1; i < K_COUNT; ++i) { say(Creature(i).name); say(Creature(i).hint); }
+            for (int i = 1; i < static_cast<int>(HazardKind::Count); ++i) { say(HazardName(static_cast<HazardKind>(i))); say(HazardHint(static_cast<HazardKind>(i))); }
+            for (const auto& a : c.arenas_) { say(a.map.name.c_str()); say(a.tagline.c_str()); }
+            watchTexts = false; for (const auto& t : MissingTexts()) { std::printf("%s FALTA  %s\n", codes[l], t.c_str()); ++bad; } for (const auto& t : TightTexts()) { std::printf("%s ESTRECHO  %s\n", codes[l], t.c_str()); ++bad; }
+        }
+        c.profile_.language = 0; SetLanguage(0); UnloadRenderTexture(all); std::printf("idiomas: %d por revisar\n", bad);
+    }
+
     static void Speed(GameApp& app) {
         using Clock = std::chrono::steady_clock; Coliseum& c = *app.coliseum_; auto ms = [](Clock::time_point a) { return std::chrono::duration<double, std::milli>(Clock::now() - a).count(); };
         static unsigned calls = 0; static long long points = 0; static PFNGLDRAWELEMENTSPROC real = glad_glDrawElements;
@@ -367,8 +400,8 @@ struct AppRegression {
         SetTraceLogLevel(LOG_WARNING); SetConfigFlags(FLAG_WINDOW_HIDDEN);
         std::filesystem::create_directories("reports/screenshots");
         GameApp app; app.Init(); SetTargetFPS(0); ClearWindowState(FLAG_VSYNC_HINT); SetMasterVolume(0);
-        int result = 0;
-        try { if (part == "medir") Speed(app); else if (part == "nuevo") News(app); else if (phone) Phone(app); else Run(app); std::cout << "OK: direcciones, menus, partida completa, sala en linea y modos clasicos\n"; }
+        int result = 0; app.coliseum_->profile_.language = 0; royale::SetLanguage(0);
+        try { if (part.rfind("idioma", 0) == 0) Languages(app, part.size() > 7 ? part.substr(7) : ""); else if (part == "medir") Speed(app); else if (part == "nuevo") News(app); else if (phone) Phone(app); else Run(app); std::cout << "OK: direcciones, menus, partida completa, sala en linea y modos clasicos\n"; }
         catch (const std::exception& e) { std::cerr << "FALLO: " << e.what() << '\n'; result = 1; }
         app.Shutdown();
         return result;
