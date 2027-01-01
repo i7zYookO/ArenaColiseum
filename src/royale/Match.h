@@ -47,6 +47,7 @@ enum BodyEvent : uint32_t {
 struct Body {
     Vector2 pos{}, vel{};       // top-left corner
     bool onGround{false}, jumpHeld{false}, dashHeld{false}, climbing{false};
+    bool launched{false};       // a pad threw it: all the way up, with or without the key
     int facing{1}, airJumps{0}, wallDir{0}, dashes{0};
     float coyote{0}, jumpBuffer{0}, dashTime{0}, dashCooldown{0}, dropTime{0};
     Vector2 Center() const { return {pos.x + kBodySize.x * .5f, pos.y + kBodySize.y * .5f}; }
@@ -57,8 +58,11 @@ uint32_t MoveBody(const world::Map& map, Body& body, const FighterInput& in, con
 
 struct Offer { std::array<uint8_t, 3> perks{}; };
 
-enum class GameMode : uint8_t { Chaos, Deathmatch, Teams, GunGame, Duel, Pairs, Test };
-inline constexpr int kModeCount = 6;  // the ones everybody can play
+enum class GameMode : uint8_t { Chaos, Deathmatch, Teams, GunGame, Duel, Pairs, Ranked, Test };
+inline constexpr int kModeCount = 7;  // the ones everybody can play
+inline constexpr int kRoomModes = 6;  // the ones of a room between friends: nobody climbs in rank with them
+// Ranked is Chaos with a hundred, in arenas several times larger.
+constexpr bool IsChaos(GameMode mode) { return mode == GameMode::Chaos || mode == GameMode::Ranked; }
 // One against one and two against two: a fixed number of people in a tiny arena.
 constexpr bool IsSmall(GameMode mode) { return mode == GameMode::Duel || mode == GameMode::Pairs; }
 constexpr bool HasTeams(GameMode mode) { return mode == GameMode::Teams || IsSmall(mode); }
@@ -69,14 +73,16 @@ inline int AnyArena(GameMode mode, Rng& rng, int last = kAnyArena) {
     int arena; do arena = rng.Range(from, to); while (arena == last);
     return arena;
 }
-inline constexpr int kCrowd = 75;     // how many play Chaos unless somebody changes it
+inline constexpr int kCrowd = 50;     // how many play Chaos; only the admin edition can change it
 inline constexpr int kLadder = 15;   // kills that win a Gun Game
 inline constexpr int kDeathmatchKills = 20;
 const char* ModeName(GameMode mode);
+const char* BotName(int i);  // one for each contestant, then they repeat
 inline constexpr const char* kTeamNames[2] = {"Rojos", "Azules"};
 inline constexpr uint8_t kTeamInk[2] = {1, 2};  // their colours, among the ones of the fighters
 // Chaos is a crowd; the modes that count kills need room to come back.
-constexpr int MostFighters(GameMode mode) { return mode == GameMode::Duel ? 2 : mode == GameMode::Pairs ? 4 : mode == GameMode::Chaos || mode == GameMode::Test ? kContestants : 30; }
+constexpr int MostFighters(GameMode mode) { return mode == GameMode::Duel ? 2 : mode == GameMode::Pairs ? 4 : IsChaos(mode) || mode == GameMode::Test ? kContestants : 30; }
+constexpr int Crowd(GameMode mode) { return mode == GameMode::Ranked ? kContestants : mode == GameMode::Chaos ? kCrowd : std::min(12, MostFighters(mode)); }
 
 // Enemies that belong to the arena. They never win and never fight each other.
 enum Kind : uint8_t {
@@ -87,6 +93,7 @@ enum Kind : uint8_t {
     K_TimeMage, K_Crab, K_Clown, K_Vampire, K_Samurai, K_Scorpion, K_Electra, K_SlimeKing, K_Executioner,
     K_Colossus,                                  // bosses of an event
     K_Skull, K_Dragon, K_Eye, K_Phoenix, K_Sun, K_Moon, K_Ufo, K_Kraken, K_Spider, K_Jelly,
+    K_Reaper, K_Hydra, K_Mecha, K_Whale,         // 5.0
     K_COUNT
 };
 constexpr bool IsBoss(int kind) { return kind >= K_Brute; }
@@ -131,6 +138,7 @@ struct Fighter {
     float extraHp{0};              // won with kills
     std::array<float, kReactions> clocks{};
     bool lowSeen{false}, doubling{false}, sweating{false};
+    bool ranDry{false};            // that was the last bullet of this weapon
     float special{4}, windup{0};  // boss attacks: time to the next one, and warning before it lands
     int specialKind{0};
     Body body;
@@ -207,6 +215,7 @@ struct Zone {
     float timer{0}, duration{1};
     int phase{0};
     bool shrinking{false};
+    bool Shown() const { return phase > 0 || shrinking; }  // until then it is the whole arena
     float Damage() const { return 3.0f + 2.5f * static_cast<float>(phase); }
 };
 
@@ -216,8 +225,13 @@ enum class HazardKind : uint8_t { None, Meteors, Lava, Tsunami, LowGravity, Loot
     AcidRain, HeatWave, Wind, HeavyGravity, Ice, Geysers,
     DoubleDamage, HealRain, EndlessAmmo, GoldShields, ChestFever, Vampires, DashFever, Bouncy, Criticals, PowerRain, Pinata, Trampoline,
     Airstrike, Invasion, SkyLasers, HotPotato, Bounty, Tiny, Graveyard, NoShields,
+    // 5.0: one for each arena, in the order of the themes (MapEvents.cpp)
+    Favor, ShortCircuit, Plants, Eruption, Avalanche, Pulse, Sandworm, Updraft, SoulSwap, SugarRush, Airlock,
+    SharkTide, TimeStop, CowRain, GlassWalls, MagicAct, ArrowVolley, GhostTrain, Mutation, Jellyfish, Honor,
     Count };
-enum class HazardGroup : uint8_t { Weather, Good, Bad, Count };
+constexpr HazardKind MapEvent(Theme theme) { return static_cast<HazardKind>(static_cast<int>(HazardKind::Favor) + static_cast<int>(theme)); }
+constexpr bool IsMapEvent(HazardKind kind) { return kind >= HazardKind::Favor && kind < HazardKind::Count; }
+enum class HazardGroup : uint8_t { Weather, Good, Bad, Map, Count };
 HazardGroup HazardGroupOf(HazardKind kind);
 const char* HazardGroupName(HazardGroup g);
 const char* HazardHint(HazardKind kind);
@@ -231,6 +245,9 @@ struct Hazard {
 };
 const char* HazardName(HazardKind kind);
 inline constexpr float kWaveWidth = 280, kWaveSpeed = 330, kTornadoRadius = 105, kHoleRadius = 430;
+struct MapBeat { float warn{0}, every{0}; };
+inline constexpr float kTrainLong = 620, kTrainTall = 62, kPulseReach = 540, kAirlockReach = 640, kAirlockDoor = 30, kUpdraftWide = 46, kHonorReach = 85;
+inline constexpr Vector2 kJellyCell{250, 190};
 
 enum class EventType : uint8_t {
     ShotSpawn, ShotEnd, Blast, Hit, Block, Kill, ChestOpen, Pickup, PerkTaken, ComboUnlocked,
@@ -253,14 +270,17 @@ struct Event {
 inline constexpr std::array<uint32_t, 6> kExtraFlags{WF_Ghost, WF_Boomerang, WF_Grow, WF_Orbit, WF_Mine, WF_Spiral};
 
 enum class BotSkill : uint8_t { Easy, Medium, Hard };
+constexpr float BotLevel(BotSkill skill) { return .25f + .25f * static_cast<float>(skill); }  // 0 = has never played, 1 = a champion
 
 struct MatchConfig {
     int arena{0};
     uint32_t seed{1};
     BotSkill skill{BotSkill::Medium};
+    float level{-1};  // ranked: how good the bots are, from 0 to 1; below 0, what the skill says
     int totalFighters{kCrowd};
     GameMode mode{GameMode::Chaos};
     bool together{true};  // Teams: all the people on the same side, against bots
+    bool intro{false};    // everybody takes their place and counts to three before the fight
     float pace{.68f};  // damage between contestants in Chaos: longer fights than in the quick modes
 };
 
@@ -275,6 +295,8 @@ struct Track {
     void Add(const Point& p);
     bool At(double time, Point& out) const;
 };
+
+inline constexpr float kIntro = 7.0f, kCountdown = 3.0f;  // everybody lands, and then three, two, one
 
 class Match {
 public:
@@ -297,17 +319,20 @@ public:
     int AliveCount() const;
     int InPlay() const;  // alive or about to return
     // Chaos: a single extra life. The other modes: always.
-    bool ReturnsAllowed() const { return !over && config.mode != GameMode::Chaos; }
+    bool ReturnsAllowed() const { return !over && !IsChaos(config.mode); }
     bool CanReturn(int slot) const { return ReturnsAllowed() || (!over && zone.phase < 5 && fighters[slot].lives > 0); }
     bool Contestant(int slot) const { return fighters[slot].active && !fighters[slot].kind; }
     int Leader() const;            // most kills, for the modes that count them
     bool Crossfire() const { return PickWeapons() || config.mode == GameMode::GunGame; }
     bool PickWeapons() const { return config.mode == GameMode::Deathmatch || HasTeams(config.mode); }  // any weapon, at any time
     float TimeLimit() const { return config.mode == GameMode::Deathmatch ? 300.0f : config.mode == GameMode::Teams ? 420.0f : IsSmall(config.mode) ? 240.0f : config.mode == GameMode::GunGame ? 480.0f : 0.0f; }
+    int MostBosses() const { return config.mode == GameMode::Ranked ? kMostBosses + 3 : kMostBosses; }
     int TeamScore(int team) const;
     int TeamGoal() const { return config.mode == GameMode::Duel ? 7 : config.mode == GameMode::Pairs ? 12 : std::clamp(config.totalFighters * 4, 30, 80); }  // kills between all of them
     bool Won(int slot) const { return winner >= 0 && slot >= 0 && (slot == winner || (HasTeams(config.mode) && fighters[slot].active && fighters[slot].team == fighters[winner].team)); }
-    bool EndlessAmmo(int slot, int weapon) const { return config.mode != GameMode::Chaos || weapon == 0 || fighters[slot].kind || endlessAmmo || During(HazardKind::EndlessAmmo); }
+    // Nothing to shoot with in that hand, not even in the bag.
+    bool Dry(int slot, int hand) const { const Fighter& f = fighters[slot]; const auto h = static_cast<size_t>(hand); return f.weapons[h] < 0 || (f.ammo[h] <= 0 && f.reserve[h] <= 0 && !EndlessAmmo(slot, f.weapons[h])); }
+    bool EndlessAmmo(int slot, int weapon) const { return !IsChaos(config.mode) || weapon == 0 || fighters[slot].kind || endlessAmmo || During(HazardKind::EndlessAmmo); }
     bool During(HazardKind kind) const { return hazard.kind == kind && hazard.Active() && hazard.left > 0; }
     Stats MovingStats(int slot) const;  // with adrenaline and the event of the arena
 
@@ -335,6 +360,20 @@ public:
     bool InWave(Vector2 p) const;
     Vector2 TornadoAt() const;           // foot of the tornado
     bool Roofed(Vector2 p) const;        // something solid overhead
+    // The event that only this arena has.
+    float Past() const { return hazard.total - hazard.left; }
+    float Across() const;                // how wide the arena is
+    MapBeat Beat() const;
+    float BeatTime() const;
+    int BeatHits() const;
+    bool TimeStopped() const;            // the shots hang in the air
+    float TideY() const;
+    float SnowX() const;
+    float TrainX() const;
+    float UpdraftX(int k) const;
+    Vector2 JellyIn(int cx, int cy) const;
+    Vector2 JellyNear(Vector2 p) const;
+    float EventScale(int slot) const;
     bool HeadShot(int slot, Vector2 p) const;  // only while heads are huge
     int Dig(Vector2 at, float radius);   // blocks broken
     void BreakTiles(Vector2 at, uint32_t mask, bool back = false);  // what Dig decided; guests repeat it
@@ -364,6 +403,7 @@ public:
 
     std::vector<Event> events;  // since the last ClearEvents()
     float time{0};
+    float intro{0};  // what is left of the entrance; until it ends nobody can move
     bool over{false};
     int winner{-1};
     Rng rng{1};
@@ -377,6 +417,7 @@ public:
 
 private:
     friend class BotBrain;
+    friend struct Probe;  // the tests
     uint32_t AcceptRemoteBody(Fighter& f, const FighterInput& in, float dt);
     void StepFighter(int slot, const FighterInput& in, float dt);
     void StepShots(float dt);
@@ -432,7 +473,16 @@ private:
     void StepGiant(int slot, float dt);
     int toldLeft_{1000};
     float potato_{0};
-    // look: 0 meteor, 1 lightning, 2 spikes, 3 tentacle, 4 geyser, 5 bomb, -1 nothing
+    struct Borrowed { int16_t weapon{-1}, ammo{0}, reserve{0}, given{-1}; };
+    std::array<std::array<Borrowed, 2>, kContestants> borrowed_{};
+    std::array<float, kMaxFighters> touchedAt_{};
+    int beatHits_{0}, beatTurns_{0}, mapEventIn_{1};
+    float mapTick_{0};
+    void StartMapEvent();
+    void StepMapEvent(const std::vector<int>& people, float dt);
+    void MoveInMapEvent(const Fighter& f, Stats& s) const;
+    void GiveBack();
+    // look: 0 meteor, 1 lightning, 2 spikes, 3 tentacle, 4 geyser, 5 bomb, 7 plant, 8 fire, 9 worm, 10 cow, -1 nothing
     struct Rock { Vector2 at; float time; bool bolt{false}; int owner{-1}; int look{0}; float radius{60}, damage{44}; };
     int lastGiant_{0};
     std::vector<Rock> meteors_;
@@ -445,6 +495,9 @@ private:
     std::vector<int> pastHazards_;
     std::unique_ptr<class BotBrain> brain_;
 };
+
+// The keys that take a body from one place of the map to the next one.
+void FollowLink(const world::Map& map, const NavGraph& nav, const Body& body, int from, int to, NavGraph::Move move, float& jumpRelease, FighterInput& in);
 
 // Decides the input of every bot.
 class BotBrain {
@@ -463,6 +516,13 @@ private:
         float lootAfter{0}, roamT{0}, itemT{0};
         Vector2 roam{};
         Vector2 wobble{}, lastPos{}, heading{};
+        // Going up and down in the same place is noticed and given up.
+        float watchT{0}, x0{0}, x1{0}, turnY{0}, calmT{0}, holdT{0}, stepT{9}, stepX{0};
+        int turns{0}, way{0}, stepWay{0};
+        // What it is after, and for how long it will not change its mind.
+        enum class Aim : uint8_t { None, Chest, Drop, Enemy, Roam } after{Aim::None};
+        int afterId{-1};
+        float keepT{0};
         FighterInput in{};
     };
     // Many bots head for the same places: each route is worked out once.

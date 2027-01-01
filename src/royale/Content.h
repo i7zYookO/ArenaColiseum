@@ -13,7 +13,7 @@ inline constexpr int kColorCount = 8;
 // Everybody shares one body. The clothes are parts of the sets (0 to 15 and
 // 17 to 66), the plain ones (kBasePart) or drawn by the player (kOwnPart). They never help.
 inline constexpr int kBasePart = kCharacterCount, kPartCount = kBasePart + 51, kFirstCreatureLook = 100, kOwnPart = 255, kSkinCount = 9;
-inline constexpr int kBackCount = 17, kTrailCount = 17;  // 0 is nothing
+inline constexpr int kBackCount = 17, kTrailCount = 27;  // 0 is nothing
 inline constexpr int kSpriteW = 14, kSpriteH = 13, kHeadRows = 9;  // then the chest; two more letters colour the leg and the boot
 inline constexpr int kSpriteLetters = kSpriteW * kSpriteH + 2;
 struct Outfit {
@@ -27,7 +27,7 @@ struct Outfit {
 extern const char* const kSpriteInks;  // letters a drawing may use, '.' first
 Outfit CleanOutfit(Outfit o);          // fixes whatever comes from a file or the network
 
-inline constexpr float kBaseHp = 200, kBaseShield = 90;
+inline constexpr float kBaseHp = 200, kBaseShield = 250;
 
 enum class Rarity : uint8_t { Common, Uncommon, Rare, Epic, Legendary };
 enum class WeaponClass : uint8_t { Pistol, Smg, Rifle, MachineGun, Shotgun, Precision, Heavy, Explosive, Grenade, Thrown, Energy, Exotic, Count };
@@ -85,7 +85,7 @@ struct WeaponDef {
     int burst;         // shots per trigger pull
     Element element;
     float elementChance;
-    float homing;      // turn rate, radians/s
+    float homing;      // turn rate, radians/s; only the legendary ones have it
     uint32_t flags;
     uint8_t art;       // silhouette used by the renderer
     Color main, accent;
@@ -104,7 +104,7 @@ float WeaponDps(const WeaponDef& w);  // damage per second counting reloads
 
 enum Perk : uint8_t {
     P_FireRate, P_Damage, P_Range, P_Bounce, P_Pierce, P_Multishot, P_Mag, P_Reload, P_BigShots, P_Crit,
-    P_CritDamage, P_Homing, P_Explosive, P_Knock, P_Accuracy,
+    P_CritDamage, P_LaserSight, P_Explosive, P_Knock, P_Accuracy,
     P_Fire, P_Ice, P_Shock, P_Poison, P_Element, P_Chain,
     P_ShieldCap, P_ShieldSize, P_ShieldRegen, P_Mirror, P_ShieldSpikes,
     P_Jump, P_JumpHeight, P_Speed, P_DashCooldown, P_DashCharge, P_DashGhost, P_DashFire, P_Glide, P_Stomp,
@@ -199,10 +199,10 @@ struct Stats {
     float damage{1}, fireRate{1}, reload{1}, mag{1}, range{1}, size{1}, spread{1}, knock{1};
     int bounces{0}, pierce{0}, extraShots{0};
     float critChance{0.04f}, critDamage{1.8f};
-    float homing{0}, explosiveChance{0};
+    float explosiveChance{0};
     float fire{0}, ice{0}, shock{0}, poison{0}, elementPower{1};
     int chain{2};
-    float shieldMax{kBaseShield}, shieldSize{1.2f}, shieldRegen{1}, mirror{0}, shieldSpikes{0};
+    float shieldMax{kBaseShield}, shieldSize{1.5f}, shieldRegen{1}, mirror{0}, shieldSpikes{0};
     int jumps{1};
     float jump{1}, speed{1}, dashCooldown{1};
     int dashCharges{1};  // everybody has one, slow to come back

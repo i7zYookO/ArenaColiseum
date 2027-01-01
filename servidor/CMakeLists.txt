@@ -25,7 +25,7 @@ if(NOT WIN32)
 endif()
 find_package(Threads REQUIRED)
 set(RULES)
-foreach(name Content Weapons Perks Arenas ArenaWorlds ArenaFile Match Powers Creatures Chaos Bots Session)
+foreach(name Content Weapons Perks Arenas ArenaWorlds ArenaFile Match Powers Creatures Chaos MapEvents Bots Session)
   list(APPEND RULES "${ROOT}/src/royale/${name}.cpp")
 endforeach()
 add_library(reglas STATIC ${RULES} ${ROOT}/src/world/Map.cpp ${ROOT}/src/world/Collision.cpp ${ROOT}/src/server/SinPantalla.cpp ${ROOT}/src/server/Server.cpp

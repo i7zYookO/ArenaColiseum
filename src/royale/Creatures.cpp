@@ -32,7 +32,7 @@ constexpr CreatureDef kCreatures[K_COUNT] = {
     {"Reina Avispa","Vuela, pica en picada y llueve aguijones",460,1.7f,.75f,1.0f,10,R::Rare,3,{7,62,58},{S_Rain,S_Dive,S_Fan,S_Dive,S_Ring},3.6f,true,1},
     {"Caballero Oscuro","Embiste y devuelve las balas",760,1.8f,.85f,.75f,11,R::Epic,5,{19,101,22},{S_Charge,S_Slash,S_Guard,S_Charge,S_Slash},3.8f,false,1},
     {"Bruja del Pantano","Charcos de veneno por todas partes",480,1.6f,.62f,.8f,12,R::Rare,2,{117,45,114},{S_Puddles,S_Rain,S_Bubbles,S_Puddles,S_Blink},3.8f,false,1},
-    {"Centinela MK-9","Rayos en cruz y misiles guiados",820,2.0f,.8f,.6f,13,R::Epic,0,{138,133,79},{S_Cross,S_Missiles,S_Laser,S_Missiles,S_Cross},4.2f,false,1},
+    {"Centinela MK-9","Rayos en cruz y abanicos de cohetes",820,2.0f,.8f,.6f,13,R::Epic,0,{138,133,79},{S_Cross,S_Missiles,S_Laser,S_Missiles,S_Cross},4.2f,false,1},
     {"Minotauro","Embestidas que atraviesan paredes",860,2.1f,.9f,.85f,14,R::Epic,1,{125,31,125},{S_Charge,S_Charge,S_Stomp,S_Spikes,S_Roar},3.4f,false,1},
     {"Capitán Fantasma","Cañonazos y un gancho muy largo",680,1.8f,.8f,.8f,15,R::Epic,5,{83,56,83},{S_Cannons,S_Pull,S_Cannons,S_Slash,S_Mines},4.0f,false,1},
     {"Yeti","Congela todo lo que respira",780,2.1f,.85f,.7f,16,R::Epic,5,{116,116,29},{S_Nova,S_Boulders,S_Stomp,S_Nova,S_Roar},4.0f,false,1},
@@ -58,6 +58,10 @@ constexpr CreatureDef kCreatures[K_COUNT] = {
     {"KRAKEN DE LAS NUBES","Tentáculos que brotan bajo tus pies",2700,8.5f,.85f,1,3,R::Legendary,4,{45,45,45},{S_Tentacles,S_Ink,S_Tentacles,S_Pull,S_Ink},2.3f,true,1.4f},
     {"ARAÑA TITÁNICA","Telarañas, crías y mucha paciencia",2400,5.5f,.85f,1,3,R::Legendary,4,{45,45,45},{S_Eggs,S_Rain,S_Slam,S_Fan,S_Slam},2.2f,true,2.2f},
     {"GELATINA COLOSAL","Aplasta media arena y se parte en cuatro",2800,8,.85f,1,3,R::Legendary,2,{45,45,45},{S_Slam,S_Balls,S_Slam,S_Puddles,S_Ring},2.2f,true,1.7f},
+    {"LA PARCA","Su guadaña corta el aire y te roba la vida",2300,9,.85f,1,3,R::Legendary,5,{45,45,45},{S_Slash,S_Drain,S_Skulls,S_Slash,S_Summon},2.1f,true,1.2f},
+    {"HIDRA VENENOSA","Tres cabezas que escupen veneno a la vez",2800,8,.85f,1,3,R::Legendary,2,{45,45,45},{S_Breath,S_Fan,S_Puddles,S_Breath,S_Rain},2.3f,true,1.8f},
+    {"MECA EMPERADOR","Puños cohete, misiles y rayos en cruz",2700,8,.82f,1,3,R::Legendary,0,{45,45,45},{S_Missiles,S_Fist,S_Cross,S_Clap,S_Laser},2.3f,true,1.6f},
+    {"BALLENA ESTELAR","Nada por el cielo y cae con todo su peso",2900,5.5f,.85f,1,3,R::Legendary,0,{45,45,45},{S_Slam,S_Bubbles,S_Shards,S_Slam,S_Nova},2.4f,true,3.0f},
 };
 static_assert(kCreatures[K_COUNT - 1].name != nullptr, "every creature must be described");
 
@@ -74,6 +78,7 @@ int Ammunition(int kind, int special) {
         case K_Spider: return W_Web;
         case K_Phoenix: case K_Sun: case K_Dragon: return W_Flame;
         case K_Moon: return W_Moon;
+        case K_Hydra: return W_Toxic;
         case K_Skull: return special == S_Breath ? W_Flame : W_Skull;
         case K_Eye: return W_Bubble;
         case K_TimeMage: case K_Electra: return W_Light;
@@ -297,8 +302,8 @@ void Match::Perform(int slot, int special, Vector2 target) {
         case S_Spikes:
             for (int k = 1; k <= 7; ++k) for (int side = -1; side <= 1; side += 2) rock(floorAt({feet.x + side * k * 26.0f, feet.y - 34}), .12f * k, 2, 24, 30);
             break;
-        case S_Skulls: for (int i = 0; i < (big ? 9 : 5); ++i) throwIt(W_Skull, c, Vector2Rotate({0, -1}, (i - (big ? 4 : 2)) * .5f)); break;
-        case S_Bats: for (int i = 0; i < 6; ++i) throwIt(W_Bat, c, Vector2Rotate({0, -1}, (i - 2.5f) * .55f)); break;
+        case S_Skulls: for (int i = 0; i < (big ? 9 : 5); ++i) throwIt(W_Skull, c, Vector2Rotate(dir, (i - (big ? 4 : 2)) * .24f)); break;
+        case S_Bats: for (int i = 0; i < 6; ++i) throwIt(W_Bat, c, Vector2Rotate(dir, (i - 2.5f) * .3f)); break;
         case S_Guard: last(2.4f); break;
         case S_Fan: fan(big ? 11 : 9, big ? 1.5f : 1.1f, ammo, ammo < kWeaponCount ? 1.6f : 1.0f); break;
         case S_Cross: last(big ? 3.2f : 2.4f); break;
@@ -306,13 +311,13 @@ void Match::Perform(int slot, int special, Vector2 target) {
         case S_Dive: last(big ? .8f : .55f); break;
         case S_Storm: last(big ? 3.0f : 2.0f); break;
         case S_Burrow: last(1.0f); break;
-        case S_Slash: if (f.kind == K_Samurai) fan(3, .7f, W_Crescent, 1); else { throwIt(W_Crescent, c, dir, 1.1f); throwIt(W_Crescent, c, Vector2Rotate(dir, .25f), .8f); } break;
+        case S_Slash: if (f.kind == K_Samurai) fan(3, .7f, W_Crescent, 1); else if (big) fan(7, 1.5f, W_Crescent, 1.3f); else { throwIt(W_Crescent, c, dir, 1.1f); throwIt(W_Crescent, c, Vector2Rotate(dir, .25f), .8f); } break;
         case S_Puddles: lob(big ? 12 : 7, W_Toxic, 1.3f); for (size_t k = shots.size(); k-- > 0 && shots.size() - k <= static_cast<size_t>(big ? 12 : 7);) shots[k].vel = Vector2Scale(shots[k].vel, 6 + rng.Unit() * 5); break;
         case S_Cannons: for (int i = 0; i < 5; ++i) throwIt(W_Cannon, c, Vector2Rotate(Direction({dir.x, dir.y - .25f}), (i - 2) * .16f)); break;
         case S_Slow: reach(big ? 520.0f : 260.0f, [&](int i, Fighter& o) { o.frozen = std::max(o.frozen, 2.6f); Hurt(i, 6, slot, c, 0, -1); }); Emit(EventType::Spikes, slot, 2, c, {}, big ? 520.0f : 260.0f); break;
         case S_Bubbles: for (int i = 0; i < (big ? 16 : 9); ++i) throwIt(W_Bubble, c, Vector2Rotate(dir, rng.Signed() * 1.3f)); break;
         case S_Boulders: for (int i = 0; i < 3; ++i) throwIt(f.kind == K_Yeti ? W_Snowball : W_Cannon, {c.x, c.y - 10}, Vector2Rotate(Direction({dir.x, dir.y - .35f}), (i - 1) * .2f), 1.1f); break;
-        case S_Missiles: for (int i = 0; i < (big ? 10 : 6); ++i) throwIt(W_Missile, {c.x, c.y - 6}, Vector2Rotate({0, -1}, (i - (big ? 4.5f : 2.5f)) * .3f), .8f); break;
+        case S_Missiles: for (int i = 0; i < (big ? 10 : 6); ++i) throwIt(W_Missile, {c.x, c.y - 6}, Vector2Rotate(dir, (i - (big ? 4.5f : 2.5f)) * .2f), .8f); break;
         case S_Drain: last(2.0f); break;
         case S_Breath: last(1.7f); break;
         case S_Gaze: last(1.9f); f.goingA -= .85f; break;
@@ -399,6 +404,10 @@ void Match::StepGoing(int slot, float dt) {
         case S_Drain:
             if (tick) {
                 every(.25f);
+                if (big) {  // from everybody around at once
+                    for (int i = 0, n = 0; i < kContestants && n < 6; ++i) { const Fighter& o = fighters[static_cast<size_t>(i)]; if (!o.active || !o.alive || Vector2Distance(o.Center(), c) > 330) continue; ++n; Emit(EventType::Chain, slot, i, c, o.Center()); Hurt(i, 8, slot, c, 0, -1); f.hp = std::min(f.stats.maxHp, f.hp + 10); }
+                    break;
+                }
                 const int t = NearestEnemy(c, slot, 230, true);
                 if (t >= 0) { Emit(EventType::Chain, slot, t, c, fighters[static_cast<size_t>(t)].Center()); Hurt(t, 8, slot, c, 0, -1); f.hp = std::min(f.stats.maxHp, f.hp + 14); }
             }
@@ -408,6 +417,7 @@ void Match::StepGoing(int slot, float dt) {
                 every(.055f);
                 const float sweep = std::sin(f.goingT * 5) * .38f;
                 const Vector2 way = Vector2Rotate({1, 0}, f.goingA + sweep + rng.Signed() * .06f);
+                if (f.kind == K_Hydra) { for (int k = 0; k < 2; ++k) { const int head = rng.Range(0, 2); SpawnShot(slot, ammo, {c.x + f.body.facing * (72.0f + head * 28), c.y - 92 + head * 38}, Vector2Rotate(way, (head - 1) * .22f), .65f, false, true); } break; }  // from the three mouths
                 SpawnShot(slot, ammo, Vector2Add(c, Vector2Scale(way, kBodySize.y * f.scale * .4f)), way, .7f, false, true);
             }
             break;
@@ -473,6 +483,9 @@ void Match::StepGiant(int slot, float dt) {
         case K_Eye: case K_Sun: case K_Moon: goal.x += goal.x > c.x ? -130.0f : 130.0f; goal.y -= 56; pace = 58; break;
         case K_Kraken: goal.y -= 85; pace = 52; break;
         case K_Jelly: goal.y -= 45; pace = 70; break;
+        case K_Reaper: goal.x += goal.x > c.x ? -95.0f : 95.0f; goal.y -= 40; pace = f.going == S_Drain ? 40.0f : 88.0f; break;
+        case K_Hydra: goal.x += goal.x > c.x ? -120.0f : 120.0f; goal.y -= 50; pace = 72; break;
+        case K_Whale: goal.x += std::cos(time * .55f) * 300; goal.y += -72 + std::sin(time * 1.1f) * 50; pace = 130; turn = 1.4f; break;
         default: if (target >= 0) goal.x += goal.x > c.x ? -130.0f : 130.0f; goal.y -= 50; break;
     }
     const float speed = f.kind == K_Dragon ? pace : f.windup > 0 ? 14.0f : f.invulnerable > 0 ? 150.0f : pace;
@@ -484,10 +497,11 @@ void Match::StepGiant(int slot, float dt) {
     }
     f.body.pos.x = std::clamp(f.body.pos.x, wide * .5f + 20, std::max(wide * .5f + 21, w - wide * .5f - 30));
     f.body.pos.y = std::clamp(f.body.pos.y, std::min(tall + 8, h - 60), h - 44);
-    f.body.facing = f.kind == K_Dragon ? (f.body.vel.x > 0 ? 1 : -1) : goal.x > c.x ? 1 : -1; f.body.onGround = false;
+    f.body.facing = f.kind == K_Dragon || f.kind == K_Whale ? (f.body.vel.x > 0 ? 1 : -1) : goal.x > c.x ? 1 : -1; f.body.onGround = false;
     if (target >= 0) f.aim = fighters[static_cast<size_t>(target)].Center();
+    if (target >= 0 && (f.kind == K_Reaper || f.kind == K_Hydra)) f.body.facing = f.aim.x > c.x ? 1 : -1;
 
-    const bool breaks = f.kind == K_Colossus || f.kind == K_Skull || f.kind == K_Jelly || f.kind == K_Sun;
+    const bool breaks = f.kind == K_Colossus || f.kind == K_Skull || f.kind == K_Jelly || f.kind == K_Sun || f.kind == K_Mecha || f.kind == K_Whale;
     if (breaks && (f.droneCooldown[1] -= dt) <= 0) {
         f.droneCooldown[1] = f.kind == K_Colossus ? .13f : .3f;
         Dig({c.x + rng.Signed() * wide * .5f, c.y + rng.Signed() * tall * .5f}, 32);

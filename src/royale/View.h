@@ -23,6 +23,7 @@ public:
     void Update(const Match& m, int me, Vector2 mouse, float dt);
     void DrawWorld(const Match& m, int me);
     void DrawHud(const Match& m, int me, Vector2 mouse, bool showScores);
+    bool OnBoard(const Match& m) const;  // the entrance, seen from above
     void DrawBackdrop(Theme theme, Vector2 scroll, float time, float w = kViewW, float h = kViewH);
     int Width() const { return vw_; }   // part of the canvas in use: grows with the powers of the eyes
     int Height() const { return vh_; }
@@ -66,6 +67,10 @@ private:
     void Burst(Vector2 at, int n, Color color, float speed, float life, float gravity = 300, float size = 2, bool glow = false);
     void DrawFighter(const Match& m, int i, int me);
     void DrawShot(const Match& m, const Shot& s);
+    void DrawBoard(const Match& m, int me);
+    void DrawIntro(const Match& m, int me);
+    void HearIntro(const Match& m, int me, float dt);
+    float landT_{0}, introAt_{0}; int introN_{0};
     void DrawOffers(const Match& m, const Fighter& f);
     void DrawFound(const Match& m, int me);  // large card of what E would take
     void DrawStats(const Fighter& f, float x, float y);
@@ -102,6 +107,11 @@ private:
     void DrawGiant(const Match& m, int slot);
     void MoveGiant(const Match& m, int slot, float dt);
     void DrawWeather(const Match& m, Vector2 corner);  // inside the world
+    void MoveMapEvent(const Match& m, float dt);       // the event that only this arena has
+    void DrawMapEvent(const Match& m, int me, Vector2 corner);
+    bool DrawMapRock(const Rock& r);
+    void DrawMapStrike(const Strike& s);
+    int beatSeen_{-1};
     void DrawVeil(const Match& m, int me, Vector2 corner);
     void DrawLinks();
     float linksBottom_{78};

@@ -8,7 +8,7 @@ namespace ac::app {
 using namespace royale;
 namespace {
 Color Alpha(Color c, float a) { c.a = static_cast<unsigned char>(c.a * std::clamp(a, 0.0f, 1.0f)); return c; }
-const Color kGroupColors[3] = {{120, 190, 255, 255}, {110, 226, 140, 255}, {255, 110, 100, 255}};
+const Color kGroupColors[4] = {{120, 190, 255, 255}, {110, 226, 140, 255}, {255, 110, 100, 255}, {190, 130, 255, 255}};
 }  // namespace
 
 // What there is of each kind. Section 0 is everything.
@@ -181,7 +181,8 @@ void Coliseum::ArsenalPage() {
         Title(HazardName(k), mid, side.y + 50, TextWidth(HazardName(k), 20) > 150 ? 10 : 20, Align::Center, WHITE, kGroupColors[g]);
         Text(HazardGroupName(static_cast<HazardGroup>(g)), mid, side.y + 110, 10, kGroupColors[g], Align::Center);
         Wrapped(HazardHint(k), {side.x + 12, side.y + 132, 148, 60}, 10, {226, 220, 244, 255}, Align::Center);
-        Wrapped("Los eventos salen al azar en el modo Caos y los locutores avisan antes.", {side.x + 12, side.y + 216, 148, 48}, 10, ink::Dim, Align::Center);
+        std::string home; for (int a = 0; a < kBigArenas && home.empty(); ++a) if (MapEvent(arenas_[static_cast<size_t>(a)].theme) == k) home = arenas_[static_cast<size_t>(a)].map.name;
+        Wrapped(home.empty() ? "Los eventos salen al azar en el modo Chaos y los locutores avisan antes." : ("Solo pasa en " + home + ".").c_str(), {side.x + 12, side.y + 216, 148, 48}, 10, ink::Dim, Align::Center);
     }
 }
 }  // namespace ac::app

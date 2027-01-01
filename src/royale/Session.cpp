@@ -14,9 +14,9 @@ public:
     template <typename T> void Raw(T v) { const size_t at = bytes.size(); bytes.resize(at + sizeof(T)); std::memcpy(bytes.data() + at, &v, sizeof(T)); }
     void U8(int v) { Raw(static_cast<uint8_t>(std::clamp(v, 0, 255))); }
     void U16(float v) { Raw(static_cast<uint16_t>(std::clamp(v, 0.0f, 65535.0f))); }
-    // Places reach 7600 px, with a margin outside of the map; ways are signed and coarser.
+    // Places reach 10400 px, with a margin outside of the map; ways are signed and coarser.
     void Pos(Vector2 p) { Place(p.x); Place(p.y); }
-    void Place(float v) { Raw(static_cast<uint16_t>(std::clamp(std::round((v + 512) * 8), 0.0f, 65535.0f))); }
+    void Place(float v) { Raw(static_cast<uint16_t>(std::clamp(std::round((v + 512) * 6), 0.0f, 65535.0f))); }
     void Way(Vector2 p) { for (float v : {p.x, p.y}) Raw(static_cast<int16_t>(std::clamp(std::round(v * 4), -32767.0f, 32767.0f))); }
 };
 class Reader {
@@ -26,7 +26,7 @@ public:
     template <typename T> T Raw() { T v{}; if (at_ + sizeof(T) > bytes_.size()) { ok = false; return v; } std::memcpy(&v, bytes_.data() + at_, sizeof(T)); at_ += sizeof(T); return v; }
     int U8() { return Raw<uint8_t>(); }
     float U16() { return Raw<uint16_t>(); }
-    float Place() { return Raw<uint16_t>() / 8.0f - 512; }
+    float Place() { return Raw<uint16_t>() / 6.0f - 512; }
     Vector2 Pos() { const float x = Place(); return {x, Place()}; }
     Vector2 Way() { const float x = Raw<int16_t>() / 4.0f; return {x, Raw<int16_t>() / 4.0f}; }
     float Real() { const float v = Raw<float>(); if (!std::isfinite(v)) ok = false; return std::isfinite(v) ? v : 0; }
@@ -66,7 +66,7 @@ std::vector<uint8_t> WriteSnapshot(const Match& m, int viewer, uint32_t tick) { 
 std::vector<uint8_t> WriteSnapshot(const Match& m, int viewer, uint32_t tick, Vector2 eye, const Pings& pings) {
     Writer w;
     w.U8(static_cast<int>(net::PacketType::Snapshot));
-    w.Raw(tick); w.Raw(m.time);
+    w.Raw(tick); w.Raw(m.time); w.U8(static_cast<int>(std::ceil(m.intro * 30)));
     w.U8((m.over ? 1 : 0) | (m.zone.shrinking ? 2 : 0) | (m.zone.phase << 2)); w.U8(m.winner < 0 ? 255 : m.winner);
     w.Raw(m.zone.radius); w.Raw(m.zone.fromRadius); w.Raw(m.zone.nextRadius); w.Raw(m.zone.timer); w.Raw(m.zone.duration);
     w.Pos(m.zone.center); w.Pos(m.zone.fromCenter); w.Pos(m.zone.nextCenter);
@@ -144,7 +144,7 @@ std::vector<uint8_t> WriteSnapshot(const Match& m, int viewer, uint32_t tick, Ve
         const Vector2 from = IsGiant(f.kind) ? f.Heart() : f.Center();
         w.Raw(static_cast<uint8_t>(Turn(std::atan2(f.aim.y - from.y, f.aim.x - from.x))));
         w.U8(static_cast<int>(std::ceil(f.hp / std::max(1.0f, f.stats.maxHp) * 255))); w.U8(static_cast<int>(f.shield / std::max(1.0f, f.stats.shieldMax) * 255));
-        w.U8(f.WeaponId()); w.U8(std::min(63, static_cast<int>(f.stats.shieldSize * 20)) | (std::min(3, f.stats.drones + (f.supportDrones > 0 ? 2 : 0)) << 6));
+        w.U8(f.WeaponId()); w.U8(std::min(63, static_cast<int>(f.stats.shieldSize * 16 + .5f)) | (std::min(3, f.stats.drones + (f.supportDrones > 0 ? 2 : 0)) << 6));
         if (i >= kContestants) { w.U8(f.going); w.U8(static_cast<int>(std::lround(f.scale * 16))); }
     }
     return w.bytes;
@@ -157,7 +157,7 @@ bool ReadSnapshot(Match& m, int me, const std::vector<uint8_t>& bytes, uint32_t&
     if (!r.ok || (lastTick && static_cast<int32_t>(tick - lastTick) <= 0)) return false;
     m.tracks.resize(kMaxFighters);
     const double now = tick / 60.0;
-    m.time = r.Real();
+    m.time = r.Real(); m.intro = r.U8() / 30.0f;
     const int flags = r.U8(), winner = r.U8();
     m.over = flags & 1; m.zone.shrinking = (flags & 2) != 0; m.zone.phase = flags >> 2; m.winner = winner < kContestants ? winner : -1;
     m.zone.radius = r.Real(); m.zone.fromRadius = r.Real(); m.zone.nextRadius = r.Real(); m.zone.timer = r.Real(); m.zone.duration = std::max(.01f, r.Real());
@@ -243,7 +243,7 @@ bool ReadSnapshot(Match& m, int me, const std::vector<uint8_t>& bytes, uint32_t&
         track.Add(p); f.net = p.pos;
         f.hp = hp * f.stats.maxHp; f.shield = shield * f.stats.shieldMax; f.shieldUp = (s & 4) != 0;
         f.burn = e & 1 ? .2f : 0; f.poison = e & 2 ? .2f : 0; f.frozen = e & 4 ? .2f : 0; f.invulnerable = e & 8 ? .2f : 0; f.adrenaline = e & 16 ? .2f : 0;
-        f.stats.shieldSpikes = e & 64 ? 1.0f : 0; f.stats.dashFire = (e & 128) != 0; f.stats.shieldSize = (extra & 63) / 20.0f; f.stats.drones = extra >> 6;
+        f.stats.shieldSpikes = e & 64 ? 1.0f : 0; f.stats.dashFire = (e & 128) != 0; f.stats.shieldSize = (extra & 63) / 16.0f; f.stats.drones = extra >> 6;
         f.reloadTime = e & 32 ? .3f : 0; f.reloadTotal = .6f;
         f.hand = 0; f.weapons[0] = static_cast<int16_t>(weapon);
         if (i >= kContestants) { f.going = static_cast<uint8_t>(going); f.scale = std::max(.4f, scale); }
@@ -319,7 +319,8 @@ bool ReadEvents(const std::vector<uint8_t>& bytes, std::vector<Event>& out) {
 
 void Session::StartOffline(const Arena& arena, const MatchConfig& config, const Identity& me) {
     Leave();
-    match.Start(arena, config, {PlayerEntry{me.name, me.outfit, me.color, true}});
+    MatchConfig play = config; play.intro = intro;
+    match.Start(arena, play, {PlayerEntry{me.name, me.outfit, me.color, true}});
     me_ = 0; playing_ = started = true; accumulator_ = 0;
 }
 
@@ -418,7 +419,7 @@ void Session::HostStart(const MatchConfig& config) {
     if (client_ && Boss()) { SendOrder(net::OrderKind::Start, config); return; }
     if (!host_ || config.arena >= static_cast<int>(arenas_.size())) return;
     lobby_ = config;
-    MatchConfig play = config; Rng rng(config.seed);
+    MatchConfig play = config; Rng rng(config.seed); play.intro = intro;
     if (play.arena < 0) play.arena = AnyArena(play.mode, rng, lastArena_);
     lastArena_ = play.arena;
     if (const int n = host_->GetPlayerCount(), places = MostFighters(play.mode); IsSmall(play.mode) && n > places) {  // take turns
@@ -505,6 +506,7 @@ void Session::Poll() {
         if (own ? !hasCustom_ : start.arena >= kArenaCount) { error_ = "No llegó el mapa del anfitrión. Vuelve a entrar"; Leave(); return; }
         const Arena& arena = own ? custom_ : arenas_[start.arena];
         MatchConfig config; config.arena = start.arena; config.seed = start.seed; config.skill = static_cast<BotSkill>(std::min<int>(start.skill, 2)); config.totalFighters = start.fighters; ReadMode(start.mode, config);
+        config.intro = true;  // the first news of the host says how much is left
         std::vector<PlayerEntry> people(net::MAX_PLAYERS);
         for (int i = 0; i < net::MAX_PLAYERS; ++i) if ((lobby.activePlayerMask >> i) & 1) people[i] = {lobby.names[i], FromWire(lobby.outfits[i]), lobby.colors[i], true};
         match.Start(arena, config, people, true);
@@ -615,7 +617,7 @@ void Session::StepClient(const FighterInput& mine) {
     Fighter& f = match.fighters[me_];
     if (f.epoch != epoch_) { epoch_ = f.epoch; f.body = {}; f.body.pos = f.net; }
     f.aim = mine.aim;
-    if (f.alive && !match.over) {
+    if (f.alive && !match.over && match.intro <= 0) {
         const Stats moving = match.MovingStats(me_);
         const float slow = (f.frozen > 0 ? .5f : 1.0f) * (f.shieldUp ? .72f : 1.0f);
         const uint32_t ev = MoveBody(match.map, f.body, mine, moving, slow, kStep);

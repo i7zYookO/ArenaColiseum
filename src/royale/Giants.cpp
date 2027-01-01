@@ -24,6 +24,10 @@ Mood MoodOf(int kind) {
         case K_Kraken: return {{190, 80, 220, 50}, {130, 190, 255, 255}, 56};
         case K_Spider: return {{255, 60, 70, 40}, {200, 200, 220, 255}, 40};
         case K_Jelly: return {{110, 255, 130, 60}, {150, 255, 160, 255}, 60};
+        case K_Reaper: return {{80, 200, 255, 60}, {130, 236, 255, 255}, 50};
+        case K_Hydra: return {{140, 255, 70, 50}, {170, 255, 90, 255}, 60};
+        case K_Mecha: return {{255, 90, 70, 56}, {255, 210, 90, 255}, 56};
+        case K_Whale: return {{110, 150, 255, 70}, {220, 230, 255, 255}, 84};
         default: return {{255, 110, 40, 60}, {255, 170, 70, 255}, 60};
     }
 }
@@ -39,8 +43,9 @@ void Limb(Vector2 a, Vector2 b, float ra, float rb, Color c) {
 void View::MoveGiant(const Match& m, int i, float dt) {
     const Fighter& f = m.fighters[i]; Anim& a = anim_[i];
     const Vector2 c = f.Heart(); const float beat = time_ * 1.7f;
-    const bool hands = f.kind == K_Colossus || f.kind == K_Skull;
+    const bool hands = f.kind == K_Colossus || f.kind == K_Skull || f.kind == K_Mecha;
     a.idle += dt; a.last = c;
+    if (f.kind == K_Reaper) { a.slam = std::max(0.0f, a.slam - dt); for (const Warning& w : warnings_) if (w.slot == i && w.kind == S_Slash && w.time < .06f) a.slam = .5f; }
     a.wing += dt * (f.going == S_Dive ? 16.0f : 6.0f + std::min(4.0f, Vector2Length(f.body.vel) * .02f));
     if (hands) {
         const float wide = f.kind == K_Skull ? 112.0f : 98.0f;
@@ -212,9 +217,45 @@ void View::DrawGiant(const Match& m, int slot) {
             paint(body, c, 0, left, 1 + wob, 1 - wob);
             break;
         }
+        case K_Reaper: {
+            const bool cut = f.going == S_Drain || f.windup > 0; float swing = -18 + 8 * std::sin(time_ * 1.8f);
+            for (const Warning& x : warnings_) if (x.slot == slot && x.kind == S_Slash) swing = Lerp(-18, -95, std::min(1.0f, (x.max - x.time) * 2.2f));
+            if (a.slam > 0) swing = Lerp(110, -95, a.slam / .5f);
+            const Vector2 hold{c.x + side * 50, c.y + 8};
+            paint(body, c, 0, left); paint(part, hold, swing * side, !left);
+            for (int s = -1; s <= 1; s += 2) { const Vector2 h = s > 0 ? hold : Vector2{c.x - side * 36, c.y + 24}; DrawCircleV(h, 8, kInk); DrawCircleV(h, 6.5f, {232, 222, 192, 255}); for (int k = 0; k < 3; ++k) DrawRectangleRec({h.x - 5 + k * 4, h.y + 4, 2.5f, 6}, {232, 222, 192, 255}); }
+            for (int s = -1; s <= 1; s += 2) glow({c.x + s * 7, c.y - 33}, cut ? 22.0f : 13 + 4 * beat, {90, 230, 255, 200});
+            break;
+        }
+        case K_Hydra: {
+            paint(body, c, 0, left);
+            for (int k = 2; k >= 0; --k) {  // each neck on its own
+                const float t = time_ * 1.9f + k * 2.1f; const Vector2 root{c.x + side * (18 + k * 9.0f), c.y - 22};
+                Vector2 to = Vector2Normalize(Vector2Subtract(f.aim, root)); if (Vector2Length(to) < .5f) to = {side, 0};
+                const Vector2 head{root.x + side * (30 + k * 20.0f) + 9 * std::sin(t) + to.x * 10, root.y - 74 + k * 38 + 8 * std::cos(t * 1.3f) + to.y * 12}, bend{root.x + side * (-8 + k * 6.0f) + 8 * std::sin(t + 1), (root.y + head.y) * .5f - 8};
+                Vector2 last = root;
+                for (int pass = 0; pass < 2; ++pass) { last = root; for (int i = 0; i <= 16; ++i) { const float q = i / 16.0f; const Vector2 p{(1 - q) * (1 - q) * root.x + 2 * q * (1 - q) * bend.x + q * q * head.x, (1 - q) * (1 - q) * root.y + 2 * q * (1 - q) * bend.y + q * q * head.y}; const float r = 12 - q * 4; DrawCircleV(p, r + (pass ? 0.0f : 1.4f), pass ? f.hurt > .06f ? Color{255, 160, 150, 255} : i % 2 ? Color{70, 158, 84, 255} : Color{88, 178, 98, 255} : kInk); if (pass) DrawCircleV({p.x + side * r * .4f, p.y + 2}, r * .4f, {214, 214, 130, 255}); } }
+                const bool flip = to.x < 0; float turn = std::atan2(to.y, to.x) * RAD2DEG; if (flip) turn += 180; turn = turn > 180 ? turn - 360 : turn;
+                paint(part, head, std::clamp(turn, -50.0f, 50.0f), flip);
+                if (f.going == S_Breath || f.windup > 0) glow({head.x + to.x * 24, head.y + to.y * 24}, 26 + 8 * beat, {150, 255, 80, 210});
+            }
+            top -= 62;
+            break;
+        }
+        case K_Mecha:
+            glow({c.x, c.y + 62}, 60 + 14 * beat, {255, 170, 60, 200}); paint(body, c, std::clamp(f.body.vel.x * .07f, -8.0f, 8.0f), false);
+            glow({c.x, c.y - 1}, 26 + 12 * beat, {255, 226, 110, 220}); for (int s = -1; s <= 1; s += 2) glow({c.x + s * 10, c.y - 39}, 13 + 3 * beat, {255, 70, 70, 220});
+            break;
+        case K_Whale: {
+            const float roll = f.going == S_Slam ? 0.0f : std::clamp(f.body.vel.y * .18f, -16.0f, 16.0f) * side;
+            for (int k = 0; k < 9; ++k) { const float q = std::fmod(time_ * .5f + k / 9.0f, 1.0f); glow({c.x - side * (90 + 70 * q), c.y + 16 * std::sin(k * 2.0f + time_)}, 12 * (1 - q) + 3, {170, 200, 255, 200}); }
+            paint(body, c, roll + 2 * std::sin(time_ * 1.4f), left, 1, 1 + .02f * std::sin(time_ * 2));
+            if (std::fmod(time_, 3.4f) < .9f) { const float q = std::fmod(time_, 3.4f) / .9f; for (int k = 0; k < 9; ++k) DrawCircleV({c.x + side * 42 + (k - 4) * 4.4f * q, c.y - 46 - 42 * std::sin(q * PI) + std::abs(k - 4) * 5.0f * q}, 3, Color{190, 224, 255, static_cast<unsigned char>(230 * (1 - q))}); }
+            break;
+        }
         default: paint(body, c, 0, left); break;
     }
-    if (f.kind == K_Colossus || f.kind == K_Skull) for (int k = 0; k < 2; ++k) {
+    if (f.kind == K_Colossus || f.kind == K_Skull || f.kind == K_Mecha) for (int k = 0; k < 2; ++k) {
         const Vector2 p{std::floor(a.hands[k].x), std::floor(a.hands[k].y)};
         if (f.kind == K_Colossus) {
             const Vector2 shoulder{c.x + (k ? 53.0f : -53.0f), c.y - 22};
@@ -222,6 +263,9 @@ void View::DrawGiant(const Match& m, int slot) {
                 const Vector2 link = Vector2Lerp(shoulder, p, i / 5.0f); const float r = 6 + 2 * std::sin(i * 2.0f);
                 DrawCircleV(link, r + 1, kInk); DrawCircleV(link, r, {92, 86, 116, 255}); DrawCircleV({link.x - 1.5f, link.y - 2}, r * .55f, {134, 128, 156, 255});
             }
+        } else if (f.kind == K_Mecha) {  // flies on its own flame
+            const Vector2 back = Vector2Normalize(Vector2Subtract(c, p)); glow({p.x + back.x * 24, p.y + back.y * 24}, 34, {255, 160, 60, 170});
+            for (int i = 0; i < 4; ++i) DrawCircleV({p.x + back.x * (26 + i * 6), p.y - 6 + back.y * (20 + i * 6)}, 8 - i * 1.6f + beat, i < 2 ? Color{255, 240, 160, 255} : Color{255, 140, 50, 255});
         } else glow(p, 46, {90, 255, 150, 60});
         const float slam = a.slam > 0 && f.kind == K_Skull ? 90.0f * (k ? -1 : 1) : 0;
         paint(part, p, slam, k == 0);

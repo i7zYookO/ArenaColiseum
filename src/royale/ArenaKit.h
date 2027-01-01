@@ -65,5 +65,7 @@ Arena Grow(const Builder& core, int side, int up, int ground, Place place, uint3
 void AddWorlds(std::vector<Arena>& arenas);
 void AddLedges(std::vector<Arena>& arenas);
 void AddRests(std::vector<Arena>& arenas);
+void AddGiantSteps(Arena& arena, int index);
+Arena CrystalCaves(int w = 376, int h = 140);
 
 }  // namespace ac::royale

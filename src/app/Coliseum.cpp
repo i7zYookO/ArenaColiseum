@@ -59,7 +59,7 @@ bool ParseEndpoint(const std::string& text, std::string& host, uint16_t& port) {
 }
 
 void Coliseum::Load() {
-    arenas_ = BuildArenas();
+    arenas_ = BuildArenas(); session_.intro = true;
     profile_.all = admin_; profile_.Load(); ReloadArenas(); address_ = profile_.address;
     if (!admin_) profile_.mode = std::min(profile_.mode, kModeCount - 1);
     if (std::getenv("ARENA_TACTIL")) touch_ = true;  // try the phone controls on a PC, with the mouse as a finger
@@ -73,6 +73,7 @@ void Coliseum::Load() {
 
 void Coliseum::Unload() {
     session_.Leave(); view_.Unload();
+    for (auto& b : badges_) if (b.id) { UnloadTexture(b); b = {}; }
     for (auto& p : previews_) UnloadRenderTexture(p);
     previews_.clear();
     if (guestPreview_.id) UnloadRenderTexture(guestPreview_);
@@ -225,7 +226,7 @@ void Coliseum::HomePage() {
     const float bob = std::sin(time_ * 1.6f) * 2;
     Title("ARENA", 40, 24 + bob, 30, Align::Left, {255, 255, 255, 255}, {190, 182, 226, 255});
     Title("COLISEUM", 40, 54 + bob, 50, Align::Left);
-    Text("Setenta y cinco entran, uno sale. Junta mejoras y arma combos.", 42, 114, 10, {216, 208, 240, 255});
+    Text("Cincuenta entran, uno sale. Junta mejoras y arma combos.", 42, 114, 10, {216, 208, 240, 255});
     if (ui_.Button(10, {40, 140, 204, 66}, "JUGAR", Look::Primary)) Go(Page::Play);
     if (ui_.Button(12, {40, 224, 98, 24}, "Personaje")) { characterBack_ = Page::Home; Go(Page::Character); }
     if (ui_.Button(13, {146, 224, 98, 24}, "Arsenal")) Go(Page::Arsenal);
@@ -235,6 +236,13 @@ void Coliseum::HomePage() {
     if (ui_.Button(15, {146, 256, 98, 24}, "Opciones")) { optionsBack_ = Page::Home; Go(Page::Options); }
     if (ui_.Button(16, {40, 288, 204, 22}, "Salir")) action_ = Action::Quit;
     if (admin_ && ui_.Button(18, {40, 318, 204, 22}, "MODO DE PRUEBA", Look::Tab, true)) { profile_.mode = static_cast<int>(GameMode::Test); Go(Page::Setup); }
+    {   // the rank, always in sight
+        const Rank rank = profile_.Rank(); const Rectangle r{262, 140, 92, 108}; const bool over = ui_.Hover(r);
+        Panel(r, Alpha(over ? ink::PanelLight : ink::Panel, .85f), over ? ink::Gold : ink::Line); DrawBadge(rank, {r.x + 46, r.y + 38}, 1, over ? 1.4f : .8f);
+        Text(RankName(rank).c_str(), r.x + 46, r.y + 70, 10, WHITE, Align::Center); RankBar(rank, {r.x + 10, r.y + 84, 72, 4}); Text("Ranked", r.x + 46, r.y + 93, 10, ink::Gold, Align::Center);
+        if (over) ui_.hot = 19;
+        if (over && ui_.pressed) { ui_.Click(); ranksBack_ = Page::Home; Go(Page::Ranks); }
+    }
     const Identity& me = profile_.me;
     const int pose = PoseIdle + (std::fmod(time_, .9f) > .45f);
     const Color team = kTeamColors[me.color];
@@ -268,7 +276,7 @@ bool Coliseum::ArenaCard(int id, const Arena& arena, const RenderTexture2D* prev
 
 bool Coliseum::ModeTabs(int id, float x, float y, float w, int& mode, bool test) {
     const int before = mode;
-    for (int i = 0; i < kModeCount + test; ++i) if (ui_.Button(id + i, {x + i * (w + 6), y, w, 18}, ModeName(static_cast<GameMode>(i)), Look::Tab, mode == i)) mode = i;
+    for (int i = 0; i < (test ? kModeCount + admin_ : kRoomModes); ++i) if (ui_.Button(id + i, {x + i * (w + 6), y, w, 18}, test && admin_ && i >= kModeCount - 1 ? (i == kModeCount ? "Prueba" : "Ranked") : ModeName(static_cast<GameMode>(i)), Look::Tab, mode == i)) mode = i;
     return mode != before;
 }
 
@@ -289,12 +297,11 @@ bool Coliseum::ArenaCard(int id, int arena, GameMode mode, Rectangle r, bool sel
 }
 
 void Coliseum::SetupPage() {
-    EnsurePreview();
     const bool room = picking_;
     auto leave = [&] { const bool back = picking_; if (back) session_.SetLobby(RoomRules()); Go(back ? Page::Lobby : Page::Play); };
     Title(room ? "MAPA DE LA SALA" : "ELIGE TU ARENA", 320, 10, 30);
     if (ui_.Button(1, {14, 14, 76, 22}, "< Volver") || Escape()) { leave(); return; }
-    if (ModeTabs(36, 22, 42, 70, profile_.mode, admin_ && !room)) { profile_.Even(profile_.mode); setupPage_ = 0; }
+    if (ModeTabs(150, 22, 42, admin_ && !room ? 69.0f : 80.0f, profile_.mode, !room)) { profile_.Even(profile_.mode); setupPage_ = 0; }
     int& chosen = profile_.Arena(profile_.mode); if (!Fits(static_cast<GameMode>(profile_.mode), chosen)) chosen = kAnyArena;
     const std::vector<int> list = Choices(static_cast<GameMode>(profile_.mode));
     const int count = static_cast<int>(list.size()), pages = (count + 5) / 6; setupPage_ = std::clamp(setupPage_, 0, pages - 1);
@@ -302,24 +309,33 @@ void Coliseum::SetupPage() {
         const int i = list[static_cast<size_t>(setupPage_ * 6 + k)];
         if (ArenaCard(20 + k, i, static_cast<GameMode>(profile_.mode), {22 + (k % 3) * 202.0f, 76 + (k / 3) * 101.0f, 192, 96}, chosen == i, true)) PickArena(i);
     }
-    constexpr const char* rules[] = {"Cofres, jefes y eventos: el último en pie gana", "Cualquier arma, sin poderes: gana quien llegue a 20 kills", "Rojos contra Azules, con cualquier arma", "Cada kill te da otra arma y otro poder", "Duelo en un mapa chiquito: gana quien llegue a 7 kills", "Dos parejas en un mapa chiquito: ganan los primeros en juntar 12 kills", "Solo admin: pon lo que quieras"};
+    constexpr const char* rules[] = {"Cofres, jefes y eventos: el último en pie gana", "Cualquier arma, sin poderes: gana quien llegue a 20 kills", "Rojos contra Azules, con cualquier arma", "Cada kill te da otra arma y otro poder", "Duelo en un mapa chiquito: gana quien llegue a 7 kills", "Dos parejas en un mapa chiquito: ganan los primeros en juntar 12 kills", "100 luchadores en la versión gigante del mapa, por tu rango", "Solo admin: pon lo que quieras"};
     Text(rules[profile_.mode], 24, 62, 10, ink::Gold);
     const bool test = profile_.mode == static_cast<int>(GameMode::Test);
     if (ui_.Button(26, {470, 18, 26, 20}, "<", Look::Normal, false, setupPage_ > 0) || (IsKeyPressed(KEY_LEFT) && setupPage_ > 0)) --setupPage_;
     Text(TextFormat("%d de %d", setupPage_ + 1, pages), 528, 23, 10, ink::Dim, Align::Center);
     if (ui_.Button(27, {560, 18, 26, 20}, ">", Look::Normal, false, setupPage_ + 1 < pages) || (IsKeyPressed(KEY_RIGHT) && setupPage_ + 1 < pages)) ++setupPage_;
     Panel({22, 280, 596, 68}, Alpha(ink::Panel, .92f));
-    Text("Dificultad", 34, 288, 10, ink::Dim);
-    for (int i = 0; i < 3; ++i) if (ui_.Button(30 + i, {34 + i * 78.0f, 302, 72, 20}, kSkillNames[i], Look::Tab, profile_.skill == i)) profile_.skill = i;
-    Text(kSkillBlurbs[profile_.skill], 34, 329, 10, ink::Dim);
-    if (Profile::IsSmall(profile_.mode)) Wrapped(room ? "Juegan los que caben y los demás ven. Se van turnando." : profile_.mode == static_cast<int>(GameMode::Duel) ? "Tú contra un bot." : "Tú y un bot contra otros dos.", {290, 292, 140, 44}, 10, ink::Dim);
+    const bool ranked = Profile::IsRanked(profile_.mode);
+    if (ranked) {  // the rank decides how good the bots are
+        const Rank rank = profile_.Rank(); DrawBadge(rank, {62, 314}, 1, .7f); Text(RankName(rank).c_str(), 96, 292, 20, WHITE);
+        RankBar(rank, {96, 318, 120, 6}); Text(rank.step ? TextFormat("%d de %d puntos", rank.inside, kStepPoints) : TextFormat("Lugar %d de la tabla", profile_.Place()), 96, 330, 10, ink::Dim);
+        if (ui_.Button(28, {232, 300, 72, 26}, "Ver tabla")) { profile_.Save(); ranksBack_ = Page::Setup; Go(Page::Ranks); return; }
+        Wrapped("Mientras más subes, mejores son los bots.", {318, 292, 112, 44}, 10, ink::Dim);
+    } else {
+        Text("Dificultad", 34, 288, 10, ink::Dim);
+        for (int i = 0; i < 3; ++i) if (ui_.Button(30 + i, {34 + i * 78.0f, 302, 72, 20}, kSkillNames[i], Look::Tab, profile_.skill == i)) profile_.skill = i;
+        Text(kSkillBlurbs[profile_.skill], 34, 329, 10, ink::Dim);
+    }
+    if (ranked) {}
+    else if (Profile::IsSmall(profile_.mode)) Wrapped(room ? "Juegan los que caben y los demás ven. Se van turnando." : profile_.mode == static_cast<int>(GameMode::Duel) ? "Tú contra un bot." : "Tú y un bot contra otros dos.", {290, 292, 140, 44}, 10, ink::Dim);
     else if (test) Wrapped("Empiezas solo. Agrega rivales y jefes desde el panel.", {290, 290, 140, 40}, 10, ink::Dim);
     else {
         int& count = profile_.Fighters(profile_.mode); const int step = Profile::Step(profile_.mode), least = Profile::Least(profile_.mode), most = MostFighters(static_cast<GameMode>(profile_.mode));
         Text("Luchadores", 290, 288, 10, ink::Dim);
-        if (ui_.Button(33, {290, 302, 24, 20}, "-", Look::Normal, false, count > least)) count = std::max(least, count - step);
-        Text(TextFormat("%d", count), 339, 303, 20, WHITE, Align::Center);
-        if (ui_.Button(34, {364, 302, 24, 20}, "+", Look::Normal, false, count < most)) count = std::min(most, count + step);
+        if (admin_ && ui_.Button(33, {290, 302, 24, 20}, "-", Look::Normal, false, count > least)) count = std::max(least, count - step);
+        Text(TextFormat("%d", count), admin_ ? 339.0f : 302.0f, 303, 20, WHITE, Align::Center);
+        if (admin_ && ui_.Button(34, {364, 302, 24, 20}, "+", Look::Normal, false, count < most)) count = std::min(most, count + step);
     }
     if (ui_.Button(35, {440, 292, 164, 40}, room ? "LISTO" : test ? "PROBAR" : "¡A PELEAR!", Look::Primary) || (IsKeyPressed(KEY_ENTER) && !typing_)) { if (room) leave(); else StartOffline(); }
 }
@@ -333,6 +349,8 @@ void Coliseum::StartOffline() {
     if (c.mode == GameMode::Test) c.totalFighters = 1;
     if (c.mode == GameMode::Teams) c.totalFighters += c.totalFighters % 2;
     c.seed = static_cast<uint32_t>(GetRandomValue(1, 2000000000));
+    if (c.mode == GameMode::Ranked) c.level = RankLevel(profile_.points, profile_.Rank());
+    rankT_ = -1;
     session_.StartOffline(testing_ ? editor_.arena : arenas_[c.arena], c, profile_.me);
 }
 
@@ -371,8 +389,8 @@ void Coliseum::OnlinePage() {
         Title("BUSCAR PARTIDA", 320, 92, 20);
         Wrapped("Juega con quien esté en línea. Si falta gente, los bots completan.", {140, 120, 360, 30}, 10, ink::Dim, Align::Center);
         int& mode = findMode_;
-        if (ui_.Button(44, {210, 154, 22, 22}, "<", Look::Normal, false, !busy)) mode = (mode + kModeCount - 1) % kModeCount;
-        if (ui_.Button(45, {408, 154, 22, 22}, ">", Look::Normal, false, !busy)) mode = (mode + 1) % kModeCount;
+        if (ui_.Button(44, {210, 154, 22, 22}, "<", Look::Normal, false, !busy)) mode = (mode + kRoomModes - 1) % kRoomModes;
+        if (ui_.Button(45, {408, 154, 22, 22}, ">", Look::Normal, false, !busy)) mode = (mode + 1) % kRoomModes;
         Text(ModeName(static_cast<GameMode>(mode)), 320, 160, 10, ink::Gold, Align::Center);
         if (ui_.Button(46, {220, 194, 200, 36}, busy ? "Conectando..." : "BUSCAR PARTIDA", Look::Primary, false, !busy)) {
             chatSeen_ = 0; notice_ = "Buscando partida...";
@@ -388,7 +406,7 @@ void Coliseum::OnlinePage() {
 
 // What was chosen the last time, for a room.
 MatchConfig Coliseum::RoomRules() {
-    MatchConfig c; c.mode = static_cast<GameMode>(std::min(profile_.mode, kModeCount - 1)); const int mode = static_cast<int>(c.mode); profile_.Even(mode);
+    MatchConfig c; c.mode = Profile::IsRanked(profile_.mode) ? GameMode::Chaos : static_cast<GameMode>(std::min(profile_.mode, kRoomModes - 1)); const int mode = static_cast<int>(c.mode); profile_.Even(mode);
     c.arena = profile_.Arena(mode); if (!Fits(c.mode, c.arena)) c.arena = kAnyArena;
     c.skill = static_cast<BotSkill>(profile_.skill); c.together = profile_.together; c.totalFighters = std::max(std::min(4, MostFighters(c.mode)), profile_.Fighters(mode));
     return c;
@@ -463,7 +481,6 @@ void Coliseum::PersonButtons(int slot, Rectangle r) {
 }
 
 void Coliseum::LobbyPage() {
-    EnsurePreview();
     const net::NetLobbyUpdate lobby = session_.Lobby();
     const bool local = session_.mode() == Session::Mode::Host, host = session_.Boss(), served = session_.Kind() != net::RoomKind::Friend, open = session_.Kind() == net::RoomKind::Public;
     const int first = served ? lobby.leader : 0;
@@ -513,8 +530,8 @@ void Coliseum::LobbyPage() {
     Text("Modo", 438, 192, 10, ink::Dim); Text(ModeName(c.mode), 538, 192, 10, ink::Gold, Align::Center);
     if (host) {
         const int mode = static_cast<int>(c.mode);
-        if (ui_.Button(61, {474, 188, 20, 18}, "<")) c.mode = static_cast<GameMode>((mode + kModeCount - 1) % kModeCount);
-        if (ui_.Button(62, {584, 188, 20, 18}, ">")) c.mode = static_cast<GameMode>((mode + 1) % kModeCount);
+        if (ui_.Button(61, {474, 188, 20, 18}, "<")) c.mode = static_cast<GameMode>((mode + kRoomModes - 1) % kRoomModes);
+        if (ui_.Button(62, {584, 188, 20, 18}, ">")) c.mode = static_cast<GameMode>((mode + 1) % kRoomModes);
     }
     Text("Bots", 438, 214, 10, ink::Dim);
     if (host) { for (int i = 0; i < 3; ++i) if (ui_.Button(53 + i, {438 + i * 58.0f, 227, 54, 18}, kSkillNames[i], Look::Tab, static_cast<int>(c.skill) == i)) c.skill = static_cast<BotSkill>(i); }
@@ -524,7 +541,7 @@ void Coliseum::LobbyPage() {
         profile_.mode = static_cast<int>(c.mode); const MatchConfig own = RoomRules(); c.totalFighters = own.totalFighters;
         if (IsSmall(c.mode) != tiny) c.arena = own.arena >= kArenaCount && !local ? kAnyArena : own.arena;
     }
-    if (host && !IsSmall(c.mode)) {
+    if (host && admin_ && !IsSmall(c.mode)) {
         const int mode = static_cast<int>(c.mode), step = Profile::Step(mode), least = std::max(4, Profile::Least(mode)), most = MostFighters(c.mode);
         if (ui_.Button(56, {510, 254, 22, 18}, "-", Look::Normal, false, c.totalFighters > least)) c.totalFighters = std::max(least, c.totalFighters - step);
         if (ui_.Button(57, {584, 254, 22, 18}, "+", Look::Normal, false, c.totalFighters < most)) c.totalFighters = std::min(most, c.totalFighters + step);
@@ -692,6 +709,7 @@ void Coliseum::PlayingPage(float dt) {
     }
     resend_ -= dt; view_.lean = panel_ && mode == GameMode::Test && !paused_ ? 126.0f : 0.0f;
     const bool frozen = paused_ && !session_.Online();
+    if (m.intro > kCountdown && !session_.Online() && !paused_ && m.intro < kIntro - .4f && (IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_ENTER) || ui_.pressed || (touch_ && now_.freePressed))) session_.SkipIntro();
     if (!frozen) {
         const FighterInput in = ReadControls();
         // Once eliminated there is nobody to wait for offline: hold to skip ahead.
@@ -707,7 +725,7 @@ void Coliseum::PlayingPage(float dt) {
         session_.watch = out ? view_.watching : -1;
         if (m.over) overTime_ += dt;
     }
-    if (out && !m.over && mode == GameMode::Chaos && m.time > 1) Collect(m, me, true);  // out for good: paid at once
+    if (out && !m.over && IsChaos(mode) && m.time > 1) Collect(m, me, true);  // out for good: paid at once
     if (m.over) {
         Collect(m, me, true); panel_ = false; const bool won = m.Won(me);
         const auto step = [&](int n, float when) { if (victoryStep_ != n || overTime_ < when) return false; ++victoryStep_; return true; };
@@ -748,6 +766,7 @@ void Coliseum::PauseMenu() {
         paused_ = false;
         if (session_.Boss() && session_.mode() == Session::Mode::Client) { session_.BackToLobby(); return; }  // the server answers and everybody returns
         Collect(session_.match, session_.me(), session_.match.over);
+        if (rankT_ >= 0) { session_.Leave(); ranksBack_ = Page::Home; Go(Page::Ranks); return; }
         if (session_.mode() == Session::Mode::Host) { session_.BackToLobby(); Go(Page::Lobby); }
         else { const bool online = session_.Online(); session_.Leave(); Go(online ? exit_ : testing_ ? Page::Editor : Page::Home); testing_ = false; }
     }
@@ -786,7 +805,7 @@ void Coliseum::Victory() {
     rlPopMatrix();
     if (t > 1.1f) {
         const float a = std::min(1.0f, (t - 1.1f) * 4), y = 190 + (1 - a) * 14; std::string line, small;
-        if (teams) line = TextFormat("Rojos %d  -  %d Azules", m.TeamScore(0), m.TeamScore(1)); else line = won ? (m.config.mode == GameMode::Chaos ? TextFormat("El último de %d", m.config.totalFighters) : "Llegaste primero a la meta") : w.name;
+        if (teams) line = TextFormat("Rojos %d  -  %d Azules", m.TeamScore(0), m.TeamScore(1)); else line = won ? (IsChaos(m.config.mode) ? TextFormat("El último de %d", m.config.totalFighters) : "Llegaste primero a la meta") : w.name;
         small = !f.active ? "" : won ? TextFormat("%d kills", f.kills) : TextFormat("Quedaste en el lugar %d", std::max(1, f.place));
         OutlinedText(line.c_str(), 320, y, 20, Alpha(edge, a), Align::Center); OutlinedText(small.c_str(), 320, y + 24, 10, Alpha(WHITE, a), Align::Center);
         if (coinsWon_ && t > 1.7f) OutlinedText(TextFormat("+%d monedas", coinsWon_), 320, y + 40, 10, Alpha(ink::Gold, std::min(1.0f, (t - 1.7f) * 4)), Align::Center);
@@ -816,12 +835,13 @@ void Coliseum::Curtain() {
 void Coliseum::Results() {
     const royale::Match& m = session_.match; const int me = session_.me(); const Fighter& f = m.fighters[me]; const bool won = m.Won(me), teams = HasTeams(m.config.mode);
     DrawRectangle(0, 0, kUiW, kUiH, Alpha({10, 6, 22, 255}, .74f));
+    if (m.config.mode == GameMode::Ranked && RankResult()) return;
     if (teams && m.winner >= 0 && !won) Title(m.fighters[m.winner].team ? "GANARON LOS AZULES" : "GANARON LOS ROJOS", 320, 18, 30, Align::Center, WHITE, kTeamColors[kTeamInk[m.fighters[m.winner].team]]);
     else if (won) Title("¡VICTORIA!", 320, 14, 40); else Title(TextFormat("LUGAR %d", std::max(1, f.place)), 320, 14, 40, Align::Center, WHITE, {150, 170, 240, 255});
     Panel({22, 66, 176, 234});
     if (m.winner >= 0) {
         const Fighter& w = m.fighters[m.winner]; const Color team = kTeamColors[w.color];
-        Text(m.config.mode == GameMode::Chaos ? "Último en pie" : m.config.mode == GameMode::Duel ? "Ganó el duelo" : teams ? "El mejor del equipo" : "Primer lugar", 110, 76, 10, ink::Gold, Align::Center);
+        Text(IsChaos(m.config.mode) ? "Último en pie" : m.config.mode == GameMode::Duel ? "Ganó el duelo" : teams ? "El mejor del equipo" : "Primer lugar", 110, 76, 10, ink::Gold, Align::Center);
         BeginBlendMode(BLEND_ADDITIVE); art_.DrawGlow({110, 160}, 80, Alpha(team, .5f)); EndBlendMode();
         Hero(w.outfit, w.color, {110, 226 - std::fabs(std::sin(time_ * 4)) * 10}, 5, std::fabs(std::sin(time_ * 4)) > .3f ? PoseJump : PoseIdle);
         Text(w.name.c_str(), 110, 240, 20, WHITE, Align::Center);
@@ -868,7 +888,7 @@ void Coliseum::Show() {
     sfx_.Update();
     if (page_ != Page::Playing) { sfx_.Music(-1, 0); return; }
     const royale::Match& m = session_.match; const int me = view_.watching >= 0 ? view_.watching : session_.me(); const Fighter& f = m.fighters[me]; const Vector2 c = f.Center();
-    float heat = f.hurt > 0 || f.muzzle > 0 ? 1.0f : 0.0f, boss = m.config.mode == GameMode::Chaos && m.InPlay() <= 10 ? .7f : 0.0f;
+    float heat = f.hurt > 0 || f.muzzle > 0 ? 1.0f : 0.0f, boss = IsChaos(m.config.mode) && m.InPlay() <= 10 ? .7f : 0.0f;
     for (int i = 0; i < kMaxFighters; ++i) {
         const Fighter& e = m.fighters[i]; if (i == me || !e.active || !e.alive || e.hidden) continue;
         const float d = Vector2Distance(e.Center(), c);
@@ -987,7 +1007,7 @@ Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake, const std::vecto
         bossKills_ = coinsWon_ = 0; giftSlot_ = -1; panelHand_ = 0; resend_ = 0; panel_ = session_.match.config.mode == GameMode::Test;
         sfx_.Play(Snd::Start, .8f); fight_ = 0;
         const GameMode kind = session_.match.config.mode;
-        if (kind == GameMode::Chaos) { int line = GetRandomValue(1, 3); if (line == 2 && session_.match.config.totalFighters != kCrowd) line = 1; sfx_.Speak(TextFormat("bienvenida_%d", line), 4); } else if (kind == GameMode::Deathmatch) sfx_.Speak("duelo_libre", 4); else if (kind == GameMode::Teams || kind == GameMode::Pairs) sfx_.Speak("equipos", 4); else if (kind == GameMode::Duel) sfx_.Speak("bienvenida_1", 4); else if (kind == GameMode::GunGame) sfx_.Speak("escalera", 4);
+        if (kind == GameMode::Ranked) sfx_.Speak("ranked", 4); else if (IsChaos(kind)) { int line = GetRandomValue(1, 3); if (line == 2 && session_.match.config.totalFighters != kCrowd) line = 1; sfx_.Speak(TextFormat("bienvenida_%d", line), 4); } else if (kind == GameMode::Deathmatch) sfx_.Speak("duelo_libre", 4); else if (kind == GameMode::Teams || kind == GameMode::Pairs) sfx_.Speak("equipos", 4); else if (kind == GameMode::Duel) sfx_.Speak("bienvenida_1", 4); else if (kind == GameMode::GunGame) sfx_.Speak("escalera", 4);
     };
     begin();
     Measure(page_ == Page::Playing ? &session_.match : nullptr);
@@ -999,6 +1019,7 @@ Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake, const std::vecto
     const bool match = page_ == Page::Playing;
     if (match) { session_.BeginPicture(); view_.DrawWorld(session_.match, session_.me()); session_.EndPicture(); } else if (page_ == Page::Editor) view_.DrawBackdrop(editor_.arena.theme, {600, 0}, time_); else Background(dt);
     EndLayer(false);
+    if (page_ == Page::Setup || page_ == Page::Lobby) EnsurePreview();
     BeginLayer(canvas_, true);
     switch (page_) {
         case Page::Home: { const bool modal = updateT_ >= 0 || updater_.state == UpdateService::State::Installing; if (modal) ui_.enabled = false; HomePage(); AutoUpdate(dt); break; }
@@ -1009,6 +1030,7 @@ Coliseum::Action Coliseum::Frame(float dt, const Pointer* fake, const std::vecto
         case Page::Lobby: LobbyPage(); break;
         case Page::Character: CharacterPage(); break;
         case Page::Draw: DrawPage(); break;
+        case Page::Ranks: if (!RankResult()) RanksPage(); break;
         case Page::Arsenal: ArsenalPage(); break;
         case Page::Modes: ModesPage(); break;
         case Page::Options: OptionsPage(); break;

@@ -21,7 +21,7 @@ constexpr PerkDef kPerks[P_COUNT] = {
     {"Balas gigantes","+35% de tamaño de bala",G::Attack,R::Uncommon,4},
     {"Ojo crítico","+10% de probabilidad crítica",G::Attack,R::Uncommon,6},
     {"Golpe brutal","+50% de daño crítico",G::Attack,R::Rare,4},
-    {"Balas buscadoras","Las balas persiguen un poco",G::Attack,R::Rare,3},
+    {"Mira láser","+7% de crítico y +12% de alcance",G::Attack,R::Rare,3},
     {"Munición explosiva","15% de que la bala explote",G::Attack,R::Rare,4},
     {"Mano pesada","+40% de empuje, +5% de daño",G::Attack,R::Common,3},
     {"Pulso firme","-30% de dispersión, +5% de daño",G::Attack,R::Common,3},
@@ -31,7 +31,7 @@ constexpr PerkDef kPerks[P_COUNT] = {
     {"Balas tóxicas","18% de envenenar",G::Element,R::Uncommon,4},
     {"Maestro elemental","+40% de daño elemental",G::Element,R::Rare,3},
     {"Cadena larga","La descarga salta a +2 enemigos",G::Element,R::Uncommon,3},
-    {"Escudo reforzado","+35 de escudo máximo",G::Shield,R::Common,5},
+    {"Escudo reforzado","+60 de escudo máximo",G::Shield,R::Common,5},
     {"Escudo ancho","+30% de tamaño de escudo",G::Shield,R::Common,4},
     {"Batería de escudo","El escudo vuelve 40% más rápido",G::Shield,R::Common,4},
     {"Espejo","25% de devolver la bala al bloquear",G::Shield,R::Rare,3},
@@ -73,7 +73,7 @@ constexpr PerkDef kPerks[P_COUNT] = {
     {"Bala de la casa","12% de disparar sin gastar bala",G::Attack,R::Common,4},
     {"Abrelatas","+45% de daño a los escudos",G::Attack,R::Uncommon,3},
     {"Andanada","Cada 7 tiros sueltas un anillo de esquirlas",G::Attack,R::Rare,3},
-    {"Misil de regalo","Cada 7 tiros sale un misil guiado",G::Attack,R::Rare,3},
+    {"Cohete de regalo","Cada 7 tiros sale un cohete a donde apuntas",G::Attack,R::Rare,3},
     {"Retaguardia","Cada 2 tiros también disparas hacia atrás",G::Attack,R::Uncommon,2},
     {"Balas fantasma","Tus balas atraviesan paredes",G::Attack,R::Legendary,1},
     {"Ida y vuelta","Tus balas regresan y vuelven a pegar",G::Attack,R::Epic,1},
@@ -107,12 +107,12 @@ constexpr PerkDef kPerks[P_COUNT] = {
     // ---- shield ----
     {"Escudo reactivo","Si tu escudo se rompe, explota hacia afuera",G::Shield,R::Uncommon,2},
     {"Plan B","Si tu escudo se rompe, te curas 45",G::Shield,R::Uncommon,2},
-    {"Trofeo blindado","Cada kill devuelve 45 de escudo",G::Shield,R::Common,3},
+    {"Trofeo blindado","Cada kill devuelve 90 de escudo",G::Shield,R::Common,3},
     {"Escudo ligero","Te mueves 25% mejor con el escudo arriba",G::Shield,R::Common,2},
-    {"Contraataque","30% de lanzar un misil al bloquear",G::Shield,R::Rare,3},
+    {"Contraataque","30% de devolver un cohete al bloquear",G::Shield,R::Rare,3},
     {"Escudo de sangre","Bloquear te cura una quinta parte del golpe",G::Shield,R::Rare,2},
     {"Doble capa","El escudo empieza a volver 40% antes",G::Shield,R::Common,3},
-    {"Escudo de torre","+70 de escudo, -7% de velocidad",G::Shield,R::Uncommon,2},
+    {"Escudo de torre","+120 de escudo, -7% de velocidad",G::Shield,R::Uncommon,2},
     {"Confianza","+20% de daño con el escudo lleno",G::Shield,R::Rare,2},
     {"Acero templado","Bloquear gasta 22% menos escudo",G::Shield,R::Uncommon,3},
     {"Burbuja de emergencia","Con poca vida, 2.5 s intocable. Cada 40 s",G::Shield,R::Epic,1},
@@ -159,7 +159,7 @@ constexpr PerkDef kPerks[P_COUNT] = {
     {"Fábrica de balas","Cada 6 s ganas munición",G::Utility,R::Uncommon,2},
     {"Doble fondo","25% de que un cofre dé dos poderes",G::Utility,R::Epic,2},
     {"Buscatesoros","Cada cofre trae siempre un extra",G::Utility,R::Common,1},
-    {"Dron artillero","Cada 4 s un misil sale por ti",G::Utility,R::Epic,2},
+    {"Dron artillero","Cada 4 s un cohete sale recto al más cercano",G::Utility,R::Epic,2},
     {"Satélites","Cada 5 s te rodean estrellas afiladas",G::Utility,R::Rare,3},
     {"Rastro minado","Cada 7 s dejas una mina",G::Utility,R::Uncommon,2},
     {"Comodín","+6% de daño, cadencia, velocidad y vida",G::Utility,R::Rare,4},
@@ -179,7 +179,7 @@ constexpr Mod kMods[] = {
     {P_LightBore,&Stats::damage,0,.88f}, {P_Needle,&Stats::size,0,.8f}, {P_Needle,&Stats::damage,0,1.2f}, {P_Glass,&Stats::damage,0,1.5f},
     {P_Glass,&Stats::maxHp,0,.75f}, {P_Streak,&Stats::streak,.05f,1}, {P_DoubleShot,&Stats::doubleShot,.1f,1},
     {P_RandomElement,&Stats::randomElement,.2f,1}, {P_Opportunist,&Stats::opportunist,.22f,1}, {P_Antidote,&Stats::effectTaken,0,.5f}, {P_LongEffects,&Stats::effectTime,.35f,1},
-    {P_ShieldRun,&Stats::shieldRun,.25f,1}, {P_BloodShield,&Stats::bloodShield,.2f,1}, {P_QuickShield,&Stats::shieldPause,0,.6f}, {P_Tower,&Stats::shieldMax,70,1},
+    {P_ShieldRun,&Stats::shieldRun,.25f,1}, {P_BloodShield,&Stats::bloodShield,.2f,1}, {P_QuickShield,&Stats::shieldPause,0,.6f}, {P_Tower,&Stats::shieldMax,120,1},
     {P_Tower,&Stats::speed,0,.93f}, {P_FullShield,&Stats::fullShield,.2f,1}, {P_ShieldTough,&Stats::blockCost,0,.78f},
     {P_DashLong,&Stats::dashLength,.3f,1}, {P_Feather,&Stats::fall,0,.86f}, {P_Climb,&Stats::climb,.35f,1}, {P_TripleJump,&Stats::jump,.08f,1},
     {P_LowHpSpeed,&Stats::lowSpeed,.3f,1}, {P_Roller,&Stats::speed,.18f,1}, {P_Roller,&Stats::jump,0,.94f}, {P_Rocket,&Stats::airJump,.25f,1}, {P_Slip,&Stats::push,0,.65f},
@@ -191,7 +191,7 @@ constexpr Mod kMods[] = {
 };
 
 constexpr ComboDef kCombos[C_COUNT] = {
-    {"Pinball","Cada rebote busca enemigo y pega 30% más",P_Bounce,P_Homing,1,1},
+    {"Pinball","Cada rebote pega 30% más",P_Bounce,P_LaserSight,1,1},
     {"Tormenta de plomo","30% de los tiros no gastan bala",P_FireRate,P_Mag,2,1},
     {"Bombardero","Explosiones 50% más grandes y frecuentes",P_Explosive,P_BigShots,1,1},
     {"Choque térmico","Quemar a un congelado lo hace estallar",P_Fire,P_Ice,1,1},
@@ -199,7 +199,7 @@ constexpr ComboDef kCombos[C_COUNT] = {
     {"Plaga","El veneno salta a los de cerca",P_Poison,P_Pierce,1,1},
     {"Vampiro nocturno","Los críticos curan el triple",P_Vampire,P_Crit,1,1},
     {"Fortaleza","El escudo cubre el doble y recarga en uso",P_ShieldCap,P_ShieldSize,1,1},
-    {"Espejo infinito","Siempre devuelve, con doble daño y mira",P_Mirror,P_Bounce,1,1},
+    {"Espejo infinito","Siempre devuelve, con el doble de daño",P_Mirror,P_Bounce,1,1},
     {"Cometa","El dash termina en explosión",P_DashFire,P_DashLong,1,1},
     {"Canguro","Cada salto en el aire lanza una onda",P_Jump,P_Knock,1,1},
     {"Meteoro","Tu pisotón explota al caer",P_Stomp,P_JumpHeight,1,1},
@@ -219,7 +219,7 @@ constexpr ComboDef kCombos[C_COUNT] = {
     {"Ametralladora humana","+15% de cadencia y el doble de balas gratis",P_LightBore,P_FreeShot,1,1},
     {"Gigante de cristal","+15% de esquivar",P_Glass,P_Dodge,1,1},
     {"Arsenal andante","Cada 20 s aparece un extra en tu bolsillo",P_ItemPower,P_ItemSlot,1,1},
-    {"Ojo del dron","Los drones ven el doble y no fallan",P_FarView,P_Drone,1,1},
+    {"Ojo del dron","Los drones ven el doble y pegan más fuerte",P_FarView,P_Drone,1,1},
     {"Carambola infinita","Tus balas siempre saltan a otro enemigo",P_ChainShot,P_Bounce,1,1},
 };
 static_assert(kCombos[C_COUNT - 1].name != nullptr, "every combo must be described");
@@ -252,7 +252,7 @@ const std::array<Reaction, kReactions> kReactionTable = {{
     {P_PoisonCloud,When::Hurt,1,Act::Toxic,1,3}, {P_FireKill,When::Kill,1,Act::Embers,6,0}, {P_IceKill,When::Kill,1,Act::Freeze,110,0},
     {P_ShockKill,When::Kill,1,Act::Bolt,34,0}, {P_FireJump,When::AirJump,1,Act::Embers,3,.3f}, {P_Meteor,When::Timer,9,Act::Meteor,1,0},
     {P_IceShield,When::Block,.35f,Act::FreezeThem,1,1}, {P_FireShield,When::Block,.5f,Act::BurnThem,1,.5f},
-    {P_ShieldBurst,When::ShieldBreak,1,Act::Blast,40,0}, {P_PlanB,When::ShieldBreak,1,Act::Heal,45,0}, {P_ShieldKill,When::Kill,1,Act::Shield,45,0},
+    {P_ShieldBurst,When::ShieldBreak,1,Act::Blast,40,0}, {P_PlanB,When::ShieldBreak,1,Act::Heal,45,0}, {P_ShieldKill,When::Kill,1,Act::Shield,90,0},
     {P_Counter,When::Block,.3f,Act::Missile,26,.4f}, {P_BlockRing,When::Block,.2f,Act::Ring,13,.5f}, {P_Emergency,When::LowHp,1,Act::Untouchable,2.5f,40},
     {P_DashBlast,When::Dash,1,Act::Blast,32,0}, {P_DashReload,When::Dash,1,Act::Ammo,.35f,0}, {P_DashHeal,When::Dash,1,Act::Heal,14,0},
     {P_DashMine,When::Dash,1,Act::Mine,1,0}, {P_DashKill,When::Kill,1,Act::Dashes,1,0}, {P_LandBlast,When::Land,1,Act::Blast,28,.8f},
@@ -296,16 +296,15 @@ Stats ComputeStats(const PerkStacks& s) {
 
     r.fireRate = 1 + .18f * s[P_FireRate];
     r.damage = (1 + .16f * s[P_Damage] + .05f * s[P_Knock] + .05f * s[P_Accuracy]) * std::pow(.88f, static_cast<float>(s[P_Multishot]));
-    r.range = 1 + .25f * s[P_Range];
+    r.range = 1 + .25f * s[P_Range] + .12f * s[P_LaserSight];
     r.bounces = s[P_Bounce];
     r.pierce = s[P_Pierce];
     r.extraShots = s[P_Multishot];
     r.mag = 1 + .35f * s[P_Mag];
     r.reload = std::pow(.75f, static_cast<float>(s[P_Reload]));
     r.size = 1 + .35f * s[P_BigShots];
-    r.critChance = .04f + .10f * s[P_Crit];
+    r.critChance = .04f + .10f * s[P_Crit] + .07f * s[P_LaserSight];
     r.critDamage = 1.8f + .5f * s[P_CritDamage];
-    r.homing = 1.3f * s[P_Homing];
     r.explosiveChance = .15f * s[P_Explosive] * (r.Has(C_Bombardier) ? 1.5f : 1.0f);
     r.knock = 1 + .4f * s[P_Knock];
     r.spread = std::pow(.7f, static_cast<float>(s[P_Accuracy]));
@@ -316,8 +315,8 @@ Stats ComputeStats(const PerkStacks& s) {
     r.elementPower = 1 + .4f * s[P_Element];
     r.chain = 2 + 2 * s[P_Chain];
 
-    r.shieldMax = kBaseShield + 35.0f * s[P_ShieldCap];
-    r.shieldSize = (1.2f + .3f * s[P_ShieldSize]) * (r.Has(C_Fortress) ? 2.0f : 1.0f);
+    r.shieldMax = kBaseShield + 60.0f * s[P_ShieldCap];
+    r.shieldSize = (1.5f + .3f * s[P_ShieldSize]) * (r.Has(C_Fortress) ? 2.0f : 1.0f);
     r.shieldRegen = 1 + .4f * s[P_ShieldRegen];
     r.mirror = r.Has(C_InfiniteMirror) ? 1.0f : .25f * s[P_Mirror];
     r.shieldSpikes = 22.0f * s[P_ShieldSpikes];

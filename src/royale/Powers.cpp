@@ -45,7 +45,11 @@ void Match::Do(int slot, Act act, float power, Vector2 at, int other, int stacks
     auto scaled = [&](int weapon) { return power / Weapon(weapon).damage; };
     switch (act) {
         case Act::Ring: for (int i = 0; i < 8; ++i) SpawnShot(slot, W_Shard, c, Vector2Rotate({0, -1}, i * PI / 4 + time), scaled(W_Shard), true, true); break;
-        case Act::Missile: SpawnShot(slot, W_Missile, {c.x, c.y - 8}, Direction({f.aim.x - c.x, f.aim.y - c.y - 40}), scaled(W_Missile), true, true); break;
+        case Act::Missile: {  // straight, never after anybody: to the one who shot, to the closest or where it is aimed
+            const int t = other >= 0 ? other : stacks < 0 ? NearestEnemy(c, slot, 260, true) : -1;
+            SpawnShot(slot, W_Missile, {c.x, c.y - 4}, Direction(Vector2Subtract(t >= 0 ? fighters[t].Heart() : f.aim, {c.x, c.y - 4})), scaled(W_Missile), true, true);
+            break;
+        }
         case Act::Back: if (f.WeaponId() >= 0) SpawnShot(slot, f.WeaponId(), c, Direction(Vector2Subtract(c, f.aim)), .8f * power, false, true); break;
         case Act::Blast: Explode(at, 44 + 6.0f * stacks, power, slot, 200, -1); break;
         case Act::Burn: around(power, [&](int i) { if (fighters[i].burn < 1.5f) { ApplyElement(i, Element::Fire, slot, 0); Hurt(i, 4, slot, c, 0, -1); } }); break;
@@ -120,7 +124,7 @@ void Match::StepPowers(int slot, float dt) {
         // Only when there is somebody around to notice.
         const bool aimed = r.act == Act::Missile || r.act == Act::Orbit || r.act == Act::Mine;
         if (aimed && NearestEnemy(f.Center(), slot, 260, false) < 0) { clock = .5f; continue; }
-        Do(slot, r.act, r.act == Act::Burn || r.act == Act::Freeze ? r.power + 20 * (stacks - 1) : r.power * (1 + .6f * (stacks - 1)), f.Center(), -1, stacks);
+        Do(slot, r.act, r.act == Act::Burn || r.act == Act::Freeze ? r.power + 20 * (stacks - 1) : r.power * (1 + .6f * (stacks - 1)), f.Center(), -1, r.act == Act::Missile ? -1 : stacks);
         if (!f.alive) return;
     }
 }
@@ -146,6 +150,7 @@ float Match::Scaled(int attacker, int victim, float damage, Vector2 from) const 
     if (a.rage > 0) k += .25f * std::max<int>(1, a.perks[P_HurtRage]);
     if (s.lastStand > 0 && InPlay() <= 10) k += s.lastStand;
     if (During(HazardKind::DoubleDamage)) k *= 2;
+    if (During(HazardKind::Mutation) && !a.kind) k *= a.scale > 1 ? 1.5f : .85f;
     return damage * k;
 }
 
@@ -170,7 +175,7 @@ void Match::Teleport(int slot, Vector2 at) {
 int Match::RollItem(int quality) {
     float weights[I_COUNT] = {}, total = 0;
     constexpr float base[] = {34, 22, 9, 3, 1};
-    for (int i = 1; i < I_COUNT; ++i) { const int r = static_cast<int>(ItemInfo(i).rarity); weights[i] = base[r] * (1 + .4f * r * quality) * (i == I_Bandage ? 1.6f : 1.0f); total += weights[i]; }
+    for (int i = 1; i < I_COUNT; ++i) { const int r = static_cast<int>(ItemInfo(i).rarity); weights[i] = base[r] * (1 + .4f * r * quality) * (i == I_Bandage ? 2.6f : 1.0f); total += weights[i]; }
     float roll = rng.Unit() * total; int i = 1;
     while (i < I_COUNT - 1 && roll >= weights[i]) roll -= weights[i++];
     return i;

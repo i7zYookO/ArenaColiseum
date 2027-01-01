@@ -31,7 +31,7 @@ int main(int argc, char** argv) {
     sheet("jefes", 1200, 760, back, [&] {
         float x = 10, y = 10, tall = 0;
         for (int k = K_Colossus; k < K_COUNT; ++k) for (int part = 0; part < 2; ++part) {
-            const bool own = k == K_Colossus || k == K_Skull || k == K_Dragon || k == K_Eye || k == K_Phoenix || k == K_Sun; if (part && !own) continue;
+            const bool own = k == K_Colossus || k == K_Skull || k == K_Dragon || k == K_Eye || k == K_Phoenix || k == K_Sun || (k >= K_Reaper && k != K_Whale); if (part && !own) continue;
             const Texture2D t = art.Giant(k, part); if (x + t.width * 1.5f > 1190) { x = 10; y += tall + 10; tall = 0; }
             DrawTextureEx(t, {x, y}, 0, 1.5f, WHITE); x += t.width * 1.5f + 10; tall = std::max(tall, t.height * 1.5f);
         }

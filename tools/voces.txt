@@ -1,6 +1,6 @@
 # Lo que dicen los locutores: nombre | voz | tono % | velocidad % | texto
 bienvenida_1|Pablo|12|112|¡Bienvenidos al coliseo! ¡Que empiece el show!
-bienvenida_2|Laura|10|112|¡Setenta y cinco luchadores, un solo campeón! ¡Arrancamos!
+bienvenida_2|Laura|10|112|¡Cincuenta luchadores, un solo campeón! ¡Arrancamos!
 bienvenida_3|Pablo|12|114|¡Damas y caballeros! ¡Esto es Arena Coliseum!
 duelo_libre|Laura|10|114|¡Deathmatch! ¡El primero en llegar a veinte gana!
 escalera|Pablo|12|114|¡Gun Game! ¡Cada víctima, un arma nueva!
@@ -108,3 +108,36 @@ equipos|Pablo|12|114|¡Duelo por equipos! ¡Rojos contra azules!
 gana_rojo|Pablo|16|108|¡Victoria para el equipo rojo! ¡Qué partidazo!
 gana_azul|Laura|16|108|¡Victoria para el equipo azul! ¡Qué partidazo!
 descanso|Laura|10|114|¡La zona descansa! ¡Un minuto para respirar!
+ranked|Pablo|14|112|¡Partida de rango! ¡Cien luchadores pelean por subir!
+cuenta_3|Pablo|14|112|¡Tres!
+cuenta_2|Pablo|16|112|¡Dos!
+cuenta_1|Pablo|18|112|¡Uno!
+cuenta_0|Pablo|20|112|¡A pelear!
+rango_sube|Laura|18|110|¡Subiste de rango! ¡Qué nivel!
+rango_hell|Pablo|8|104|¡Bienvenido al infierno! ¡Aquí solo llegan los mejores!
+rango_heaven|Laura|16|106|¡Llegaste al cielo! ¡Nadie está por encima de ti!
+evento_42|Laura|16|112|¡El público te quiere! ¡Cada eliminación te da un poder!
+evento_43|Pablo|16|116|¡Cortocircuito! ¡Salten, salten!
+evento_44|Laura|14|112|¡Plantas carnívoras! ¡Y tienen hambre!
+evento_45|Pablo|18|114|¡Erupción! ¡El suelo escupe lava!
+evento_46|Laura|18|116|¡Avalancha! ¡Todos bajo techo!
+evento_47|Pablo|12|112|¡Pulso orbital! ¡Cúbranse detrás de una pared!
+evento_48|Pablo|14|112|¡Gusano de arena! ¡Si tiembla el suelo, corran!
+evento_49|Laura|14|114|¡Corrientes de aire! ¡A volar se ha dicho!
+evento_50|Laura|10|108|¡Cambio de almas! ¿Quién eres ahora?
+evento_51|Laura|24|120|¡Fiebre de azúcar! ¡Corran antes del bajón!
+evento_52|Pablo|14|114|¡Compuerta abierta! ¡El vacío se los traga!
+evento_53|Pablo|14|112|¡Marea de tiburones! ¡Salgan del agua!
+evento_54|Pablo|6|102|¡El tiempo se detiene!
+evento_55|Laura|20|114|¡Lluvia de vacas! ¡Sí, oyeron bien!
+evento_56|Laura|12|110|¡Paredes de cristal! ¡Las balas pasan por todas partes!
+evento_57|Pablo|18|114|¡Acto de magia! ¡Tu arma ya es otra!
+evento_58|Pablo|14|114|¡Lluvia de flechas! ¡Escudos arriba!
+evento_59|Pablo|12|114|¡Tren fantasma! ¡Fuera de la vía!
+evento_60|Laura|14|112|¡Mutación! ¡Unos crecen y otros se encogen!
+evento_61|Laura|14|112|¡Medusas eléctricas! ¡No las toquen!
+evento_62|Pablo|8|106|¡Duelo de honor! ¡Peleen de cerca!
+jefe_40|Pablo|6|98|¡La Parca!
+jefe_41|Pablo|6|98|¡La Hidra Venenosa!
+jefe_42|Pablo|6|98|¡El Meca Emperador!
+jefe_43|Pablo|6|98|¡La Ballena Estelar!
