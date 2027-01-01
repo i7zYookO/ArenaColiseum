@@ -3,6 +3,7 @@
 // drawings so the game needs no image files.
 #include "raylib.h"
 #include "royale/Arenas.h"
+#include "royale/Layer.h"
 #include "royale/Content.h"
 
 #include <array>
@@ -44,7 +45,7 @@ public:
     // The grip of the weapon is placed at `hand` and it points along `angle`.
     void DrawWeapon(int weapon, Vector2 hand, float angle, float scale = 1, Color tint = WHITE, int skin = 0);
     void DrawWeaponIcon(int weapon, Rectangle box, Color tint = WHITE, int skin = 0);
-    float WeaponLength(int weapon) const { return static_cast<float>(weapons_[weapon].width - 6); }
+    float WeaponLength(int weapon) const { return WideOf(weapons_[weapon]) - 6; }
     void DrawPerkIcon(int perk, Vector2 at, float scale, Color main, Color second);
     void DrawItem(int item, Vector2 at, float scale, Color tint = WHITE);  // 11x11
     const ThemeArt& Theme(royale::Theme theme);

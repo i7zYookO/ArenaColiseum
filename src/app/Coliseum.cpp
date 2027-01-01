@@ -66,8 +66,7 @@ void Coliseum::Load() {
     if (const char* room = std::getenv("ARENA_SALA")) { address_ = room; autoJoin_ = 90; }  // automatic tests on a phone
     pad_.Load();
     art_.Load(); sfx_.Load(); ui_.sfx = &sfx_;
-    world_ = LoadRenderTexture(kMaxViewW, kMaxViewH); canvas_ = LoadRenderTexture(kUiW, kUiH);
-    SetTextureFilter(world_.texture, TEXTURE_FILTER_POINT); SetTextureFilter(canvas_.texture, TEXTURE_FILTER_POINT);
+    world_ = LoadLayer(kMaxViewW, kMaxViewH); canvas_ = LoadLayer(kUiW, kUiH);
     PickArena(profile_.Arena(profile_.mode)); ApplySettings(); SetLanguage(profile_.language < 0 ? SystemLanguage() : profile_.language);
 }
 
@@ -121,7 +120,7 @@ RenderTexture2D Coliseum::MakePreview(const Arena& arena) {
     // Only a piece around the best part: the arenas are much bigger than a picture.
     const int mw = world::MapWidth(arena.map), mh = world::MapHeight(arena.map), tw = std::min({mw, mh * 2, 72}), th = tw / 2;
     const Heart& core = arena.heart; const int left = std::clamp(core.w ? core.x + core.w / 2 - tw / 2 : (mw - tw) / 2, 0, mw - tw), top = std::clamp(core.h ? core.y + core.h / 2 - th / 2 : mh * 3 / 10 - 2, 0, mh - th);
-    RenderTexture2D full = art_.BakeMap(arena.map, arena.theme, left, top, tw, th), small = LoadRenderTexture(264, 132);
+    RenderTexture2D full = art_.BakeMap(arena.map, arena.theme, left, top, tw, th), small = LoadLayer(264, 132);
     SetTextureFilter(full.texture, TEXTURE_FILTER_BILINEAR);
     BeginLayer(small, false);
     view_.DrawBackdrop(arena.theme, {600, 0}, 0, 264, 132);
@@ -270,7 +269,7 @@ bool Coliseum::ArenaCard(int id, const Arena& arena, const RenderTexture2D* prev
     const Rectangle b{r.x, r.y - (over ? 1 : 0), r.width, r.height};
     Panel(b, ink::Panel, selected ? ink::Gold : over ? ink::Sky : ink::Line);
     const Rectangle pic{b.x + 3, b.y + 3, b.width - 6, b.height - 34};
-    if (preview) DrawTexturePro(preview->texture, {0, 0, 264, -132}, pic, {}, 0, selected || over ? WHITE : Color{190, 184, 214, 255});
+    if (preview) DrawTexturePro(preview->texture, {0, 0, static_cast<float>(preview->texture.width), -static_cast<float>(preview->texture.height)}, pic, {}, 0, selected || over ? WHITE : Color{190, 184, 214, 255});
     else { DrawRectangleRec(pic, ink::Night); Text("...", pic.x + pic.width * .5f, pic.y + pic.height * .4f, 10, ink::Dim, Align::Center); }
     Text(arena.map.name.c_str(), b.x + 7, b.y + b.height - 28, 10, selected ? ink::Gold : WHITE);
     Text(arena.tagline.c_str(), b.x + 7, b.y + b.height - 15, 10, ink::Dim);
@@ -463,7 +462,7 @@ void Coliseum::ChatBox(Rectangle r, bool always) {
     if (!always && !chatting_ && chatT_ <= 0) return;
     const int rows = static_cast<int>((r.height - 26) / 13), first = std::max(0, static_cast<int>(log.size()) - rows);
     if (always) Panel(r, Alpha(ink::Panel, .92f)); else if (!log.empty()) DrawRectangleRec({r.x, r.y, r.width, 8 + 13.0f * (log.size() - first)}, Alpha(ink::Night, .55f));
-    BeginScissorMode(static_cast<int>(r.x) + 3, static_cast<int>(r.y) + 3, static_cast<int>(r.width) - 6, static_cast<int>(r.height) - 6);
+    Clip(static_cast<int>(r.x) + 3, static_cast<int>(r.y) + 3, static_cast<int>(r.width) - 6, static_cast<int>(r.height) - 6);
     for (int i = first; i < static_cast<int>(log.size()); ++i) {
         const std::string who = log[i].sender + ":"; const float y = r.y + 6 + (i - first) * 13.0f;
         // What people write stays as it is; what the game says changes with the language.
@@ -502,7 +501,7 @@ void Coliseum::LobbyPage() {
         Panel(r, here ? Mix(ink::Panel, team, .14f) : Alpha(ink::Panel, .6f), mine ? ink::Gold : here ? team : ink::Line);
         if (!here) { if (person_ == i) person_ = -1; Text(open ? "Bot" : "Libre", r.x + 48, r.y + 10, 10, {112, 104, 150, 255}, Align::Center); continue; }
         Hero(FromWire(lobby.outfits[i]), lobby.colors[i], {r.x + 13, r.y + 26}, 1, PoseIdle + (std::fmod(time_ + i * .2f, .9f) > .45f));
-        BeginScissorMode(static_cast<int>(r.x) + 24, static_cast<int>(r.y), 71, 16); Named(lobby.names[i], true, r.x + 26, r.y + 4, 10); EndScissorMode();
+        Clip(static_cast<int>(r.x) + 24, static_cast<int>(r.y), 71, 16); Named(lobby.names[i], true, r.x + 26, r.y + 4, 10); EndScissorMode();
         const bool measured = (i > 0 && local) || (mine && !local);
         if (i == first || mine || !measured) Text(i == first ? "Anfitrión" : mine ? "Tú" : "Listo", r.x + 26, r.y + 17, 10, i == first ? ink::Gold : ink::Good);
         if (served && !mine && ui_.Button(80 + i, {r.x + 74, r.y + 15, 20, 13}, "...")) person_ = person_ == i ? -1 : i;

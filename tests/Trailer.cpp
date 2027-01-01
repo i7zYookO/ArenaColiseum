@@ -52,7 +52,7 @@ struct AppRegression {  // same friend as the menu test
         GameApp app; app.Init(); SetTargetFPS(0); ClearWindowState(FLAG_VSYNC_HINT); SetMasterVolume(0);
         Coliseum& c = *app.coliseum_;
         if (argc > 2) Icon(c.art_, argv[2]);
-        RenderTexture2D all = LoadRenderTexture(W, H), world = LoadRenderTexture(kMaxViewW, kMaxViewH), ui = LoadRenderTexture(kUiW, kUiH);
+        RenderTexture2D all = LoadRenderTexture(W, H), world = LoadLayer(kMaxViewW, kMaxViewH), ui = LoadLayer(kUiW, kUiH);
         VideoWriter video(out, W, H, kFps, kRate); if (!video.ok()) { std::cerr << "sin codificador\n"; return 1; }
         Mixer mixer; for (int i = 0; i < static_cast<int>(Snd::Count); ++i) mixer.bank.push_back(Mixer::Mono(Sfx::Render(static_cast<Snd>(i))));
         double now = 0; c.sfx_.listener = [&](Snd s, float v, float p, float pan) { mixer.Put(mixer.bank[static_cast<size_t>(s)], now, v * .5f, p, pan); };

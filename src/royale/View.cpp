@@ -61,18 +61,43 @@ bool DrawOddShot(const Shot& s, float r, Vector2 d, float time) {
 void BeginLayer(const RenderTexture2D& target, bool transparent) {
     BeginTextureMode(target);
     ClearBackground(transparent ? BLANK : BLACK);
+    // The scale goes in the projection: cameras replace the other matrix.
+    layerScale = canvasScale;
+    rlMatrixMode(RL_PROJECTION); rlLoadIdentity(); rlOrtho(0, static_cast<double>(target.texture.width) / layerScale, static_cast<double>(target.texture.height) / layerScale, 0, 0, 1); rlMatrixMode(RL_MODELVIEW);
     if (!transparent) return;
     rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ONE, RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD, RL_FUNC_ADD);
     BeginBlendMode(BLEND_CUSTOM_SEPARATE);
 }
-void EndLayer(bool transparent) { if (transparent) EndBlendMode(); EndTextureMode(); }
+void EndLayer(bool transparent) { if (transparent) EndBlendMode(); EndTextureMode(); layerScale = 1; }
+namespace {
+// Enlarges by any amount with every pixel of the same size: only the line
+// between two of them is blended.
+const char* const kSharp =
+#if defined(PLATFORM_ANDROID) || defined(GRAPHICS_API_OPENGL_ES2)
+    "#version 100\nprecision highp float;\nvarying vec2 fragTexCoord;\nvarying vec4 fragColor;\n#define OUT gl_FragColor\n#define TEX texture2D\n"
+#else
+    "#version 330\nin vec2 fragTexCoord;\nin vec4 fragColor;\nout vec4 finalColor;\n#define OUT finalColor\n#define TEX texture\n"
+#endif
+    "uniform sampler2D texture0;\nuniform vec4 colDiffuse;\nuniform vec2 size;\nuniform vec2 step1;\nuniform vec4 inside;\n"
+    "void main() {\n vec2 p = fragTexCoord * size; vec2 seam = floor(p + 0.5); p = seam + clamp((p - seam) / step1, -0.5, 0.5);\n"
+    " OUT = TEX(texture0, clamp(p, inside.xy, inside.zw) / size) * colDiffuse * fragColor;\n}\n";
+struct Sharp { Shader shader{}; int size{-1}, step{-1}, inside{-1}; };
+const Sharp& SharpShader() {
+    static Sharp s;
+    if (!s.shader.id) { s.shader = LoadShaderFromMemory(nullptr, kSharp); s.size = GetShaderLocation(s.shader, "size"); s.step = GetShaderLocation(s.shader, "step1"); s.inside = GetShaderLocation(s.shader, "inside"); }
+    return s;
+}
+}  // namespace
 void PresentLayer(const RenderTexture2D& layer, Rectangle dest, bool transparent, float alpha, Vector2 used) {
-    const float W = static_cast<float>(layer.texture.width), H = static_cast<float>(layer.texture.height), w = used.x > 0 ? used.x : W, h = used.y > 0 ? used.y : H;
+    const float W = static_cast<float>(layer.texture.width), H = static_cast<float>(layer.texture.height), w = used.x > 0 ? used.x * canvasScale : W, h = used.y > 0 ? used.y * canvasScale : H;
+    const Sharp& sharp = SharpShader(); const float size[2] = {W, H}, step[2] = {std::min(1.0f, w / std::max(1.0f, dest.width)), std::min(1.0f, h / std::max(1.0f, dest.height))}, inside[4] = {.5f, H - h + .5f, w - .5f, H - .5f};
+    SetShaderValue(sharp.shader, sharp.size, size, SHADER_UNIFORM_VEC2); SetShaderValue(sharp.shader, sharp.step, step, SHADER_UNIFORM_VEC2); SetShaderValue(sharp.shader, sharp.inside, inside, SHADER_UNIFORM_VEC4);
+    BeginShaderMode(sharp.shader);
     const unsigned char a = static_cast<unsigned char>(255 * std::clamp(alpha, 0.0f, 1.0f));
     if (transparent) BeginBlendMode(BLEND_ALPHA_PREMULTIPLY);
     else { rlSetBlendFactors(RL_ONE, RL_ZERO, RL_FUNC_ADD); BeginBlendMode(BLEND_CUSTOM); }  // ignore leftover alpha
     DrawTexturePro(layer.texture, {0, H - h, w, -h}, dest, {}, 0, {a, a, a, a});
-    EndBlendMode();
+    EndBlendMode(); EndShaderMode();
 }
 
 std::string ZoneText(const Zone& z) {
@@ -517,12 +542,12 @@ void View::DrawBackdrop(Theme theme, Vector2 scroll, float time, float w, float 
     DrawRectangleGradientV(0, 0, static_cast<int>(w), static_cast<int>(h), art.skyTop, art.skyBottom);
     constexpr float speed[3] = {.04f, .12f, .26f};
     for (int l = 0; l < 3; ++l) {
-        const float x = std::floor(scroll.x * speed[l] + (theme == Theme::Neon || l ? 0 : time * 1.2f)), y = std::floor(std::clamp(scroll.y * speed[l] * .5f, -60.0f, 60.0f));
+        const float x = Snap(scroll.x * speed[l] + (theme == Theme::Neon || l ? 0 : time * 1.2f)), y = std::floor(std::clamp(scroll.y * speed[l] * .5f, -60.0f, 60.0f));
         const float s = std::max(1.0f, h / 270), cut = std::max(0.0f, 270 - h);  // never smaller than it was painted
         const bool thumb = h < 200;
-        if (thumb) DrawTexturePro(art.layers[l], {x, 0, w / (h / 270), 270}, {0, 0, w, h}, {}, 0, WHITE);
-        else DrawTexturePro(art.layers[l], {x, std::floor(cut * .6f), w / s, 270 - std::floor(cut * .6f)}, {0, y > 0 ? 0 : -y, w, (270 - std::floor(cut * .6f)) * s}, {}, 0, WHITE);
-        if (y < 0 && l == 2 && !thumb) DrawTexturePro(art.layers[l], {x, 0, w / s, 1}, {0, 0, w, -y}, {}, 0, WHITE);
+        if (thumb) DrawTexturePro(art.layers[l], Art2(x, 0, w / (h / 270), 270), {0, 0, w, h}, {}, 0, WHITE);
+        else DrawTexturePro(art.layers[l], Art2(x, std::floor(cut * .6f), w / s, 270 - std::floor(cut * .6f)), {0, y > 0 ? 0 : -y, w, (270 - std::floor(cut * .6f)) * s}, {}, 0, WHITE);
+        if (y < 0 && l == 2 && !thumb) DrawTexturePro(art.layers[l], Art2(x, 0, w / s, 1), {0, 0, w, -y}, {}, 0, WHITE);
     }
 }
 
@@ -671,11 +696,11 @@ void View::DrawFighter(const Match& m, int i, int me) {
     Color tint = f.frozen > 0 ? Color{150, 215, 255, 255} : f.poison > 0 ? Color{205, 255, 180, 255} : WHITE;
     for (const Warning& w : warnings_) if (w.slot == i && std::fmod(w.time, .16f) < .08f) tint = Mix(tint, {255, 70, 60, 255}, .7f);
     const bool heads = m.hazard.kind == HazardKind::BigHeads && m.hazard.Active();
-    const float neck = heads ? static_cast<float>(NeckRow(frame)) : 0, topY = std::round(feet.y - (size - 1) * sy * big);
-    DrawTexturePro(sheet, {frame * size, neck, left ? -size : size, size - neck}, {std::round(feet.x - size * sx * big * .5f), topY + neck * sy * big, size * sx * big, (size - neck) * sy * big}, {}, 0, Dim(tint, blink * ghost));
+    const float neck = heads ? static_cast<float>(NeckRow(frame)) : 0, topY = Snap(feet.y - (size - 1) * sy * big + .25f);
+    DrawTexturePro(sheet, Art2(frame * size, neck, left ? -size : size, size - neck), {Snap(feet.x - size * sx * big * .5f + .25f), topY + neck * sy * big, size * sx * big, (size - neck) * sy * big}, {}, 0, Dim(tint, blink * ghost));
     if (heads) {  // the same head, more than twice as big, bobbing on its neck
         const float grow = 2.2f * std::min(1.0f, .45f + (m.hazard.total - m.hazard.left) * 2), wobble = std::sin(time_ * 7 + i) * 2 + std::clamp(b.vel.x * .03f, -5.0f, 5.0f);
-        DrawTexturePro(sheet, {frame * size, 0, left ? -size : size, neck}, {std::round(feet.x), topY + (neck + 1) * sy * big, size * sx * big * grow, neck * sy * big * grow}, {size * sx * big * grow * .5f, neck * sy * big * grow}, wobble, Dim(f.hurt > .06f ? Color{255, 130, 130, 255} : tint, blink * ghost));
+        DrawTexturePro(sheet, Art2(frame * size, 0, left ? -size : size, neck), {Snap(feet.x + .25f), topY + (neck + 1) * sy * big, size * sx * big * grow, neck * sy * big * grow}, {size * sx * big * grow * .5f, neck * sy * big * grow}, wobble, Dim(f.hurt > .06f ? Color{255, 130, 130, 255} : tint, blink * ghost));
     }
     if (f.hurt > .06f && !heads) art_.DrawCharacter(f.outfit, f.color, frame, feet, left, Dim(WHITE, f.kind >= K_Brute ? .4f : .85f), big, true);
     if (f.frozen > 0) { DrawRectangleRec({feet.x - 8, feet.y - 6, 16, 6}, Dim({170, 230, 255, 255}, .75f)); DrawRectangleRec({feet.x - 8, feet.y - 6, 16, 1}, WHITE); Pixel({feet.x - 5, feet.y - 8}, 3, {200, 242, 255, 255}); Pixel({feet.x + 5, feet.y - 9}, 3, {200, 242, 255, 255}); }
@@ -686,7 +711,7 @@ void View::DrawFighter(const Match& m, int i, int me) {
     float spin = 0;
     if (f.reloadTime > 0 && f.reloadTotal > 0) spin = std::sin(std::clamp(1 - f.reloadTime / f.reloadTotal, 0.0f, 1.0f) * PI) * (left ? -.9f : .9f);
     const Vector2 grip = f.kind >= K_Brute ? f.Heart() : c;
-    const Vector2 hand{std::floor(grip.x + (left ? -2 : 2) * big - std::cos(angle) * kick), std::floor(grip.y + 3 * big - std::sin(angle) * kick)};
+    const Vector2 hand{Snap(grip.x + (left ? -2 : 2) * big - std::cos(angle) * kick), Snap(grip.y + 3 * big - std::sin(angle) * kick)};
     if (!f.shieldUp) {
         const float arm = 1 + (big - 1) * .6f;
         if (!f.kind || f.kind == K_Guard) art_.DrawArm(f.outfit, f.color, {feet.x + (left ? 3.0f : -3.0f), feet.y - 11 * sy}, {hand.x + std::cos(angle + spin), hand.y + std::sin(angle + spin)}, 1, Dim(tint, blink * ghost));
@@ -746,19 +771,19 @@ void View::DrawWorld(const Match& m, int me) {
 
     Camera2D cam{}; cam.zoom = 1; cam.offset = {vw_ * .5f, vh_ * .5f};
     const float s = shake_ * shakeAmount;
-    cam.target = {std::floor(camera_.x + rng_.Signed() * s), std::floor(camera_.y + rng_.Signed() * s)};
+    cam.target = {Snap(camera_.x + rng_.Signed() * s), Snap(camera_.y + rng_.Signed() * s)};
     const Vector2 corner{cam.target.x - vw_ * .5f, cam.target.y - vh_ * .5f};
     BeginMode2D(cam);
     for (const Chunk& k : chunks_) {
         const float side = kChunk * 16.0f, x = k.x * side, y = k.y * side;
-        if (x < corner.x + vw_ && x + side > corner.x && y < corner.y + vh_ && y + side > corner.y) DrawTextureRec(k.rt.texture, {0, 0, side, -side}, {x, y}, WHITE);
+        if (x < corner.x + vw_ && x + side > corner.x && y < corner.y + vh_ && y + side > corner.y) DrawTexturePro(k.rt.texture, {0, 0, static_cast<float>(k.rt.texture.width), -static_cast<float>(k.rt.texture.height)}, {x, y, side, side}, {}, 0, WHITE);
     }
 
     const int x0 = static_cast<int>(corner.x / 16) - 1, y0 = static_cast<int>(corner.y / 16) - 1;
     for (int y = y0; y < y0 + vh_ / 16 + 3; ++y) for (int x = x0; x < x0 + vw_ / 16 + 3; ++x) {
         const char t = world::TileAt(m.map, x, y);
         const float X = x * 16.0f, Y = y * 16.0f;
-        if (t == 'J') DrawTextureRec(art.tiles, {(TcPad + (std::fmod(time_, .6f) < .3f)) * 16.0f, 0, 16, 16}, {X, Y}, WHITE);
+        if (t == 'J') DrawTexturePro(art.tiles, Art2((TcPad + (std::fmod(time_, .6f) < .3f)) * 16.0f, 0, 16, 16), {X, Y, 16, 16}, {}, 0, WHITE);
         if (t != '~') continue;
         const bool surface = world::TileAt(m.map, x, y - 1) != '~';
         DrawRectangleRec({X, Y + (surface ? 4 : 0), 16, surface ? 12.0f : 16.0f}, art.lavaB);
@@ -968,7 +993,7 @@ void View::DrawMinimap(const Match& m, int me, Rectangle box) {
     DrawRectangleRec({o.x - 2, o.y - 2, w + 4, h + 4}, {12, 9, 24, 230}); DrawRectangleRec({o.x - 1, o.y - 1, w + 2, h + 2}, Dim(ink::Line, .8f)); DrawRectangleRec({o.x, o.y, w, h}, {22, 18, 42, 255});
     DrawTexturePro(mini_, {0, 0, static_cast<float>(mini_.width), static_cast<float>(mini_.height)}, {o.x, o.y, w, h}, {}, 0, WHITE);
     auto at = [&](Vector2 p) { return Vector2{o.x + p.x / 16 * s, o.y + p.y / 16 * s}; };
-    BeginScissorMode(static_cast<int>(o.x), static_cast<int>(o.y), static_cast<int>(w), static_cast<int>(h));
+    Clip(static_cast<int>(o.x), static_cast<int>(o.y), static_cast<int>(w), static_cast<int>(h));
     for (const Chest& c : m.chests) if (!c.open) Pixel(at(c.pos), c.rarity == Rarity::Legendary ? 3.0f : 2.0f, RarityColor(c.rarity));
     const float k = s / 16;
     if (m.zone.Shown() && IsChaos(m.config.mode)) { DrawRing(at(m.zone.center), m.zone.radius * k, 900, 0, 360, 48, Dim({130, 50, 200, 255}, .45f)); DrawRing(at(m.zone.center), m.zone.radius * k - .5f, m.zone.radius * k + .8f, 0, 360, 48, {214, 130, 255, 255}); }
@@ -1170,7 +1195,7 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
         // Bottom left: health, shield and dashes.
         const float x = healthAt.x, y = healthAt.y;
         Panel({x, y, 172, 40}, Dim(ink::Night, .82f), Dim(ink::Line, .8f));
-        BeginScissorMode(static_cast<int>(x) + 3, static_cast<int>(y) + 3, 28, 34);
+        Clip(static_cast<int>(x) + 3, static_cast<int>(y) + 3, 28, 34);
         art_.DrawCharacter(f.outfit, f.color, PoseIdle, {x + 16, y + 49}, false, WHITE, 2); EndScissorMode();
         const float hp = f.hp / f.stats.maxHp;
         Bar({x + 36, y + 7, 128, 11}, hp, hp > .5f ? Color{70, 200, 106, 255} : hp > .25f ? Color{240, 170, 50, 255} : Color{232, 62, 74, 255});
@@ -1243,7 +1268,7 @@ void View::DrawHud(const Match& m, int me, Vector2 mouse, bool showScores) {
         Text(all > rows ? TextFormat("LOS MEJORES DE %d", static_cast<int>(all)) : "LUCHADOR", 204, y + 9, 10, ink::Dim); Text("KILLS", 380, y + 9, 10, ink::Dim, Align::Right); Text("DAÑO", 456, y + 9, 10, ink::Dim, Align::Right);
         for (size_t k = 0; k < order.size(); ++k) { const Fighter& o = m.fighters[order[k]]; const float ry = y + 24 + k * 17; const bool in = o.alive || o.respawn > 0;
             if (order[k] == me) { DrawRectangleRec({174, ry - 1, 292, 16}, Dim(ink::Gold, .22f)); if (mine > static_cast<int>(k)) Text(TextFormat("%d.", mine + 1), 184, ry + 2, 10, ink::Gold, Align::Right); }
-            BeginScissorMode(178, static_cast<int>(ry) - 1, 24, 15); art_.DrawCharacter(o.outfit, o.color, 0, {190, ry + 21}, false, in ? WHITE : Dim(WHITE, .35f)); EndScissorMode();
+            Clip(178, static_cast<int>(ry) - 1, 24, 15); art_.DrawCharacter(o.outfit, o.color, 0, {190, ry + 21}, false, in ? WHITE : Dim(WHITE, .35f)); EndScissorMode();
             const Color c = HasTeams(m.config.mode) ? Mix(TeamColor(o), WHITE, .45f) : in ? ink::Text : Color{112, 104, 140, 255}; Named(o.name.c_str(), true, 204, ry + 2, 10, c); Text(TextFormat("%d", o.kills), 380, ry + 2, 10, c, Align::Right); Text(TextFormat("%d", static_cast<int>(o.damageDone)), 456, ry + 2, 10, c, Align::Right); }
     }
 }

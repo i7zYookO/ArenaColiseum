@@ -81,7 +81,7 @@ void ArenaEditor::DrawMap() {
     const ThemeArt& art = art_.Theme(arena.theme);
     const int z = kZooms[zoom_];
     const float ox = kArea.x - std::floor(camX_ * z), oy = kArea.y - std::floor(camY_ * z);
-    auto cell = [&](int c, int x, int y, Color tint = WHITE) { DrawTexturePro(art.tiles, {c * 16.0f, 0, 16, 16}, {ox + x * z, oy + y * z, static_cast<float>(z), static_cast<float>(z)}, {}, 0, tint); };
+    auto cell = [&](int c, int x, int y, Color tint = WHITE) { DrawTexturePro(art.tiles, Art2(c * 16.0f, 0, 16, 16), {ox + x * z, oy + y * z, static_cast<float>(z), static_cast<float>(z)}, {}, 0, tint); };
     auto tile = [&](char t, int x, int y, Color tint) {
         if (t == '#') { cell(TcFill + (x * 7 + y * 13) % 4, x, y, tint); if (world::TileAt(arena.map, x, y - 1) != '#') cell(TcTop + (x + y) % 4, x, y, tint); }
         else if (t == '=' ) cell(TcPlatform, x, y, tint);
@@ -89,7 +89,7 @@ void ArenaEditor::DrawMap() {
         else if (t == 'J') cell(TcPad, x, y, tint);
         else if (t == '~') DrawRectangleRec({ox + x * z, oy + y * z, static_cast<float>(z), static_cast<float>(z)}, ColorAlpha((x + y) % 2 ? art.lavaA : art.lavaB, tint.a / 255.0f));
     };
-    BeginScissorMode(static_cast<int>(kArea.x), static_cast<int>(kArea.y), static_cast<int>(kArea.width), static_cast<int>(kArea.height));
+    Clip(static_cast<int>(kArea.x), static_cast<int>(kArea.y), static_cast<int>(kArea.width), static_cast<int>(kArea.height));
     DrawRectangleRec({ox, oy, static_cast<float>(W() * z), static_cast<float>(H() * z)}, {16, 12, 32, 110});
     const int x0 = std::max(0, static_cast<int>(camX_)), y0 = std::max(0, static_cast<int>(camY_));
     const int x1 = std::min(W(), x0 + static_cast<int>(kArea.width) / z + 2), y1 = std::min(H(), y0 + static_cast<int>(kArea.height) / z + 2);
@@ -202,7 +202,7 @@ ArenaEditor::Result ArenaEditor::Frame(float dt, std::vector<CustomArena>& saved
         if (t != '.') DrawRectangleRec({mini.x + x * mz, mini.y + y * mz, (e - x) * mz, std::max(mz, .6f)}, t == '#' ? Color{122, 112, 170, 255} : t == '~' ? art_.Theme(arena.theme).lavaA : t == 'J' ? ink::Gold : Color{84, 76, 130, 255});
         x = e;
     }
-    BeginScissorMode(static_cast<int>(mini.x), static_cast<int>(mini.y), static_cast<int>(mini.width), static_cast<int>(mini.height));
+    Clip(static_cast<int>(mini.x), static_cast<int>(mini.y), static_cast<int>(mini.width), static_cast<int>(mini.height));
     DrawRectangleLinesEx({mini.x + camX_ * mz, mini.y + camY_ * mz, vw * mz, vh * mz}, 1, ink::Gold); EndScissorMode();
 
     // Top bar
@@ -229,7 +229,7 @@ ArenaEditor::Result ArenaEditor::Frame(float dt, std::vector<CustomArena>& saved
         DrawRectangleRec({r.x - 1, r.y - 1, r.width + 2, r.height + 2}, sel ? ink::Gold : over ? ink::Sky : ink::Line); DrawRectangleRec(r, sel ? ink::PanelLight : ink::Night);
         const Rectangle icon{r.x + 9, r.y + 6, 16, 16};
         const int cells[6] = {TcTop, TcPlatform, TcLadder, TcPad, -1, -2};
-        if (cells[i] >= 0) { if (!i) DrawTexturePro(art.tiles, {0, 0, 16, 16}, icon, {}, 0, WHITE); DrawTexturePro(art.tiles, {cells[i] * 16.0f, 0, 16, 16}, icon, {}, 0, WHITE); }
+        if (cells[i] >= 0) { if (!i) DrawTexturePro(art.tiles, Art2(0, 0, 16, 16), icon, {}, 0, WHITE); DrawTexturePro(art.tiles, Art2(cells[i] * 16.0f, 0, 16, 16), icon, {}, 0, WHITE); }
         else if (cells[i] == -1) { DrawRectangleRec(icon, art.lavaB); DrawRectangleRec({icon.x, icon.y, 16, 5}, art.lavaA); }
         else { DrawRectangleRec({icon.x + 1, icon.y + 4, 14, 8}, {250, 158, 196, 255}); DrawRectangleRec({icon.x + 1, icon.y + 4, 5, 8}, WHITE); }
         if (over) { ui_.hot = 200 + i; if (ui_.pressed) { tile_ = kTiles[i].c; if (tool_ == Tool::Piece || tool_ == Tool::Hand) tool_ = Tool::Brush; ui_.Click(); } }

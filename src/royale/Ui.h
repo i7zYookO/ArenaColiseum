@@ -1,6 +1,7 @@
 #pragma once
 // Drawing helpers and widgets for the 640x360 interface canvas.
 #include "raylib.h"
+#include "royale/Layer.h"
 #include "royale/Sfx.h"
 #include <string>
 #include <vector>

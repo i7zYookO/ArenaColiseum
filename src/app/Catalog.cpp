@@ -96,7 +96,7 @@ void Coliseum::Drawer(Ware ware, int id, Rectangle c, bool over, bool chosen) {
 
 void Coliseum::Portrait(int kind, Rectangle box) {
     if (IsGiant(kind)) {
-        const Texture2D t = art_.Giant(kind, false); const float s = std::min(box.width / t.width, box.height / t.height), w = t.width * s, h = t.height * s;
+        const Texture2D t = art_.Giant(kind, false); const float s = std::min(box.width / WideOf(t), box.height / TallOf(t)), w = WideOf(t) * s, h = TallOf(t) * s;
         DrawTexturePro(t, {0, 0, static_cast<float>(t.width), static_cast<float>(t.height)}, {box.x + (box.width - w) * .5f, box.y + (box.height - h) * .5f, w, h}, {}, 0, WHITE);
         return;
     }
@@ -140,7 +140,7 @@ void Coliseum::ArsenalPage() {
             float x = r.x + 8; for (const auto& [perk, need] : {std::pair<int, int>{k.a, k.needA}, {k.b, k.needB}}) { art_.DrawPerkIcon(perk, {x, r.y + 6}, 1.5f, WHITE, RarityColor(PerkInfo(perk).rarity)); if (need > 1) OutlinedText(TextFormat("x%d", need), x + 20, r.y + 17, 10, ink::Gold, Align::Right); x += 26; }
             Text(k.name, r.x + 64, r.y + 4, 10, {255, 170, 236, 255});
             if (on) Text((std::string(PerkInfo(k.a).name) + " + " + PerkInfo(k.b).name).c_str(), r.x + 64, r.y + 16, 10, WHITE);
-            else { BeginScissorMode(static_cast<int>(r.x) + 64, static_cast<int>(r.y), 228, 28); Text(k.effect, r.x + 64, r.y + 16, 10, ink::Dim); EndScissorMode(); }
+            else { Clip(static_cast<int>(r.x) + 64, static_cast<int>(r.y), 228, 28); Text(k.effect, r.x + 64, r.y + 16, 10, ink::Dim); EndScissorMode(); }
         }, &over);
         return;
     } else Drawers(grid, ids, shelf, ware == Ware::Weapons ? Vector2{61, 34} : ware == Ware::Perks ? Vector2{34, 34} : Vector2{51, 51}, [&](int id, Rectangle c, bool on) { Drawer(ware, id, c, on, id == now); }, &over);

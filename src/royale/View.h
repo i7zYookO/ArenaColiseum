@@ -122,9 +122,10 @@ private:
 };
 // Layers are drawn to low resolution canvases and enlarged. Interface pixels are
 // stored premultiplied so translucent panels keep their look.
+// Inside, everything is measured in units (see Layer.h).
 void BeginLayer(const RenderTexture2D& target, bool transparent);
 void EndLayer(bool transparent);
-// `used`: how much of the canvas has something, from its top left.
+// `used`: how much of the canvas has something, from its top left, in units.
 void PresentLayer(const RenderTexture2D& layer, Rectangle dest, bool transparent, float alpha = 1, Vector2 used = {});
 
 // Nice text for the current zone state.

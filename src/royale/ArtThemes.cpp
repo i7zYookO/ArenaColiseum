@@ -70,104 +70,175 @@ SkyLook ThemeSky(Theme t) {
         default: return look({255, 118, 36, 255}, {196, 44, 32, 255}, {255, 224, 110, 255});
     }
 }
+namespace {
+// Rough rock: slabs of an irregular grid that repeats every 32 pixels, so any
+// tile continues in the next one. Gives the slab and how far its joint is.
+struct Slab { int id; float joint, u, v; };
+Slab SlabAt(int X, int Y, int seed, int cells) {
+    const float side = 32.0f / cells; float best = 1e9f, second = 1e9f; Slab s{0, 0, 0, 0};
+    const int gx = static_cast<int>(X / side), gy = static_cast<int>(Y / side);
+    for (int b = gy - 2; b <= gy + 2; ++b) for (int a = gx - 2; a <= gx + 2; ++a) {
+        const int i = (a + cells * 2) % cells, j = (b + cells * 2) % cells;
+        const float px = (a + .15f + .7f * Noise(i, j, seed)) * side, py = (b + .15f + .7f * Noise(j, i, seed + 5)) * side, e = (px - X) * (px - X) * .8f + (py - Y) * (py - Y) * 1.25f;
+        if (e < best) { second = best; best = e; s.id = i + j * cells; s.u = (X - px) / side; s.v = (Y - py) / side; } else if (e < second) second = e;
+    }
+    s.joint = std::sqrt(second) - std::sqrt(best); return s;
+}
+// Light on what looks up or left and shadow on what looks down or right, also
+// between two colours: the small drawings get their volume from it.
+void Relief(Image& img, int x0, int w) {
+    std::vector<Color> old(static_cast<size_t>(w * w)); for (int y = 0; y < w; ++y) for (int x = 0; x < w; ++x) old[static_cast<size_t>(y * w + x)] = Get(img, x0 + x, y);
+    auto at = [&](int x, int y) { return x < 0 || y < 0 || x >= w || y >= w ? BLANK : old[static_cast<size_t>(y * w + x)]; };
+    for (int y = 0; y < w; ++y) for (int x = 0; x < w; ++x) if (const Color c = at(x, y); c.a) {
+        const bool up = !x2::Near(at(x, y - 1), c), left = !x2::Near(at(x - 1, y), c), down = !x2::Near(at(x, y + 1), c) && y + 1 < w, right = !x2::Near(at(x + 1, y), c);
+        if (up && down) continue;
+        Put(img, x0 + x, y, Shade(c, up ? .24f : down ? -.22f : left ? .1f : right ? -.14f : Noise(x, y, x0) > .93f ? -.08f : 0));
+    }
+}
+bool Star(float x, float y, float r) {  // five points
+    const float a = std::atan2(x, -y), d = std::sqrt(x * x + y * y), k = std::fabs(std::fmod(a + 4 * PI, 2 * PI / 5) - PI / 5) / (PI / 5); return d < r * (.42f + .58f * std::pow(k, 1.3f));
+}
+}  // namespace
 Image BuildTiles(Theme theme) {
     const int t = static_cast<int>(theme);
     const Palette& p = kPalettes[t];
     const Build style = StyleOf(theme);
-    Image img = GenImageColor(16 * TcCount, 16, BLANK);
+    Image img = x2::Sheet(16 * TcCount, 16);
     for (int v = 0; v < 4; ++v) {
-        const int ox = v * 16;
-        for (int y = 0; y < 16; ++y) for (int x = 0; x < 16; ++x) {
-            Color c = p.b;
-            const float n = Noise(x, y, v * 7 + t);
-            if (style == Build::Planks) {                                      // long boards with their grain
-                const int row = y / 5, by = y % 5, seam = (row * 7 + v * 5) % 16;
-                c = by == 4 || y == 15 ? p.c : x == seam ? Shade(p.c, .08f) : by == 0 ? p.a : p.b;
-                if (by == 2 && Noise(x / 4, y + v * 9, t) > .6f) c = Shade(p.b, -.14f);
-                if ((x == (seam + 2) % 16 || x == (seam + 14) % 16) && by == 2) c = p.metal;
-                if (theme == Theme::Harbor && v == 2 && std::abs(x - 8) + std::abs(y - 8) < 5) c = std::abs(x - 8) + std::abs(y - 8) < 3 ? Color{34, 60, 86, 255} : p.metal;  // porthole
-                if (theme == Theme::Dojo && v == 3 && y > 2 && y < 13 && x > 2 && x < 14) c = x % 5 == 3 || y == 7 ? p.c : Color{246, 236, 212, 255};                      // paper window
-                if (theme == Theme::Farm && v == 3 && (x == y || x == 15 - y)) c = {236, 228, 214, 255};
+        const int ox = v * 32;
+        for (int y = 0; y < 32; ++y) for (int x = 0; x < 32; ++x) {
+            Color c = p.b; const float n = Noise(x, y, v * 7 + t), soft = Noise(x / 2, y / 2, v * 3 + t + 50);
+            const float cx = x - 15.5f, cy = y - 15.5f, r = std::sqrt(cx * cx + cy * cy), a = std::atan2(cy, cx) + 7;
+            if (style == Build::Planks) {                                      // long boards with their grain, knots and nails
+                const int row = y / 10, by = y % 10, seam = (row * 14 + v * 10) % 32, from = (x - seam + 32) % 32;
+                const float tone = (Noise(row, v, t + 3) - .5f) * .14f, grain = Noise((x + row * 9) / 7, by + row * 11 + v * 29, t);
+                const float kx = (from - 12 - row * 3) / 3.4f, ky = (by - 4.5f) / 2.0f, knot = kx * kx + ky * ky;
+                c = y >= 30 ? Shade(p.c, y == 31 ? -.25f : 0) : by == 9 ? Shade(p.c, -.12f) : by == 0 ? Shade(p.a, .12f) : by == 1 ? p.a : by == 8 ? Shade(p.b, -.16f) : Shade(p.b, tone + (grain > .74f ? -.15f : grain < .12f ? .08f : 0));
+                if (by > 1 && by < 8 && (row + v) % 3 == 0 && y < 30) { if (knot < .4f) c = Shade(p.c, -.1f); else if (knot < 1) c = Shade(p.b, -.2f); else if (knot < 1.9f) c = Shade(p.b, .07f); }
+                if (y < 30 && by < 9) { if (from == 0) c = Shade(p.c, -.1f); else if (from == 1) c = Shade(p.a, .08f); else if (from == 31) c = Shade(p.b, -.2f); if ((from == 4 || from == 5 || from == 27 || from == 28) && (by == 4 || by == 5)) c = (from == 4 || from == 27) && by == 4 ? Shade(p.metal, .5f) : (from == 5 || from == 28) && by == 5 ? Shade(p.metal, -.45f) : p.metal; }
+                if (theme == Theme::Harbor && v == 2 && r < 11) c = r > 7.5f ? Shade(p.metal, (r > 10 ? -.3f : 0) + (cy < 0 ? .2f : -.1f)) : r > 6.5f ? Shade(p.c, -.5f) : (x - y > -3 && x - y < 1) ? Color{120, 190, 214, 255} : Mix({56, 104, 138, 255}, {24, 44, 70, 255}, (cy + 7) / 14);  // porthole
+                if (theme == Theme::Harbor && v == 2 && r > 8.2f && r < 9.6f && std::fmod(a, PI / 3) < .2f) c = Shade(p.metal, -.5f);
+                if (theme == Theme::Dojo && v == 3 && y > 4 && y < 27 && x > 4 && x < 28) c = x == 5 || x == 27 || y == 5 || y == 26 ? Shade(p.c, -.2f) : (x - 5) % 7 == 0 || y == 15 ? p.c : (x - 5) % 7 == 1 || y == 16 ? Color{222, 204, 172, 255} : Mix({255, 246, 222, 255}, {244, 222, 178, 255}, y / 30.0f);  // paper window
+                if (theme == Theme::Farm && v == 3) { const int q = std::min(std::abs(x - y), std::abs(x - (31 - y))); if (q < 2) c = Shade({240, 232, 218, 255}, q ? -.1f : 0); else if (q == 2) c = Shade(c, -.25f); }
             } else if (style == Build::Bricks) {
-                const int row = y / 4, bx = (x + (row % 2 ? 4 : 0)) % 8, by = y % 4;
-                c = bx == 0 || by == 3 ? p.c : by == 0 ? p.a : Noise((x + (row % 2 ? 4 : 0)) / 8 + v * 3, row, t) > .7f ? Shade(p.b, -.14f) : p.b;
-                if (v >= 2) { const float d = std::sqrt((x - 7.5f) * (x - 7.5f) + (y - 7.5f) * (y - 7.5f)), a = std::atan2(y - 7.5f, x - 7.5f); const float edge = v == 2 ? 6 + (std::fmod(a + 7, .785f) < .4f ? 1.2f : 0) : 4 + (std::fmod(a + 7, 1.047f) < .5f ? 1.2f : 0); if (d < edge) c = d < 1.8f ? p.c : d < 3 ? Shade(p.metal, -.4f) : y < 7 ? p.metal : Shade(p.metal, -.2f); }
-            } else if (style == Build::Tent) {                                 // canvas with stripes and stars
-                const bool light = ((x + v * 4) / 4) % 2; c = light ? Color{250, 236, 214, 255} : p.b;
-                if ((x + v * 4) % 4 == 3) c = Shade(c, -.16f);
-                if (y == 15) c = p.c;
-                if (v == 3) { const int a = std::abs(x - 8), b = std::abs(y - 7); if (a + b < 5 || (a < 2 && b < 6) || (b < 2 && a < 6)) c = p.metal; }
-            } else if (style == Build::Blocks) {        // stone blocks
-                const int row = y / 8, shift = (row + v) % 2 ? 8 : 0, bx = (x + shift) % 16, by = y % 8;
-                c = (bx < 1 || by == 7) ? p.c : by == 0 || bx == 1 ? p.a : p.b;
-                if (by > 1 && by < 6 && n > .93f) c = Shade(p.b, -.15f);
-                if (theme == Theme::Jungle && v == 2 && n > .6f && y < 9) c = Mix(c, p.top, .6f);
-                if (theme == Theme::Desert && v == 3 && y > 1 && y < 7 && x > 4 && x < 11) c = (x + y) % 3 == 0 || y == 2 ? Mix(p.accent, p.b, .35f) : p.c;  // glyphs
-                if (theme == Theme::Haunted && v == 2 && std::abs(x - 8 - y / 4) < 1) c = p.c;
-                if (theme == Theme::Castle && v == 2 && y > 1 && y < 7 && n > .72f) c = Mix({96, 140, 84, 255}, c, .3f);
-                if (theme == Theme::Castle && v == 3 && x > 5 && x < 11 && y > 2 && y < 14) c = y == 3 || x == 6 ? p.c : Color{38, 38, 62, 255};  // arrow slit
-            } else if (style == Build::Cake) {                               // sponge cake with cream and sprinkles
-                c = y % 8 == 7 ? p.c : y % 8 == 6 ? Shade(p.a, .5f) : n > .9f ? p.a : p.b;
-                if (v == 1 && (x * 3 + y * 5) % 23 == 0) c = p.accent;
-                if (v == 2 && (x * 5 + y * 3) % 19 == 0) c = {255, 226, 110, 255};
-                if (v == 3 && (x - 8) * (x - 8) + (y - 3) * (y - 3) < 8) c = {214, 52, 84, 255};
-            } else if (style == Build::Panels) {     // bolted panels
-                const bool edge = x == 0 || y == 15, light = x == 1 || y == 0;
-                c = edge ? p.c : light ? p.a : p.b;
-                if ((x == 3 || x == 13) && (y == 3 || y == 12)) c = p.a;
-                if (v == 1 && y >= 6 && y <= 9 && x > 3 && x < 13) c = y % 2 ? p.c : p.a;
-                if (v == 2 && theme == Theme::Neon && (x == 8 || (y == 8 && x > 8))) c = Mix(p.accent, p.b, .45f);
-                if (theme == Theme::Ship) {  // hull plates with vents, cables and hazard stripes
-                    if (v == 0 && (x == 8 || y == 8) && !edge && !light) c = Shade(p.b, -.18f);
-                    if (v == 2 && x > 4 && x < 12 && y > 3 && y < 13) c = y % 3 == 0 ? p.c : Shade(p.b, .12f);
-                    if (v == 3 && y > 5 && y < 9 && !edge) c = y == 7 ? p.accent : p.c;
+                const int row = y / 8, sx = x + (row % 2 ? 8 : 0), bx = sx % 16, by = y % 8, brick = (sx / 16) % 2 + row * 2;
+                const float tone = (Noise(brick, v, t) - .5f) * .3f;
+                c = bx == 0 || by == 7 ? Shade(p.c, by == 7 && bx ? -.12f : 0) : Shade(p.b, tone + (by == 0 ? .22f : by == 1 ? .08f : by == 6 ? -.14f : 0) + (bx == 1 ? .08f : bx == 15 ? -.14f : 0) + (n > .92f ? -.16f : n < .06f ? .1f : 0));
+                if (v >= 2) {
+                    const int teeth = v == 2 ? 10 : 8; const float wave = std::fmod(a, 2 * PI / teeth) / (2 * PI / teeth), edge = (v == 2 ? 12.0f : 9.0f) + (wave > .22f && wave < .72f ? 2.6f : 0);
+                    if (r < edge + 1.2f) c = Shade(p.c, -.45f);
+                    if (r < edge) c = r < 2.4f ? Shade(p.c, -.3f) : r < 4 ? Shade(p.metal, .3f) : r < 5.4f ? Shade(p.metal, -.45f) : Shade(p.metal, (r > edge - 1.2f ? (cy < 0 ? .4f : -.35f) : -cy * .02f) + (r > 7 && r < 7.9f ? -.25f : 0));
                 }
-                if (theme == Theme::Rail) { if (n > .84f) c = Mix(c, {214, 112, 56, 255}, .5f); if (v == 3 && y > 5 && y < 10) c = ((x + y) / 3) % 2 ? p.accent : p.c; }
-                if (theme == Theme::Lab) { if ((x == 3 || x == 13) && (y == 3 || y == 12)) c = p.b; if (v == 2 && x > 3 && x < 13 && y > 3 && y < 12) c = y == 4 ? p.c : (x * 3 + y) % 7 == 0 ? p.accent : Color{34, 62, 76, 255}; if (v == 3 && y == 8) c = p.accent; }
-                if (v == 3 && theme == Theme::Orbital && y > 10 && y < 14) c = ((x + y) / 3) % 2 ? p.accent : p.c;
+            } else if (style == Build::Tent) {                                 // canvas with its folds, seams and a star
+                const int q = (x + v * 8) % 16; const bool light = q >= 8; const int f = q % 8;
+                c = Shade(light ? Color{250, 236, 214, 255} : p.b, (f == 0 ? -.2f : f == 1 ? .14f : f == 2 ? .08f : f == 6 ? -.06f : f == 7 ? -.14f : 0) + (std::sin(y * .4f + q) > .8f ? -.05f : 0));
+                if (f == 0 && y % 4 < 2) c = Shade(c, -.2f);
+                if (y >= 30) c = y == 30 ? Shade(p.metal, .1f) : p.c;
+                if (v == 3) { if (Star(cx, cy, 13.5f)) c = Shade(p.c, -.3f); if (Star(cx, cy, 12)) c = Shade(p.metal, cx + cy < -4 ? .3f : cx + cy > 6 ? -.18f : 0); }
+            } else if (style == Build::Blocks) {        // stone blocks, cut, chipped and cracked
+                const int row = y / 16, shift = (row + v) % 2 ? 16 : 0, bx = (x + shift) % 32, by = y % 16, side = std::min(bx, 31 - bx);
+                const float tone = (Noise(row, v, t + 9) - .5f) * .1f; const bool corner = side < 2 && (by < 1 || by > 13);
+                c = bx == 0 || by == 15 || corner ? Shade(p.c, by == 15 ? -.14f : 0) : Shade(p.b, tone);
+                if (!(bx == 0 || by == 15 || corner)) {
+                    if (by == 0) c = Shade(p.a, .18f); else if (bx == 1 || by == 1) c = p.a; else if (by == 14) c = Shade(p.b, -.24f); else if (bx == 31 || by == 13) c = Shade(p.b, -.14f);
+                    else if (soft > .9f) c = Shade(p.b, -.13f); else if (soft < .07f) c = Shade(p.b, .1f); else if (n > .965f) c = Shade(p.b, -.25f);
+                    // A crack that comes down from the edge.
+                    const float crack = bx - (20 + 5 * Noise(row, v, 77) + std::sin(by * .9f + v) * 1.6f + by * .35f);
+                    if (Noise(v, row, t + 21) > .55f && by < 10) { if (std::fabs(crack) < .6f) c = Shade(p.c, -.15f); else if (crack > .5f && crack < 1.6f) c = Shade(p.a, .05f); }
+                }
+                if (theme == Theme::Jungle && v == 2 && y < 20 - 5 * std::sin(x * .5f) && soft > .5f) c = Shade(Mix(c, p.top, .72f), n > .7f ? .14f : n < .3f ? -.14f : 0);
+                if (theme == Theme::Colosseum && v == 2 && by > 4 && by < 11 && bx > 4 && bx < 28) c = by == 5 || by == 10 ? Shade(p.b, -.22f) : by == 6 ? Shade(p.a, .1f) : (bx / 3 + by / 2) % 3 == 0 ? Shade(p.accent, -.1f) : Shade(p.b, -.05f);  // painted frieze
+                if (theme == Theme::Desert && v == 3 && by > 2 && by < 13 && bx > 5 && bx < 27) {  // carved signs
+                    const int g = (bx - 6) / 7, gx = (bx - 6) % 7, gy = by - 3; const bool ink = g == 0 ? (gy > 1 && gy < 8 && (gx == 1 || gx == 5)) || gy == 2 || (gy == 5 && gx > 0 && gx < 6) : g == 1 ? std::abs(gx - 3) + std::abs(gy - 4) == 3 || (gx == 3 && gy == 4) : (gx == 3 && gy > 0) || (gy == 3 && gx > 0 && gx < 6) || (gy == 0 && gx > 1 && gx < 5);
+                    c = ink ? Mix(p.accent, p.b, .25f) : Shade(p.b, gy == 0 || gx == 6 ? -.1f : .05f); }
+                if (theme == Theme::Haunted && v == 2) { const float q = x - 15 - std::sin(y * .5f) * 3 - y * .2f; if (std::fabs(q) < 1) c = Shade(p.c, -.4f); else if (q > 0 && q < 2) c = p.a; if (soft > .84f && y > 18) c = Shade(p.accent, -.5f); }
+                if (theme == Theme::Castle && v == 2 && by > 3 && soft > .66f) c = Mix({96, 140, 84, 255}, c, n > .5f ? .25f : .5f);
+                if (theme == Theme::Castle && v == 3 && x > 10 && x < 22 && y > 4 && y < 28) { const bool slit = std::abs(x - 16) < 2 || (std::abs(y - 14) < 2 && std::abs(x - 16) < 5); c = x == 11 || x == 21 || y == 5 || y == 27 ? Shade(p.c, -.2f) : slit ? Color{26, 26, 46, 255} : Shade(p.c, x < 15 ? .1f : 0); }  // arrow slit
+                if (theme == Theme::Sky && v == 3 && std::fabs(r - 9) < 1.2f) c = Mix(p.metal, c, .2f); if (theme == Theme::Sky && v == 3 && r < 4.5f) c = Shade(p.metal, cy < 0 ? .25f : -.1f);
+            } else if (style == Build::Cake) {                               // sponge with its bubbles, cream and sprinkles
+                const int by = y % 16; const float wave = 1.4f * std::sin((x + v * 5) * .59f);
+                c = Shade(p.b, by < 4 ? .06f : 0);
+                const float hole = Noise(x / 3, y / 3, v + t); if (hole > .86f) c = (x % 3 == 0 || y % 3 == 0) ? Shade(p.b, -.2f) : Shade(p.b, -.1f); else if (n > .93f) c = p.a;
+                if (by > 10 + wave && by < 15) c = by < 12 + wave ? Shade(p.a, .78f) : by == 14 ? Shade(p.a, .2f) : Shade(p.a, .55f); if (by == 15) c = p.c;
+                if (v == 1 || v == 2) { const int q = (x * 3 + y * 5 + v * 7) % 41; if ((q < 2 || (q > 2 && q < 5 && (x + y) % 2)) && by < 9 && by > 1) c = Shade(v == 1 ? p.accent : Color{255, 226, 110, 255}, q == 0 ? .3f : 0); }
+                if (v == 3) { const float d = std::sqrt((x - 16.0f) * (x - 16) + (y - 8.0f) * (y - 8)); if (d < 6) c = d > 5 ? Color{150, 26, 60, 255} : x - 16 + y - 8 < -5 ? Color{255, 190, 200, 255} : Color{226, 54, 88, 255}; if (std::fabs(x - 17 - (4 - y) * .6f) < .8f && y < 4) c = {96, 140, 70, 255}; }
+            } else if (style == Build::Panels) {     // bolted panels
+                const bool edge = x < 1 || y > 30; const int in = std::min({x - 1, y, 31 - x, 30 - y});
+                c = edge ? Shade(p.c, -.15f) : in == 0 ? (y == 0 || x == 1 ? Shade(p.a, .22f) : p.c) : in == 1 ? (y == 1 || x == 2 ? p.a : Shade(p.b, -.16f)) : Shade(p.b, (16 - y) * .004f + (Noise(x / 9, y, t + v) > .88f ? .06f : 0));
+                for (int bx : {6, 26}) for (int by : {6, 25}) { const int q = std::abs(x - bx) + std::abs(y - by); if (q < 3 && std::abs(x - bx) < 2 && std::abs(y - by) < 2) c = x < bx || y < by ? Shade(p.a, .35f) : x > bx || y > by ? Shade(p.c, -.1f) : p.a; }
+                if (v == 1 && y > 10 && y < 21 && x > 7 && x < 26) { const int q = (y - 11) % 3; c = x == 8 || x == 25 ? Shade(p.c, -.2f) : q == 0 ? Shade(p.a, .15f) : q == 1 ? p.c : Shade(p.c, -.35f); }
+                if (v == 2 && theme == Theme::Neon) { const bool line = (x == 16 || x == 15) || ((y == 15 || y == 16) && x > 16), halo = std::abs(x - 15.5f) < 2.6f || (std::fabs(y - 15.5f) < 2.6f && x > 15); if (!edge) c = line ? Shade(p.accent, .25f) : halo ? Mix(p.accent, p.b, .62f) : c; if (r < 4 && !edge) c = r < 2 ? WHITE : p.accent; }
+                if (theme == Theme::Ship) {  // hull plates with vents, cables and hazard stripes
+                    if (v == 0 && !edge && in > 1) { if (x == 16 || y == 16) c = Shade(p.b, -.26f); else if (x == 17 || y == 17) c = Shade(p.b, .12f); }
+                    if (v == 2 && x > 8 && x < 24 && y > 6 && y < 26) { const int q = y % 5; c = x == 9 || x == 23 ? Shade(p.c, -.2f) : q == 0 ? Shade(p.b, .3f) : q < 3 ? Shade(p.c, -.35f) : Shade(p.b, .08f); }
+                    if (v == 3 && y > 11 && y < 20 && !edge) c = y == 12 || y == 19 ? Shade(p.c, -.3f) : y < 15 ? Shade(p.accent, y == 13 ? .35f : 0) : y < 17 ? Shade(p.c, -.2f) : Shade(p.metal, y == 17 ? .2f : -.15f);
+                }
+                if (theme == Theme::Rail) { const float rust = Noise(x / 3, y / 3, v + 70) * .6f + n * .4f; if (rust > .7f) c = Mix(c, {196, 96, 48, 255}, rust > .82f ? .7f : .4f); }
+                if ((theme == Theme::Rail && v == 3 && y > 11 && y < 21 && !edge) || (v == 3 && theme == Theme::Orbital && y > 20 && y < 29 && !edge)) c = ((x + y) / 5) % 2 ? Shade(p.accent, y % 9 == 3 ? .3f : n > .9f ? -.3f : 0) : Shade(p.c, -.2f);
+                if (theme == Theme::Lab) {
+                    if (v == 2 && x > 6 && x < 26 && y > 6 && y < 25) c = x == 7 || x == 25 || y == 7 || y == 24 ? Shade(p.c, -.3f) : std::fabs(y - 15 - 4 * std::sin(x * .7f) * (x % 9 < 5)) < 1 ? p.accent : y == 9 && x < 16 ? Shade(p.accent, -.2f) : (x - y) % 15 == 0 ? Color{66, 104, 120, 255} : Color{28, 54, 68, 255};
+                    if (v == 3 && y > 14 && y < 18 && !edge) c = y == 16 || y == 15 ? Shade(p.accent, .3f) : Shade(p.accent, -.3f); }
             } else {                                                          // rough rock or ice
-                const float big = Noise((x + v * 5) / 4, (y + v * 3) / 3, t + v);
-                c = big > .66f ? p.a : big < .28f ? Mix(p.b, p.c, .6f) : p.b;
-                if (n > .95f) c = p.a;
-                if (theme == Theme::Volcano && v == 3 && (x == 7 + (y / 3) % 2 || (y == 8 && x > 7 && x < 13))) c = Mix(p.accent, p.b, .25f);
-                if (theme == Theme::Ice && (x + y + v * 5) % 16 == 0 && big > .4f) c = Shade(p.a, .4f);
-                if (theme == Theme::Crystal && v >= 2) { const int cx = v == 2 ? 6 : 10, a = std::abs(x - cx), b = std::abs(y - 8); if (a * 2 + b < 7) c = x < cx ? Shade(v == 2 ? p.accent : p.metal, .35f) : v == 2 ? p.accent : p.metal; else if (a * 2 + b < 9) c = p.c; }
-                if (theme == Theme::Reef && v == 1 && n > .86f) c = p.top;
-                if (theme == Theme::Reef && v == 3 && (x - 8) * (x - 8) + (y - 8) * (y - 8) < 14) c = (x + y) % 3 == 0 ? Shade(p.topLight, -.2f) : p.topLight;  // shell
+                const Slab s = SlabAt(x, y, t + 11, 3); const float tone = Noise(s.id, t, 13);
+                float l = -.22f * s.v - .16f * s.u + (tone - .5f) * .2f; l = std::floor(l * 14) / 14;
+                c = Shade(tone > .7f ? Mix(p.a, p.b, .5f) : tone < .25f ? Mix(p.b, p.c, .45f) : p.b, l + (soft > .88f ? -.1f : soft < .08f ? .1f : 0));
+                if (s.joint < 1.1f) c = Shade(p.c, -.12f); else if (s.joint < 2.3f && s.v + s.u < 0) c = Shade(p.a, .1f);
+                if (theme == Theme::Volcano && v == 3 && s.joint < 1.8f) c = s.joint < .8f ? Color{255, 226, 120, 255} : Mix(p.accent, p.b, .12f);
+                if (theme == Theme::Volcano && v == 2 && n > .96f) c = Mix(p.accent, p.b, .3f);
+                if (theme == Theme::Ice) { const int q = (x + y + v * 11) % 32; if (q == 0 || (q == 3 && s.joint > 2)) c = Shade(p.a, .6f); if (q == 1 || q == 2) c = Shade(c, .2f); }
+                if (theme == Theme::Crystal && v >= 2) { const float gx = x - (v == 2 ? 12.0f : 20.0f), u = std::fabs(gx) / 6, w = std::fabs(cy) / 13, d = u + w * (1 + u * .2f); const Color gem = v == 2 ? p.accent : p.metal; if (d < 1) c = d > .86f ? Shade(gem, .5f) : gx < -2 ? Shade(gem, .4f) : gx < 1 ? Shade(gem, cy < 0 ? .62f : .1f) : Shade(gem, cy < 0 ? -.05f : -.25f); else if (d < 1.18f) c = Shade(p.c, -.3f); }
+                if (theme == Theme::Reef && v == 1 && soft > .7f) c = Shade(p.top, n > .6f ? .25f : n < .3f ? -.15f : 0);
+                if (theme == Theme::Reef && v == 3 && r < 9) { const float ray = std::fmod(std::atan2(cx, 9.5f - cy) + 7, .28f); c = y > 22 || r > 8 ? Shade(p.topLight, -.5f) : ray < .07f ? Shade(p.topLight, -.3f) : Shade(p.topLight, cy < -3 ? .2f : 0); }  // shell
             }
             Put(img, ox + x, y, c);
         }
         // Walkable surface, drawn over the fill
-        const int sx = (TcTop + v) * 16;
-        for (int x = 0; x < 16; ++x) {
-            const int depth = Metal(theme) ? 2 : 3 + static_cast<int>(Noise(x / 2, v, 40 + t) * (Leafy(theme) ? 5 : 2));
-            for (int y = 0; y < depth; ++y) Put(img, sx + x, y, y == 0 ? p.topLight : p.top);
-            Put(img, sx + x, depth, Mix(p.c, p.b, .3f));
+        const int sx = (TcTop + v) * 32;
+        for (int x = 0; x < 32; ++x) {
+            if (Metal(theme)) {
+                const Color row[6] = {Shade(p.topLight, .2f), p.topLight, Shade(p.top, .1f), p.top, Shade(p.top, -.15f), Shade(p.c, -.2f)};
+                for (int y = 0; y < 6; ++y) Put(img, sx + x, y, y > 1 && y < 5 && x % 16 == 0 ? Shade(p.c, -.1f) : y == 3 && x % 8 == 4 ? Shade(p.top, .4f) : row[y]);
+                continue;
+            }
+            if (Leafy(theme) && theme != Theme::Ice && theme != Theme::Candy) {  // blades that hang over the edge, each of its own length
+                const int depth = 6 + static_cast<int>(Noise(x / 2, v, 40 + t) * 8 + Noise(x, v, 41 + t) * 3);
+                for (int y = 0; y < depth; ++y) { const float g = Noise(x, v, 44 + t); Put(img, sx + x, y, y == 0 ? Shade(p.topLight, .22f) : y == 1 ? p.topLight : y < 4 && g > .4f ? Shade(p.topLight, -.1f) : Shade(p.top, g > .75f ? .14f : g < .25f ? -.18f : y > depth - 3 ? -.12f : 0)); }
+                Put(img, sx + x, depth, Shade(p.c, -.25f)); continue;
+            }
+            // Snow, cream, sand or flagstones: a lip that waves.
+            const float wave = theme == Theme::Ice || theme == Theme::Candy ? 9 + 3.4f * std::sin((x + v * 3) * .393f) + 2.2f * std::sin(x * .785f + v) : 6 + Noise(x / 4, v, 40 + t) * 4; const int depth = static_cast<int>(wave);
+            for (int y = 0; y < depth; ++y) Put(img, sx + x, y, y == 0 ? Shade(p.topLight, .25f) : y < 3 ? p.topLight : y >= depth - 2 ? Shade(p.top, -.16f) : Noise(x, y, v + 61) > .9f ? Shade(p.top, -.1f) : Noise(x, y, v + 62) > .93f ? p.topLight : p.top);
+            Put(img, sx + x, depth, Shade(p.c, -.2f)); Put(img, sx + x, depth + 1, Mix(p.c, p.b, .5f));
         }
-        if (theme == Theme::Jungle || theme == Theme::Farm) for (int i = 0; i < 3; ++i) Put(img, sx + (v * 5 + i * 6) % 16, 0, Shade(p.topLight, .35f));
+        if (theme == Theme::Jungle || theme == Theme::Farm || theme == Theme::Sky) for (int i = 0; i < 3; ++i) { const int fx = sx + (v * 11 + i * 12) % 30; const Color petal = i == 0 ? Color{255, 240, 250, 255} : i == 1 ? Color{255, 214, 96, 255} : Color{240, 130, 180, 255}; if (Noise(v, i, t + 8) > .45f) { Put(img, fx, 2, petal); Put(img, fx + 2, 2, petal); Put(img, fx + 1, 1, petal); Put(img, fx + 1, 3, petal); Put(img, fx + 1, 2, {250, 180, 60, 255}); } }
     }
+    using x2::Box; using x2::Put; using x2::Disc;
     // One-way platform
     const int px = TcPlatform * 16;
     if (Metal(theme)) {
-        Box(img, px, 0, 16, 1, p.topLight); Box(img, px, 1, 16, 3, p.platform); Box(img, px, 4, 16, 1, p.c);
-        for (int x = 2; x < 16; x += 6) Box(img, px + x, 2, 3, 1, p.accent);
+        Box(img, px, 0, 16, .5f, Shade(p.topLight, .3f)); Box(img, px, .5f, 16, .5f, p.topLight); Box(img, px, 1, 16, 3, p.platform); Box(img, px, 3.5f, 16, .5f, Shade(p.platform, -.3f)); Box(img, px, 4, 16, 1, p.c);
+        for (int x = 2; x < 16; x += 6) { Box(img, px + x, 1.5f, 3, 1.5f, Shade(p.accent, -.35f)); Box(img, px + x, 2, 3, .5f, Shade(p.accent, .35f)); Box(img, px + x + .5f, 1.5f, 2, 1.5f, p.accent); Box(img, px + x + .5f, 1.5f, 1, .5f, WHITE); }
+        for (int x = 0; x < 16; x += 8) { Box(img, px + x, 1, .5f, 3, Shade(p.c, -.1f)); Box(img, px + x + .5f, 1, .5f, 3, Shade(p.platform, .25f)); }
     } else {
-        Box(img, px, 0, 16, 1, Shade(p.platform, theme == Theme::Ice ? .85f : .4f)); Box(img, px, 1, 16, 3, p.platform); Box(img, px, 4, 16, 1, Shade(p.platform, -.45f));
-        Box(img, px + 7, 1, 1, 3, Shade(p.platform, -.4f)); Box(img, px + 15, 1, 1, 3, Shade(p.platform, -.4f));
-        Box(img, px + 2, 5, 2, 2, Shade(p.platform, -.3f)); Box(img, px + 11, 5, 2, 2, Shade(p.platform, -.3f));
+        const bool ice = theme == Theme::Ice;
+        for (int x = 0; x < 32; ++x) for (int y = 0; y < 10; ++y) { const float g = Noise((x + y * 3) / 6, y, t + 90); royale::Put(img, px * 2 + x, y, y == 0 ? Shade(p.platform, ice ? 1 : .55f) : y == 1 ? Shade(p.platform, ice ? .8f : .32f) : y > 7 ? Shade(p.platform, y == 9 ? -.6f : -.42f) : Shade(p.platform, g > .74f ? -.16f : g < .15f ? .12f : 0)); }
+        for (int q : {7, 15}) { Box(img, px + q + .5f, 1, .5f, 3, Shade(p.platform, -.5f)); Box(img, px + (q + 1) % 16, 1, .5f, 3, Shade(p.platform, .25f)); }
+        for (float q : {2.0f, 5.5f, 10.0f, 13.5f}) { Box(img, px + q, 2, 1, 1, Shade(p.metal, -.1f)); Box(img, px + q, 2, .5f, .5f, Shade(p.metal, .5f)); }
+        for (int q : {2, 11}) { Box(img, px + q, 5, 2, 2, Shade(p.platform, -.3f)); Box(img, px + q, 5, .5f, 2, Shade(p.platform, -.1f)); Box(img, px + q + .5f, 7, 1, .5f, Shade(p.platform, -.45f)); }
     }
     // Ladder
     const int lx = TcLadder * 16;
     const Color rail = Shade(p.metal, -.15f), rung = Shade(p.metal, .2f);
-    Box(img, lx + 2, 0, 2, 16, rail); Box(img, lx + 12, 0, 2, 16, rail);
-    for (int y = 2; y < 16; y += 5) { Box(img, lx + 3, y, 10, 1, rung); Box(img, lx + 3, y + 1, 10, 1, Shade(rail, -.35f)); }
+    for (int q : {2, 12}) { Box(img, lx + q, 0, 2, 16, rail); Box(img, lx + q, 0, .5f, 16, Shade(rail, .4f)); Box(img, lx + q + 1.5f, 0, .5f, 16, Shade(rail, -.4f)); }
+    for (int y = 2; y < 16; y += 5) { Box(img, lx + 3, y, 10, 1.5f, rung); Box(img, lx + 3, y, 10, .5f, Shade(rung, .4f)); Box(img, lx + 3, y + 1.5f, 10, .5f, Shade(rail, -.5f)); for (float q : {2.5f, 12.5f}) { Box(img, lx + q, y + .5f, 1, 1, Shade(rail, .6f)); Box(img, lx + q + .5f, y + 1, .5f, .5f, Shade(rail, -.5f)); } }
     // Launch pad, two frames
     for (int f = 0; f < 2; ++f) {
         const int jx = (TcPad + f) * 16;
-        Box(img, jx + 1, 13, 14, 3, {74, 78, 104, 255}); Box(img, jx + 1, 13, 14, 1, {146, 152, 180, 255});
-        Box(img, jx + 3, 11 - f, 10, 2, {255, 206, 72, 255}); Box(img, jx + 3, 11 - f, 10, 1, {255, 240, 170, 255});
-        for (int i = 0; i < 3; ++i) { Put(img, jx + 7 - i, 5 + i - f * 2, {255, 230, 120, 255}); Put(img, jx + 8 + i, 5 + i - f * 2, {255, 230, 120, 255}); }
-        Outline(img, jx, 0, 16, 16);
+        Box(img, jx + 1, 13, 14, 3, {74, 78, 104, 255}); Box(img, jx + 1, 13, 14, .5f, {176, 182, 210, 255}); Box(img, jx + 1, 15, 14, 1, {50, 52, 76, 255}); for (int k = 0; k < 4; ++k) { Box(img, jx + 2 + k * 3.5f, 14, 1, 1, {146, 152, 180, 255}); Box(img, jx + 2.5f + k * 3.5f, 14.5f, .5f, .5f, {40, 42, 62, 255}); }
+        for (int k = 0; k < 3; ++k) Box(img, jx + 4 + k * 3.5f, 12.5f - f, 1, .5f + f, {150, 156, 186, 255});
+        Box(img, jx + 3, 11 - f, 10, 2, {255, 206, 72, 255}); Box(img, jx + 3, 11 - f, 10, .5f, {255, 246, 190, 255}); Box(img, jx + 3, 12.5f - f, 10, .5f, {206, 138, 40, 255}); for (int k = 0; k < 4; ++k) Box(img, jx + 4 + k * 2.5f, 11.5f - f, 1, 1, {60, 48, 60, 255});
+        for (int w = 0; w < 2; ++w) for (int i = 0; i < 7; ++i) { const float y = 5 + i * .5f - f * 2 - w * 2.5f; const Color c = w ? Color{255, 190, 70, 255} : Color{255, 236, 140, 255}; Box(img, jx + 7.5f - i * .5f, y, .5f, 1, c); Box(img, jx + 8 + i * .5f, y, .5f, 1, c); }
+        x2::Rim(img, 0, 0); Outline(img, jx * 2, 0, 32, 32);
     }
     // Small decorations that stand on floors (0-3) or hang from ceilings (4-7)
     auto D = [&](int i) { return (TcDecor + i) * 16; };
@@ -299,35 +370,61 @@ Image BuildTiles(Theme theme) {
             Box(img, D(4) + 7, 0, 2, 2, kOutline); Disc(img, D(4) + 8.0f, 6, 4.6f, 4.6f, {226, 60, 56, 255}); Box(img, D(4) + 4, 6, 9, 1, {250, 140, 90, 255}); Box(img, D(4) + 6, 10, 4, 1, p.metal); Box(img, D(4) + 7, 11, 1, 3, p.metal);
             break;
     }
-    for (int i = 0; i < 8; ++i) Outline(img, D(i), 0, 16, 16, Shade(p.c, -.55f));
+    for (int i = 0; i < 8; ++i) { x2::Smooth(img, D(i) * 2, 0, 32, 32); Relief(img, D(i) * 2, 32); Outline(img, D(i) * 2, 0, 32, 32, Shade(p.c, -.6f)); }
     return img;
 }
 
 namespace {
 constexpr int kLayerW = 480, kLayerH = 270;
 // Repeating ridge used by hills and mountains.
-float Ridge(int x, int seed, float rough) {
-    float v = 0; const float a = static_cast<float>(x) / kLayerW * 2 * PI;
+float Ridge(float x, int seed, float rough) {
+    float v = 0; const float a = x / kLayerW * 2 * PI;
     for (int k = 1; k <= 7; ++k) v += std::sin(a * k * (1 + (seed + k) % 3) + seed * 1.7f * k) / k * (k > 3 ? rough : 1);
     return v;
 }
 
+// The last touch: every shape gets a light upper edge and a dark side, softer
+// the further it is.
+void Finish(Image& img, int layer) {
+    const Color* now = static_cast<Color*>(img.data); const std::vector<Color> old(now, now + img.width * img.height); const int w = img.width, h = img.height;
+    auto at = [&](int x, int y) { return old[static_cast<size_t>(y * w + (x + w) % w)]; };
+    auto bright = [](Color c) { return c.a < 60 ? -1 : (c.r * 3 + c.g * 5 + c.b * 2) / 10; };
+    const float k = layer == 0 ? .06f : layer == 1 ? .11f : .16f;
+    for (int y = 1; y + 1 < h; ++y) for (int x = 0; x < w; ++x) {
+        const Color c = at(x, y); if (c.a < 200) continue;
+        // A little grain, so the flat walls look built of something.
+        if (const float g = Noise(x / 3, y / 2, layer + 5); layer && (g > .94f || g < .06f)) Put(img, x, y, Shade(c, g > .5f ? .035f : -.04f));
+        const int me = bright(c), up = bright(at(x, y - 1)), down = bright(at(x, y + 1)), left = bright(at(x - 1, y));
+        if (up < 0 || up - me > 16) Put(img, x, y, Shade(c, up < 0 ? k : -k)); else if (me - up > 16 || me - left > 16) Put(img, x, y, Shade(c, k)); else if (me - down > 16) Put(img, x, y, Shade(c, -k * .8f));
+    }
+}
 }  // namespace
 Image BuildLayer(Theme theme, int layer) {
-    Image img = GenImageColor(kLayerW, kLayerH, BLANK);
+    Image img = x2::Sheet(kLayerW, kLayerH); using x2::Box; using x2::Put; using x2::Get; using x2::Disc;;
     const int seed = static_cast<int>(theme) * 10 + layer;
     auto rnd = [&, n = 0]() mutable { return Noise(++n, layer, seed); };
+    auto dot = [&](int x, int y, Color c) { royale::Put(img, (x % (kLayerW * 2) + kLayerW * 2) % (kLayerW * 2), y, c); };  // in pixels, goes round
+    // Ridges with a light crest, folds that go down and some growth on the slope.
     auto hills = [&](float base, float amp, float rough, Color light, Color dark) {
-        for (int x = 0; x < kLayerW; ++x) {
-            const int top = static_cast<int>(base - Ridge(x, seed + 3, rough) * amp);
-            for (int y = std::max(0, top); y < kLayerH; ++y) Put(img, x, y, y < top + 2 ? light : Mix(light, dark, std::min(1.0f, .25f + (y - top) / 110.0f)));
+        for (int x = 0; x < kLayerW * 2; ++x) {
+            const float here = base - Ridge(x * .5f, seed + 3, rough) * amp, slope = Ridge(x * .5f + 2, seed + 3, rough) - Ridge(x * .5f - 2, seed + 3, rough); const int top = static_cast<int>(here * 2 - Noise(x / 2, seed, 17) * 2.4f);
+            for (int y = std::max(0, top); y < kLayerH * 2; ++y) {
+                const int d = y - top; Color c = d < 2 ? Shade(light, .16f) : d < 5 ? light : Mix(light, dark, std::min(1.0f, std::floor((.25f + d / 220.0f) * 16) / 16));
+                if (d >= 5) { const float fold = Noise((x + y / 2) / 9, (y - x / 4) / 13, seed), tuft = Noise(x / 2, y / 2, seed + 8); c = Shade(c, (fold > .75f ? .022f : fold < .2f ? -.028f : 0) + (slope > .25f ? .05f : slope < -.25f ? -.05f : 0) + (tuft > .965f ? .12f : tuft < .03f ? -.12f : 0)); }
+                royale::Put(img, x, y, c);
+            }
         }
     };
-    auto stars = [&](int count, Color c) { for (int i = 0; i < count; ++i) { const int x = static_cast<int>(rnd() * kLayerW), y = static_cast<int>(rnd() * kLayerH * .8f); Put(img, x, y, ColorAlpha(c, .35f + rnd() * .65f)); if (rnd() > .92f) { Put(img, x + 1, y, c); Put(img, x, y + 1, c); } } };
-    auto disc = [&](int cx, int cy, int r, Color a, Color b) { for (int y = -r; y <= r; ++y) for (int x = -r; x <= r; ++x) if (x * x + y * y <= r * r) Put(img, cx + x, cy + y, Mix(a, b, (x + y + r * 1.2f) / (2.4f * r))); };
-    auto puff = [&](int cx, int cy, int size, Color c) { for (int k = 0; k < 5; ++k) { const float r = size * (.45f + rnd() * .5f), ox = (k - 2.0f) * size * .62f; for (int y = static_cast<int>(-r); y <= r * .45f; ++y) for (int x = static_cast<int>(-r); x <= r; ++x) if (x * x + y * y <= r * r) Put(img, ((cx + static_cast<int>(ox) + x) % kLayerW + kLayerW) % kLayerW, cy + y, y < -r * .4f ? Shade(c, .3f) : y > 0 ? Shade(c, -.07f) : c); } };
-    auto gear = [&](int cx, int cy, int r, Color c) { for (int y = -r - 5; y <= r + 5; ++y) for (int x = -r - 5; x <= r + 5; ++x) { const float d = std::sqrt(static_cast<float>(x * x + y * y)), a = std::atan2(static_cast<float>(y), static_cast<float>(x)) + 7; const float edge = r + (std::fmod(a, 2 * PI / 12) < PI / 12 ? 4.0f : 0.0f); if (d > edge || (d > r * .55f && d < r * .78f && std::fmod(a, PI / 3) > .3f) || d < r * .16f) continue; Put(img, ((cx + x) % kLayerW + kLayerW) % kLayerW, cy + y, d > edge - 2 ? Shade(c, y < 0 ? .2f : -.2f) : c); } };
-    auto shard = [&](int cx, int base, int h, int w, Color c, float lean) { for (int k = 0; k < h; ++k) { const int half = std::min(w, 1 + (h - k)) * (k > h - w ? 1 : 1), x0 = cx + static_cast<int>(lean * k); for (int x = -half; x <= half; ++x) Put(img, ((x0 + x) % kLayerW + kLayerW) % kLayerW, base - k, x < -half / 3 ? Shade(c, .28f) : x > half / 2 ? Shade(c, -.25f) : c); } };
+    auto stars = [&](int count, Color c) { for (int i = 0; i < count; ++i) { const int x = static_cast<int>(rnd() * kLayerW), y = static_cast<int>(rnd() * kLayerH * .8f); const float shine = .35f + rnd() * .65f; const int X = x * 2 + i % 2, Y = y * 2 + i / 2 % 2; dot(X, Y, ColorAlpha(c, shine)); if (i % 3 == 0) dot(X + 1, Y, ColorAlpha(c, shine * .6f));
+        if (rnd() > .9f) { dot(X, Y, c); for (int k = 1; k < 4; ++k) for (const auto& [a, b] : {std::array<int, 2>{k, 0}, {-k, 0}, {0, k}, {0, -k}}) dot(X + a, Y + b, ColorAlpha(c, .8f / k)); } } };
+    auto disc = [&](int cx, int cy, int r, Color a, Color b) {
+        if (r > 15) for (int k = 2; k > 0; --k) x2::Round(cx, cy, r + k * r * .16f, r + k * r * .16f, [&](int x, int y, float, float, float) { if (!royale::Get(img, x, y).a) royale::Put(img, x, y, ColorAlpha(a, k == 2 ? .1f : .2f)); });  // its halo
+        x2::Round(cx, cy, r, r, [&](int x, int y, float u, float v, float d) { const float n = r > 15 ? (Noise(x / 7, y / 4, seed) - .5f) * .1f : 0; royale::Put(img, x, y, Shade(Mix(a, b, std::clamp(std::floor(((u + v + 1.2f) / 2.4f + n) * 14) / 14, 0.0f, 1.0f)), d > .93f ? .12f : 0)); });
+    };
+    auto puff = [&](int cx, int cy, int size, Color c) { for (int k = 0; k < 5; ++k) { const float r = size * (.45f + rnd() * .5f), ox = (k - 2.0f) * size * .62f; for (int y = static_cast<int>(-r * 2); y <= r * .9f; ++y) for (int x = static_cast<int>(-r * 2); x <= r * 2; ++x) if (x * x + y * y <= r * r * 4) dot(cx * 2 + static_cast<int>(ox * 2) + x, cy * 2 + y, Shade(c, y - x / 4 < -r * 1.35f ? .5f : y < -r * .7f ? .3f : y < 0 ? .1f : y > r * .5f ? -.12f : -.04f)); } };
+    auto gear = [&](int cx, int cy, int r, Color c) { for (int y = -r * 2 - 10; y <= r * 2 + 10; ++y) for (int x = -r * 2 - 10; x <= r * 2 + 10; ++x) { const float d = std::sqrt(static_cast<float>(x * x + y * y)) * .5f, a = std::atan2(static_cast<float>(y), static_cast<float>(x)) + 7; const float edge = r + (std::fmod(a, 2 * PI / 12) < PI / 12 ? 4.0f : 0.0f); if (d > edge || (d > r * .55f && d < r * .78f && std::fmod(a, PI / 3) > .3f) || d < r * .16f) continue;
+        const bool bolt = std::fabs(d - r * .88f) < 1.1f && std::fmod(a + .13f, PI / 6) < 2.0f / r; dot(cx * 2 + x, cy * 2 + y, d > edge - 1.5f ? Shade(c, y < 0 ? .28f : -.25f) : bolt ? Shade(c, .35f) : d < r * .22f || (d > r * .78f && d < r * .81f) ? Shade(c, -.25f) : std::fabs(d - r * .53f) < .6f ? Shade(c, .18f) : Shade(c, -y * .0025f)); } };
+    auto shard = [&](int cx, int base, int h, int w, Color c, float lean) { for (int k = 0; k < h * 2; ++k) { const float half = std::min(w * 2.0f, (h * 2 - k) * 1.0f + 1), x0 = cx * 2 + lean * k; const bool tip = k > (h - w) * 2; for (int x = static_cast<int>(-half); x <= half; ++x) dot(static_cast<int>(x0) + x, base * 2 - k, x <= -half + 1 ? Shade(c, .55f) : std::fabs(x + half / 3) < .7f || std::fabs(x - half / 2) < .7f ? Shade(c, .36f) : Shade(c, (x < -half / 3 ? .24f : x > half / 2 ? -.27f : 0) + (tip ? .12f : 0) + ((k + x * 2) % 61 == 0 ? .2f : 0))); } };
     switch (theme) {
         case Theme::Colosseum:
             if (layer == 0) { disc(340, 96, 34, {255, 236, 176, 255}, {255, 206, 130, 255}); for (int i = 0; i < 9; ++i) { const int x = static_cast<int>(rnd() * 480), y = 40 + static_cast<int>(rnd() * 110), w = 30 + static_cast<int>(rnd() * 60); for (int k = 0; k < 4; ++k) for (int q = 0; q < w - k * 8; ++q) Put(img, (x + k * 5 + q) % kLayerW, y - k * 2, {255, 226, 190, 120}); } }
@@ -339,6 +436,12 @@ Image BuildLayer(Theme theme, int layer) {
                     const bool arch = dx < 11 && dy > 14 && (dy > 25 || std::sqrt(dx * dx + (dy - 25.0f) * (dy - 25.0f)) < 11);
                     if (f == 0 && x > 190 && x < 300 && y < y0 + 24 + static_cast<int>(Noise(x / 9, 1, 5) * 26)) continue;  // the broken wall
                     Put(img, x, y, arch ? Color{88, 46, 62, 255} : dy < 4 ? Color{196, 130, 98, 255} : bx < 2 ? Color{134, 78, 74, 255} : Color{158, 98, 84, 255});
+                    if (arch) { const float deep = dx - 7 + std::max(0.0f, (20.0f - dy) * .5f); if (bx > 20 && deep > 0) Box(img, x, y, .5f, 1, {112, 62, 68, 255}); if (dy > 48) Put(img, x, y, {70, 36, 54, 255}); }
+                    else if (dy > 4 && bx > 1) {  // cut stones, and a ring of wedges around the arch
+                        const float ring = dy > 25 ? dx : std::sqrt(dx * dx + (dy - 25.0f) * (dy - 25.0f)); const int row = (dy - 4) / 6;
+                        if (ring < 14) { if (ring < 11.9f) Put(img, x, y, {186, 122, 96, 255}); else if (dy > 25 ? dy % 5 == 0 : static_cast<int>(std::atan2(dy - 25.0f, bx - 20.0f) * 6 + 40) % 2) Put(img, x, y, {170, 108, 90, 255}); }
+                        else { if ((dy - 4) % 6 == 5) Box(img, x, y + .5f, 1, .5f, {134, 80, 74, 255}); if ((bx + row % 2 * 5) % 10 == 3) Box(img, x, y, .5f, 1, {134, 80, 74, 255}); else if (Noise((bx + row % 2 * 5 - 3) / 10 + x / 40 * 7, row + f * 9, 3) > .74f) Put(img, x, y, {166, 106, 88, 255}); }
+                    }
                 }
             }
             break;
@@ -350,7 +453,7 @@ Image BuildLayer(Theme theme, int layer) {
                 const Color lights[3] = {{255, 206, 120, 255}, {84, 230, 240, 255}, {250, 96, 190, 255}};
                 const Color lit = lights[static_cast<int>(rnd() * 2.99f)];
                 Box(img, x, kLayerH - h, w, h, wall); Box(img, x, kLayerH - h, w, 1, Shade(wall, .3f)); Box(img, x, kLayerH - h, 1, h, Shade(wall, .15f));
-                for (int wy = kLayerH - h + 5; wy < kLayerH - 4; wy += 7) for (int wx = x + 4; wx < x + w - 4; wx += 6) if (rnd() > .58f) Box(img, wx, wy, 3, 3, ColorAlpha(Mix(wall, lit, layer == 1 ? .45f : .75f), 1));
+                for (int wy = kLayerH - h + 5; wy < kLayerH - 4; wy += 7) for (int wx = x + 4; wx < x + w - 4; wx += 6) if (rnd() > .58f) { const Color glass = Mix(wall, lit, layer == 1 ? .45f : .75f); Box(img, wx - .5f, wy - .5f, 4, 4, Shade(wall, .1f)); Box(img, wx, wy, 3, 3, glass); Box(img, wx, wy, 3, .5f, Shade(glass, .4f)); Box(img, wx + 1, wy, .5f, 3, Shade(glass, -.3f)); if ((wx + wy) % 5 == 0) Box(img, wx + 1.5f, wy + 1, 1, 2, Shade(wall, -.2f)); }
                 if (rnd() > .5f) Box(img, x + w / 2, kLayerH - h - 12, 1, 12, Shade(wall, .25f));
                 x += w + (rnd() > .7f ? 6 : 0);
             }
@@ -358,7 +461,9 @@ Image BuildLayer(Theme theme, int layer) {
         case Theme::Jungle:
             if (layer == 0) { disc(380, 70, 26, {255, 250, 210, 255}, {236, 246, 200, 255}); hills(170, 24, .3f, {112, 176, 156, 255}, {84, 146, 136, 255}); }
             if (layer == 1) { for (int k = 0; k < 9; ++k) Box(img, 150 + k * 9, 190 - k * 14, 180 - k * 18, 14, k % 2 ? Color{92, 124, 96, 255} : Color{104, 138, 104, 255}); Box(img, 226, 52, 28, 14, {104, 138, 104, 255}); Box(img, 236, 56, 8, 10, {44, 66, 62, 255}); for (int y = 66; y < 204; ++y) Box(img, 232, y, 16, 1, y % 4 < 2 ? Color{126, 158, 116, 255} : Color{86, 118, 90, 255}); hills(204, 12, .8f, {72, 128, 92, 255}, {52, 100, 80, 255}); }
-            if (layer == 2) { for (int i = 0; i < 9; ++i) { const int x = i * 54 + static_cast<int>(rnd() * 20), w = 8 + static_cast<int>(rnd() * 8); Box(img, x, 0, w, kLayerH, {38, 66, 58, 255}); Box(img, x, 0, 2, kLayerH, {56, 88, 70, 255}); }
+            if (layer == 2) { for (int i = 0; i < 9; ++i) { const int x = i * 54 + static_cast<int>(rnd() * 20), w = 8 + static_cast<int>(rnd() * 8); Box(img, x, 0, w, kLayerH, {38, 66, 58, 255}); Box(img, x, 0, 2, kLayerH, {56, 88, 70, 255});
+                    for (int y = 0; y < kLayerH * 2; ++y) for (int q = 4; q < w * 2; ++q) { const float bark = Noise((q + static_cast<int>(2 * std::sin(y * .06f))) / 2, y / 11, seed + i); if (bark > .7f) dot(x * 2 + q, y, {46, 78, 64, 255}); else if (bark < .22f) dot(x * 2 + q, y, {30, 54, 50, 255}); if (q > w * 2 - 4) dot(x * 2 + q, y, {28, 50, 48, 255}); }
+                    for (int y = 60 + i * 13 % 40; y < 220; y += 46) { Box(img, x - 3, y, 4, 2, {86, 146, 88, 255}); Box(img, x - 2, y - 1, 3, 1, {126, 184, 104, 255}); } }
                 for (int x = 0; x < kLayerW; ++x) { const int d = 26 + static_cast<int>(Ridge(x * 2 % kLayerW, 5, 1) * 9 + Noise(x / 3, 1, 8) * 10); Box(img, x, 0, 1, d, {42, 84, 62, 255}); Put(img, x, d, {76, 130, 80, 255}); } hills(236, 10, 1.4f, {44, 86, 62, 255}, {28, 58, 50, 255}); }
             break;
         case Theme::Volcano:
@@ -377,7 +482,9 @@ Image BuildLayer(Theme theme, int layer) {
             }
             break;
         case Theme::Orbital:
-            if (layer == 0) { stars(200, WHITE); disc(130, 120, 74, {96, 196, 236, 255}, {28, 50, 130, 255}); for (int y = -74; y <= 74; ++y) for (int x = -74; x <= 74; ++x) if (x * x + y * y < 74 * 74 && Noise((x + 90) / 9, (y + 90) / 4, 3) > .7f) Put(img, 130 + x, 120 + y, Mix({120, 214, 150, 255}, {30, 80, 110, 255}, (x + y + 90) / 180.0f)); }
+            if (layer == 0) { stars(200, WHITE); disc(130, 120, 74, {96, 196, 236, 255}, {28, 50, 130, 255}); for (int y = -74; y <= 74; ++y) for (int x = -74; x <= 74; ++x) if (x * x + y * y < 74 * 74) for (int k = 0; k < 4; ++k) {  // continents, ice and clouds
+                const float a = x + k % 2 * .5f, b = y + k / 2 * .5f, land = std::sin(a * .07f + 1) + std::sin(b * .09f + a * .04f) + .6f * std::sin(a * .19f - b * .13f) + .35f * std::sin(a * .41f + b * .37f), cloud = std::sin(b * .28f + std::sin(a * .07f) * 2) + .7f * std::sin(a * .09f - b * .11f + 2), dusk = (a + b + 90) / 180; const int X = (130 + x) * 2 + k % 2, Y = (120 + y) * 2 + k / 2;
+                if (land > .75f) dot(X, Y, Mix(land > 1.5f ? Color{190, 206, 130, 255} : Color{112, 206, 140, 255}, {24, 70, 104, 255}, std::clamp(dusk, 0.0f, 1.0f))); if (b < -64 + 3 * std::sin(a * .3f) || b > 67) dot(X, Y, Mix({240, 250, 255, 255}, {110, 140, 190, 255}, std::clamp(dusk, 0.0f, 1.0f))); if (cloud > 1.25f) dot(X, Y, Mix({236, 248, 255, 255}, {74, 104, 166, 255}, std::clamp(dusk, 0.0f, 1.0f))); } }
             if (layer == 1) { disc(390, 70, 16, {226, 214, 200, 255}, {120, 106, 120, 255}); stars(50, {150, 190, 255, 255}); for (int i = 0; i < 4; ++i) { Box(img, 260 + i * 24, 180, 20, 36, {48, 74, 140, 255}); for (int k = 0; k < 36; k += 6) Box(img, 260 + i * 24, 180 + k, 20, 1, {98, 130, 196, 255}); } Box(img, 240, 196, 130, 4, {148, 156, 180, 255}); }
             if (layer == 2) for (int x = 0; x < kLayerW; x += 120) { Box(img, x, 0, 10, kLayerH, {44, 48, 72, 255}); Box(img, x, 0, 2, kLayerH, {78, 84, 116, 255}); Box(img, x + 10, 214, 110, 56, {36, 40, 62, 255}); Box(img, x + 10, 214, 110, 2, {78, 84, 116, 255}); for (int k = 0; k < 5; ++k) Box(img, x + 18 + k * 20, 226, 10, 4, k % 2 ? Color{255, 176, 54, 255} : Color{96, 206, 255, 255}); }
             break;
@@ -390,7 +497,7 @@ Image BuildLayer(Theme theme, int layer) {
                 for (int x = 0; x < kLayerW; x += 120) for (int y = 0; y < kLayerH; y += 90) {
                     const bool window = (x / 120 + y / 90) % 2 == 0;
                     Box(img, x, y, 8, 90, light); Box(img, x, y, 1, 90, {84, 98, 124, 255}); Box(img, x + 8, y, 2, 90, dark); Box(img, x, y + 84, 120, 6, light); Box(img, x, y + 89, 120, 1, dark);
-                    if (window) { Box(img, x + 24, y + 16, 82, 54, light); Box(img, x + 27, y + 19, 76, 48, dark); for (int yy = y + 21; yy < y + 65; ++yy) for (int xx = x + 29; xx < x + 101; ++xx) if (std::abs(xx - x - 65) + std::abs(yy - y - 43) < 52) ImageDrawPixel(&img, xx, yy, BLANK); }
+                    if (window) { Box(img, x + 24, y + 16, 82, 54, light); Box(img, x + 27, y + 19, 76, 48, dark); for (int yy = y + 21; yy < y + 65; ++yy) for (int xx = x + 29; xx < x + 101; ++xx) if (std::abs(xx - x - 65) + std::abs(yy - y - 43) < 52) Put(img, xx, yy, BLANK); }
                     else { for (int k = 0; k < 3; ++k) { Box(img, x + 10, y + 20 + k * 9, 110, 5, k == 1 ? Color{92, 66, 44, 255} : Color{48, 74, 84, 255}); Box(img, x + 10, y + 20 + k * 9, 110, 1, k == 1 ? Color{140, 100, 62, 255} : Color{74, 110, 120, 255}); Box(img, x + 34 + k * 26, y + 18 + k * 9, 5, 9, light); } for (int k = 0; k < 5; ++k) Box(img, x + 24 + k * 18, y + 60, 9, 3, k == 2 ? Color{255, 160, 66, 255} : Color{50, 150, 142, 255}); }
                 }
             }
@@ -402,7 +509,7 @@ Image BuildLayer(Theme theme, int layer) {
             break;
         case Theme::Sky: case Theme::Candy: {
             const bool candy = theme == Theme::Candy;
-            auto cloud = [&](int cx, int cy, int size, Color c) { for (int k = 0; k < 6; ++k) { const int r = size / 2 + static_cast<int>(rnd() * size / 2), ox = static_cast<int>((k - 2.5f) * size * .7f); for (int y = -r; y <= r / 3; ++y) for (int x = -r; x <= r; ++x) if (x * x + y * y <= r * r) Put(img, ((cx + ox + x) % kLayerW + kLayerW) % kLayerW, cy + y, y > r / 8 ? Shade(c, -.12f) : c); } };
+            auto cloud = [&](int cx, int cy, int size, Color c) { for (int k = 0; k < 6; ++k) { const int r = size + static_cast<int>(rnd() * size), ox = static_cast<int>((k - 2.5f) * size * 1.4f); for (int y = -r; y <= r / 3; ++y) for (int x = -r; x <= r; ++x) if (x * x + y * y <= r * r) dot(cx * 2 + ox + x, cy * 2 + y, Shade(c, y - x / 4 < -r * .7f ? .6f : y > r / 5 ? -.14f : y > r / 12 ? -.07f : 0)); } };
             if (layer == 0) {
                 if (candy) { const Color bow[5] = {{255, 150, 170, 255}, {255, 206, 140, 255}, {255, 244, 160, 255}, {164, 232, 180, 255}, {164, 196, 255, 255}}; for (int x = 0; x < kLayerW; ++x) for (int y = 0; y < 230; ++y) { const float d = std::sqrt((x - 240.0f) * (x - 240.0f) + (y - 240.0f) * (y - 240.0f)); if (d > 150 && d < 190) Put(img, x, y, bow[static_cast<int>((190 - d) / 8)]); } }
                 else disc(360, 66, 24, {255, 252, 222, 255}, {255, 240, 176, 255});
@@ -411,7 +518,7 @@ Image BuildLayer(Theme theme, int layer) {
             if (layer == 1 && !candy) for (int i = 0; i < 5; ++i) { const int cx = 40 + i * 96 + static_cast<int>(rnd() * 30), y0 = 90 + static_cast<int>(rnd() * 90), w = 22 + static_cast<int>(rnd() * 22); for (int y = 0; y < w; ++y) { const int half = w - y * y / w; Box(img, cx - half, y0 + y, half * 2, 1, y < 3 ? Color{136, 208, 146, 255} : Mix({166, 176, 214, 255}, {126, 140, 192, 255}, static_cast<float>(y) / w)); } Box(img, cx - 6, y0 - 16, 12, 16, {214, 220, 240, 255}); for (int k = 0; k < 9; ++k) Box(img, cx - 9 + k, y0 - 16 - k, 18 - k * 2, 1, {224, 116, 112, 255}); Box(img, cx - 2, y0 - 7, 4, 7, {122, 130, 176, 255}); for (int k = 0; k < 40; ++k) Put(img, cx + w / 2, y0 + 4 + k, {214, 240, 255, 200}); }
             if (layer == 1 && candy) { for (int i = 0; i < 6; ++i) { const int x = 36 + i * 80, y = 110 + static_cast<int>(rnd() * 60), r = 16 + static_cast<int>(rnd() * 8); Box(img, x - 2, y, 4, 270 - y, {255, 246, 250, 255}); for (int b = -r; b <= r; ++b) for (int a = -r; a <= r; ++a) if (a * a + b * b <= r * r) { const float swirl = std::atan2(static_cast<float>(b), static_cast<float>(a)) + std::sqrt(static_cast<float>(a * a + b * b)) * .28f; Put(img, x + a, y + b, std::sin(swirl * 3) > 0 ? (i % 2 ? Color{240, 128, 176, 255} : Color{128, 206, 222, 255}) : Color{255, 244, 250, 255}); } } hills(214, 13, .3f, {255, 190, 214, 255}, {232, 146, 190, 255}); }
             if (layer == 2 && !candy) for (int i = 0; i < 13; ++i) cloud(i * 38, 236 + static_cast<int>(rnd() * 14), 20 + static_cast<int>(rnd() * 14), {244, 250, 255, 255});
-            if (layer == 2 && !candy) Box(img, 0, 238, kLayerW, 32, {214, 230, 248, 255});
+            if (layer == 2 && !candy) for (int x = 0; x < kLayerW * 2; ++x) for (int y = 476; y < kLayerH * 2; ++y) dot(x, y, std::sin(x * .0654f + y * .2f) + std::sin(x * .0393f - y * .3f) > .7f ? Color{236, 246, 255, 255} : Mix({226, 238, 252, 255}, {184, 210, 240, 255}, (y - 476) / 64.0f));
             if (layer == 2 && candy) { hills(236, 9, .5f, {146, 92, 72, 255}, {96, 54, 52, 255}); for (int x = 0; x < kLayerW; ++x) { const int d = 12 + static_cast<int>(Ridge(x * 3 % kLayerW, 4, 1) * 6); Box(img, x, 0, 1, std::max(4, d), {150, 92, 74, 255}); Put(img, x, std::max(4, d), {196, 134, 108, 255}); } for (int i = 0; i < 60; ++i) { const Color s[3] = {{255, 128, 160, 255}, {120, 220, 220, 255}, {255, 230, 120, 255}}; Box(img, static_cast<int>(rnd() * 480), 250 + static_cast<int>(rnd() * 18), 3, 1, s[i % 3]); } }
             break;
         }
@@ -486,6 +593,7 @@ Image BuildLayer(Theme theme, int layer) {
             if (layer == 2) { hills(242, 7, .9f, {44, 40, 66, 255}, {24, 20, 42, 255}); for (int i = 0; i < 5; ++i) { const int x = 30 + i * 96 + static_cast<int>(rnd() * 24), h = 80 + static_cast<int>(rnd() * 50); for (int k = 0; k < h; ++k) Box(img, x + static_cast<int>(4 * std::sin(k * .07f + i)), 244 - k, 7 - k * 5 / h, 1, {28, 22, 44, 255}); for (int b = 0; b < 6; ++b) for (int k = 0; k < 24; ++k) Box(img, x + 2 + (b % 2 ? k : -k), 244 - h * (b + 4) / 10 - k * (b + 2) / 5 + static_cast<int>(2 * std::sin(k * .5f)), 2, 2, {28, 22, 44, 255}); } for (int i = 0; i < 8; ++i) { const int x = 12 + i * 60; Box(img, x, 230, 12, 16, {60, 56, 84, 255}); Box(img, x + 1, 228, 10, 2, {76, 72, 102, 255}); Box(img, x + 5, 233, 2, 7, {36, 32, 56, 255}); Box(img, x + 3, 235, 6, 2, {36, 32, 56, 255}); } }
             break;
     }
+    x2::Smooth(img); Finish(img, layer);
     return img;
 }
 
