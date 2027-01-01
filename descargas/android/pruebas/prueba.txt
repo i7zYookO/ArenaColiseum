@@ -1,19 +1,30 @@
 yes: standard output: Broken pipe
 prueba
-crw-rw-rw- 1 root kvm 10, 232 Jan  1 19:02 /dev/kvm
-Fri Jan  1 19:03:47 UTC 2027
+crw-rw-rw- 1 root kvm 10, 232 Jan  1 19:44 /dev/kvm
+Fri Jan  1 19:44:59 UTC 2027
 * daemon not running; starting now at tcp:5037
 * daemon started successfully
 Serving...
 All files should be loaded. Notifying the device.
 Performing Incremental Install
 Success
-Install command complete in 1128 ms
+Install command complete in 2475 ms
 Starting: Intent { cmp=com.yooko.arenacoliseum/.Juego }
 Status: ok
 LaunchState: COLD
 Activity: com.yooko.arenacoliseum/.Juego
-TotalTime: 3036
-WaitTime: 3041
+TotalTime: 3450
+WaitTime: 3479
 Complete
-- waiting for device -
+vez 1: se mueve
+vez 2: se mueve
+vez 3: se mueve
+vez 4: se mueve
+vez 5: se mueve
+vez 6: se mueve
+vez 7: se mueve
+vez 8: se mueve
+vez 9: se mueve
+el inicio no se mueve, vez 10
+01-01 19:49:16.119  6766  6789 I raylib  : FILEIO: [media/musica/canciones.txt] Text file loaded successfully
+01-01 19:49:16.126  6766  6798 I raylib  : FILEIO: [media/musica/final.mp3] File loaded successfully
