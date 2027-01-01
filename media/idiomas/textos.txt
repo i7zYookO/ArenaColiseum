@@ -771,7 +771,7 @@ Prueba	Test	Test	Test	测试	テスト
 Aleatorio	Random	Aléatoire	Zufällig	随机	ランダム
 Uno distinto cada partida	A different one each match	Une différente à chaque partie	Jede Partie eine andere	每局不同	試合ごとに変わる
 MAPA DE LA SALA	ROOM MAP	CARTE DE LA SALLE	RAUMKARTE	房间地图	部屋のマップ
-ELIGE TU ARENA	CHOOSE YOUR ARENA	TON ARÈNE	DEINE ARENA	选择竞技场	アリーナを選ぼう
+ELIGE TU ARENA	PICK AN ARENA	TON ARÈNE	DEINE ARENA	选择竞技场	アリーナを選ぼう
 Cofres, jefes y eventos: el último en pie gana	Chests, bosses and events: last one standing wins	Coffres, boss et événements : le dernier debout gagne	Truhen, Bosse und Ereignisse: Der Letzte gewinnt	宝箱、首领和事件：最后存活者获胜	宝箱、ボス、イベント。最後まで残れば勝ち
 Cualquier arma, sin poderes: gana quien llegue a 20 kills	Any weapon, no powers: first to 20 kills wins	Toutes les armes, sans pouvoirs : premier à 20 kills	Jede Waffe, keine Kräfte: Wer zuerst 20 Kills hat	任意武器，无能力：先到 20 杀获胜	武器は自由、能力なし。先に20キルで勝ち
 Rojos contra Azules, con cualquier arma	Reds vs Blues, with any weapon	Rouges contre Bleus, toutes les armes	Rot gegen Blau, mit jeder Waffe	红队对蓝队，任意武器	赤対青、武器は自由
