@@ -321,6 +321,18 @@ struct AppRegression {
 #endif
         c.Go(Page::Home); UnloadRenderTexture(all);
     }
+    // The cover of the store page, 630x500: argument "portada".
+    static void Cover(GameApp& app) {
+        Coliseum& c = *app.coliseum_; c.settings_.music = 0; RenderTexture2D all = LoadRenderTexture(1280, 1000), out = LoadRenderTexture(630, 500); const Coliseum::Pointer p{{620, 340}, false, false}; c.Go(Page::Home); c.newsOpen_ = false; for (int i = 0; i < 30; ++i) c.Frame(1.0f / 60, &p);
+        royale::BeginLayer(c.world_, false); c.view_.DrawBackdrop(royale::Theme::Volcano, {500, 0}, 2); royale::EndLayer(false);
+        royale::BeginLayer(c.canvas_, true);
+        DrawRectangleGradientV(0, 230, 640, 130, {20, 8, 26, 0}, {20, 8, 26, 220});
+        const struct { int set; float x, y, size; int color; } crowd[] = {{5, 178, 262, 2.6f, 1}, {9, 462, 262, 2.6f, 3}, {12, 218, 290, 3.4f, 2}, {17, 424, 290, 3.4f, 5}, {3, 320, 318, 5.2f, 0}};
+        for (const auto& w : crowd) c.Hero(royale::Outfit::Set(w.set), w.color, {w.x, w.y}, w.size, royale::PoseIdle, true);
+        royale::Title("ARENA", 320, 62, 40); royale::Title("COLISEUM", 320, 100, 50); royale::EndLayer(true);
+        BeginTextureMode(all); ClearBackground(BLACK); royale::PresentLayer(c.world_, {-249, 0, 1778, 1000}, false, 1, {480, 270}); royale::PresentLayer(c.canvas_, {-249, 0, 1778, 1000}, true); EndTextureMode();
+        SetTextureFilter(all.texture, TEXTURE_FILTER_BILINEAR); BeginTextureMode(out); DrawTexturePro(all.texture, {10, 0, 1260, -1000}, {0, 0, 630, 500}, {}, 0, WHITE); EndTextureMode(); Save(out, "portada"); UnloadRenderTexture(all); UnloadRenderTexture(out);
+    }
     // The shields, big, and what happens when one goes up: argument "rangos".
     static void Ranks(GameApp& app) {
         Coliseum& c = *app.coliseum_; RenderTexture2D all = LoadRenderTexture(1280, 720); const Coliseum::Pointer p{{620, 340}, false, false};
@@ -449,7 +461,7 @@ struct AppRegression {
         try { if (part.rfind("toques:", 0) == 0) {  // the phone pages in one language
                 const int l = std::stoi(part.substr(7)); app.coliseum_->profile_.language = l; royale::SetLanguage(l); royale::watchTexts = true; Phone(app);
                 for (const auto& t : royale::MissingTexts()) std::printf("FALTA  %s\n", t.c_str()); for (const auto& t : royale::TightTexts()) std::printf("ESTRECHO  %s\n", t.c_str());
-            } else if (part.rfind("idioma", 0) == 0) Languages(app, part.size() > 7 ? part.substr(7) : ""); else if (part == "medir") Speed(app); else if (part == "rangos") Ranks(app); else if (part == "novedades") Board(app); else if (part == "nuevo") News(app); else if (phone) Phone(app); else Run(app); std::cout << "OK: direcciones, menus, partida completa, sala en linea y modos clasicos\n"; }
+            } else if (part.rfind("idioma", 0) == 0) Languages(app, part.size() > 7 ? part.substr(7) : ""); else if (part == "medir") Speed(app); else if (part == "portada") Cover(app); else if (part == "rangos") Ranks(app); else if (part == "novedades") Board(app); else if (part == "nuevo") News(app); else if (phone) Phone(app); else Run(app); std::cout << "OK: direcciones, menus, partida completa, sala en linea y modos clasicos\n"; }
         catch (const std::exception& e) { std::cerr << "FALLO: " << e.what() << '\n'; result = 1; }
         app.Shutdown();
         return result;
