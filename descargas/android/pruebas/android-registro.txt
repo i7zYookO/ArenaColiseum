@@ -1,400 +1,400 @@
-01-01 20:22:59.467  7345  7367 I raylib  : TEXTURE: [ID 164] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:22:59.468  7345  7367 I raylib  : TEXTURE: [ID 165] Texture loaded successfully (26x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:22:59.469  7345  7367 I raylib  : TEXTURE: [ID 166] Texture loaded successfully (3300x44 | R8G8B8A8 | 1 mipmaps)
-01-01 20:22:59.469  7345  7367 I raylib  : TEXTURE: [ID 167] Texture loaded successfully (480x44 | R8G8B8A8 | 1 mipmaps)
-01-01 20:22:59.469  7345  7367 I raylib  : TEXTURE: [ID 168] Texture loaded successfully (128x128 | R8G8B8A8 | 1 mipmaps)
-01-01 20:22:59.568  7345  7367 I raylib  : FILEIO: [media/publico/rugido.ogg] File loaded successfully
-01-01 20:22:59.570  7345  7367 I raylib  : WAVE: Data loaded successfully (24000 Hz, 16 bit, 1 channels)
-01-01 20:22:59.578  7345  7367 I raylib  : FILEIO: [media/publico/guau.ogg] File loaded successfully
-01-01 20:22:59.579  7345  7367 I raylib  : WAVE: Data loaded successfully (24000 Hz, 16 bit, 1 channels)
-01-01 20:22:59.581  7345  7367 I raylib  : FILEIO: [media/publico/uuh.ogg] File loaded successfully
-01-01 20:22:59.584  7345  7367 I raylib  : WAVE: Data loaded successfully (24000 Hz, 16 bit, 1 channels)
-01-01 20:22:59.586  7345  7367 I raylib  : FILEIO: [media/publico/campeon.ogg] File loaded successfully
-01-01 20:22:59.588  7345  7367 I raylib  : WAVE: Data loaded successfully (24000 Hz, 16 bit, 1 channels)
-01-01 20:22:59.594  7345  7367 I raylib  : FILEIO: [media/musica/canciones.txt] Text file loaded successfully
-01-01 20:22:59.594  7345  7367 I raylib  : TEXTURE: [ID 169] Texture loaded successfully (1440x812 | R8G8B8A8 | 1 mipmaps)
-01-01 20:22:59.595  7345  7367 I raylib  : TEXTURE: [ID 6] Depth renderbuffer loaded successfully (32 bits)
-01-01 20:22:59.595  7345  7367 I raylib  : FBO: [ID 5] Framebuffer object created successfully
-01-01 20:22:59.595  7345  7367 I raylib  : TEXTURE: [ID 170] Texture loaded successfully (1280x720 | R8G8B8A8 | 1 mipmaps)
-01-01 20:22:59.596  7345  7367 I raylib  : TEXTURE: [ID 8] Depth renderbuffer loaded successfully (32 bits)
-01-01 20:22:59.596  7345  7367 I raylib  : FBO: [ID 7] Framebuffer object created successfully
-01-01 20:22:59.597  7345  7367 I raylib  : FILEIO: [media/idiomas/textos.txt] Text file loaded successfully
-01-01 20:22:59.601  7345  7367 I raylib  : TEXTURE: [ID 171] Texture loaded successfully (640x32 | R8G8B8A8 | 1 mipmaps)
-01-01 20:22:59.604  7345  7394 I raylib  : FILEIO: [media/musica/titulo.mp3] File loaded successfully
-01-01 20:22:59.605  7345  7394 I raylib  : STREAM: Initialized successfully (44100 Hz, 32 bit, Stereo)
-01-01 20:22:59.605  7345  7394 I raylib  : FILEIO: Music data loaded successfully
-01-01 20:22:59.605  7345  7394 I raylib  :     > Sample rate:   44100 Hz
-01-01 20:22:59.605  7345  7394 I raylib  :     > Sample size:   32 bits
-01-01 20:22:59.605  7345  7394 I raylib  :     > Channels:      2 (Stereo)
-01-01 20:22:59.605  7345  7394 I raylib  :     > Total frames:  649728
-01-01 20:22:59.615  7345  7367 I raylib  : TEXTURE: [ID 172] Texture loaded successfully (960x540 | R8G8B8A8 | 1 mipmaps)
-01-01 20:22:59.626  7345  7392 I ArenaColiseum: version 6.0.0, publicada 99.0.0, estado 2
-01-01 20:22:59.633  7345  7367 I raylib  : TEXTURE: [ID 173] Texture loaded successfully (960x540 | R8G8B8A8 | 1 mipmaps)
-01-01 20:22:59.647  7345  7367 I raylib  : TEXTURE: [ID 174] Texture loaded successfully (960x540 | R8G8B8A8 | 1 mipmaps)
-01-01 20:22:59.728  7345  7367 I raylib  : TEXTURE: [ID 175] Texture loaded successfully (512x512 | R8G8B8A8 | 1 mipmaps)
-01-01 20:22:59.811  7345  7367 I raylib  : TEXTURE: [ID 176] Texture loaded successfully (112x112 | R8G8B8A8 | 1 mipmaps)
-01-01 20:22:59.814  7345  7367 I raylib  : TEXTURE: [ID 177] Texture loaded successfully (1024x64 | R8G8B8A8 | 1 mipmaps)
-01-01 20:22:59.817  7345  7367 I raylib  : SHADER: [ID 7] Fragment shader compiled successfully
-01-01 20:22:59.819  7345  7367 I raylib  : SHADER: [ID 8] Program shader loaded successfully
-01-01 20:23:14.630  7545  7545 W ziparchive: Unable to open '/data/app/~~7O1dp5vVq-LRfSqE0m72jQ==/com.yooko.arenacoliseum-UfVW3DLFZ4xZiD2ezZ2N9Q==/base.dm': No such file or directory
-01-01 20:23:14.630  7545  7545 W ziparchive: Unable to open '/data/app/~~7O1dp5vVq-LRfSqE0m72jQ==/com.yooko.arenacoliseum-UfVW3DLFZ4xZiD2ezZ2N9Q==/base.dm': No such file or directory
-01-01 20:23:17.374   524   553 I ActivityManager: Force stopping com.yooko.arenacoliseum appid=10192 user=-1: installPackageLI
-01-01 20:23:17.375   524   553 I ActivityManager: Killing 7345:com.yooko.arenacoliseum/u0a192 (adj 0): stop com.yooko.arenacoliseum due to installPackageLI
-01-01 20:23:17.375   524   553 W ActivityTaskManager: Force removing ActivityRecord{a3beda5 u0 com.yooko.arenacoliseum/.Juego t22 f}}: app died, no saved state
-01-01 20:23:17.376   845   880 V WindowManagerShell: Transition requested: android.os.BinderProxy@9d4479a TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=22 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.yooko.arenacoliseum/.Juego } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego} numActivities=0 lastActiveTime=393444 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@84f98cb} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
-01-01 20:23:17.390   524   576 I PackageManager: Update package com.yooko.arenacoliseum code path from /data/app/~~7O1dp5vVq-LRfSqE0m72jQ==/com.yooko.arenacoliseum-UfVW3DLFZ4xZiD2ezZ2N9Q== to /data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==; Retain data and using new
-01-01 20:23:17.404   524  1695 I ImeTracker: com.yooko.arenacoliseum:456f2908: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
-01-01 20:23:17.405   524  2551 I WindowManager: WIN DEATH: Window{a90c08c u0 com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego}
-01-01 20:23:17.405   524  2551 W InputManager-JNI: Input channel object 'a90c08c com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego (client)' was disposed without first being removed with the input manager!
-01-01 20:23:17.406   524  1695 I ImeTracker: com.yooko.arenacoliseum:456f2908: onCancelled at PHASE_SERVER_SHOULD_HIDE
-01-01 20:23:17.536   524  1105 V ActivityManager: Got obituary of 7345:com.yooko.arenacoliseum
-01-01 20:23:17.537  7545  7545 W ziparchive: Unable to open '/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==/base.dm': No such file or directory
-01-01 20:23:17.537  7545  7545 W ziparchive: Unable to open '/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==/base.dm': No such file or directory
-01-01 20:23:17.552   524   547 W WindowManager: Failed to deliver inset control state change to w=Window{a90c08c u0 com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego EXITING}
-01-01 20:23:17.563  7545  7545 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==/base.apk --oat-fd=8 --oat-location=/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:99.0.0,app-version-code:29980675,art-version:340818082
-01-01 20:23:17.563  7545  7545 I artd    : Opened FDs: 7:/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==/base.apk 8:/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==/oat/x86_64/base.odex.HTY7YC.tmp 9:/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==/oat/x86_64/base.vdex.KXPAom.tmp 10:/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==/oat/x86_64/base.odex.swap.Ps2JNo.tmp 
-01-01 20:23:17.662   524   543 V WindowManager: Sent Transition #60 createdAt=01-01 20:23:17.375 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=22 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.yooko.arenacoliseum/.Juego } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego} numActivities=0 lastActiveTime=393444 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{1e2c683 Task{f795988 #22 type=standard A=10192:com.yooko.arenacoliseum}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
-01-01 20:23:17.662   524   543 V WindowManager:     info={id=60 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{1e2c683 Task{f795988 #22 type=standard A=10192:com.yooko.arenacoliseum}}} m=CLOSE f=NONE leash=Surface(name=Task=22)/@0x1512e94 sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 2400, 1080) d=0},{WCT{RemoteToken{5b2474c Task{f60c666 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x823845c sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 2400, 1080) d=0 endFixedRotation=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=Surface(name=WallpaperWindowToken{394aec9 token=android.os.Binder@fd41ed0})/@0x7f20e8e - rotation-leash)/@0xebf2b2f sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 1080, 2400) d=0 r=1->0:-1}]}
-01-01 20:23:17.735   524   547 W WindowManager: Failed to deliver inset control state change to w=Window{a90c08c u0 com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego EXITING}
-01-01 20:23:17.743  7555  7555 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==/base.apk --oat-fd=8 --oat-location=/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:99.0.0,app-version-code:29980675,art-version:340818082
-01-01 20:23:17.743  7555  7555 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:99.0.0,app-version-code:29980675,art-version:340818082
-01-01 20:23:17.753  7545  7548 W ziparchive: Unable to open '/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==/base.dm': No such file or directory
-01-01 20:23:17.753  7545  7548 W ziparchive: Unable to open '/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==/base.dm': No such file or directory
-01-01 20:23:17.998   524   600 W WindowManager: Exception thrown during dispatchAppVisibility Window{a90c08c u0 com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego EXITING}
-01-01 20:23:18.366   524   576 I ArtService: Dexopt result: [packageName = com.yooko.arenacoliseum] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=808, dex2oatCpuTimeMillis=70, sizeBytes=35136, sizeBeforeBytes=0}
-01-01 20:23:18.456   524   576 I ActivityManager: Force stopping com.yooko.arenacoliseum appid=10192 user=0: pkg removed
-01-01 20:23:18.618   524   643 W PackageConfigPersister: App-specific configuration not found for packageName: com.yooko.arenacoliseum and userId: 0
-01-01 20:23:18.636   524   814 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10192, mPackageName='com.yooko.arenacoliseum, mAppProcessToken='null'}
-01-01 20:23:18.650   846   846 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: com.yooko.arenacoliseum, current user: UserHandle{0}, packageChangeEvent: UPDATE, intent user: UserHandle{0}
-01-01 20:23:18.701   524   814 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10192, mPackageName='com.yooko.arenacoliseum, mAppProcessToken='null'}
-01-01 20:23:18.712  1056  1056 D CarrierSvcBindHelper: onPackageUpdateFinished: com.yooko.arenacoliseum
-01-01 20:23:18.712  1056  1056 D CarrierSvcBindHelper: onPackageModified: com.yooko.arenacoliseum
-01-01 20:23:18.720  1056  1376 D ImsResolver: maybeAddedImsService, packageName: com.yooko.arenacoliseum
-01-01 20:23:18.804   524   524 I Telecom : CarModeTracker: Package com.yooko.arenacoliseum is not tracked.: SSH.oR@AVs🔒
-01-01 20:23:18.833   524   524 V GameManagerService_GamePackageConfiguration: No android.game_mode_config meta-data found for package com.yooko.arenacoliseum
-01-01 20:23:18.833   524   524 V GameManagerService: Package configuration not found for com.yooko.arenacoliseum
-01-01 20:23:18.849   524   524 W AlarmManager: Package com.yooko.arenacoliseum, uid 10192 lost permission to set exact alarms!
-01-01 20:23:19.039  5499  7551 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) com.yooko.arenacoliseum
-01-01 20:23:19.326  1611  1611 I AiAiEcho: AppFetcherImpl onPackageChanged com.yooko.arenacoliseum.
-01-01 20:23:19.328  1611  7513 I AiAiEcho: AppIndexer Package:[com.yooko.arenacoliseum] UserProfile:[0] Enabled:[true].
-01-01 20:23:19.328  1611  7513 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.yooko.arenacoliseum], userId:[0], reason:[package is updated.].
-01-01 20:23:19.523  5515  7534 W SQLiteLog: (28) double-quoted string literal: "com.yooko.arenacoliseum"
-01-01 20:23:20.069   524   539 V SplashScreenExceptionList: SplashScreen checking exception for package com.yooko.arenacoliseum (target sdk:35) -> false
-01-01 20:23:20.081   524   539 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.yooko.arenacoliseum/.Juego} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
-01-01 20:23:20.084   845   880 V WindowManagerShell: Transition requested: android.os.BinderProxy@7bdc4dc TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=23 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.yooko.arenacoliseum/.Juego } baseActivity=ComponentInfo{com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego} topActivity=ComponentInfo{com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego} origActivity=null realActivity=ComponentInfo{com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego} numActivities=1 lastActiveTime=414934 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@bf009e5} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{4562cba com.yooko.arenacoliseum.Juego} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
-01-01 20:23:20.095   524   554 I ActivityManager: Start proc 7615:com.yooko.arenacoliseum/u0a192 for next-top-activity {com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego}
-01-01 20:23:20.109   524  2551 D CoreBackPreview: Window{2eff698 u0 Splash Screen com.yooko.arenacoliseum}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c1340e5, mPriority=0, mIsAnimationCallback=false}
-01-01 20:23:20.115  7615  7615 I o.arenacoliseum: Using CollectorTypeCC GC.
-01-01 20:23:20.116  7615  7615 W o.arenacoliseum: Unexpected CPU variant for x86: x86_64.
-01-01 20:23:20.116  7615  7615 W o.arenacoliseum: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
-01-01 20:23:20.117  7615  7615 E o.arenacoliseum: Not starting debugger since process cannot load the jdwp agent.
-01-01 20:23:20.287   524   543 V WindowManager: Sent Transition #62 createdAt=01-01 20:23:20.066 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=23 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.yooko.arenacoliseum/.Juego } baseActivity=ComponentInfo{com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego} topActivity=ComponentInfo{com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego} origActivity=null realActivity=ComponentInfo{com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego} numActivities=1 lastActiveTime=414934 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{fb30e47 Task{8bbcbac #23 type=standard A=10192:com.yooko.arenacoliseum}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{f80e674 com.yooko.arenacoliseum.Juego} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
-01-01 20:23:20.299  7615  7615 D nativeloader: Configuring clns-6 for other apk /data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==/lib/x86_64:/data/app/~~-3iyGiyZapCwCTlbmMkfjA==/com.yooko.arenacoliseum-w5Ma6FWHLCpNLO5uWuZS9A==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.yooko.arenacoliseum
-01-01 20:23:20.299   524   543 V WindowManager:     info={id=62 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{fb30e47 Task{8bbcbac #23 type=standard A=10192:com.yooko.arenacoliseum}}} m=OPEN f=NONE leash=Surface(name=Task=23)/@0xc3c0661 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 endFixedRotation=1},{WCT{RemoteToken{5b2474c Task{f60c666 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x823845c sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
-01-01 20:23:20.314  7615  7615 V GraphicsEnvironment: ANGLE GameManagerService for com.yooko.arenacoliseum: false
-01-01 20:23:20.314  7615  7615 V GraphicsEnvironment: com.yooko.arenacoliseum is not listed in per-application setting
-01-01 20:23:20.778  7615  7633 I raylib  : Initializing raylib 5.5
-01-01 20:23:20.778  7615  7633 I raylib  : Platform backend: ANDROID
-01-01 20:23:20.778  7615  7633 I raylib  : Supported raylib modules:
-01-01 20:23:20.778  7615  7633 I raylib  :     > rcore:..... loaded (mandatory)
-01-01 20:23:20.778  7615  7633 I raylib  :     > rlgl:...... loaded (mandatory)
-01-01 20:23:20.778  7615  7633 I raylib  :     > rshapes:... loaded (optional)
-01-01 20:23:20.778  7615  7633 I raylib  :     > rtextures:. loaded (optional)
-01-01 20:23:20.778  7615  7633 I raylib  :     > rtext:..... loaded (optional)
-01-01 20:23:20.778  7615  7633 I raylib  :     > rmodels:... loaded (optional)
-01-01 20:23:20.778  7615  7633 I raylib  :     > raudio:.... loaded (optional)
-01-01 20:23:20.778  7615  7633 I raylib  : ANDROID: Window orientation set as landscape
-01-01 20:23:20.778  7615  7633 W raylib  : ANDROID: Window orientation changed to portrait
-01-01 20:23:20.778  7615  7633 I raylib  : PLATFORM: ANDROID: Initialized successfully
-01-01 20:23:20.782   524   543 V WindowManager:     info={id=63 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{fb30e47 Task{8bbcbac #23 type=standard A=10192:com.yooko.arenacoliseum}}} m=CHANGE f=NONE p=WCT{RemoteToken{f9a63d0 DefaultTaskDisplayArea@1607599}} leash=Surface(name=Task=23)/@0xc3c0661 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:-1},{WCT{RemoteToken{f9a63d0 DefaultTaskDisplayArea@1607599}} m=CHANGE f=NONE p=WCT{RemoteToken{7840828 Display{#0 state=ON size=2400x1080 ROTATION_90}}} leash=Surface(name=DefaultTaskDisplayArea)/@0xb7752cf sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:-1},{WCT{RemoteToken{7840828 Display{#0 state=ON size=2400x1080 ROTATION_90}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0x3ee8de2 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:3}]}
-01-01 20:23:20.791   524  2551 D CoreBackPreview: Window{eec143c u0 com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@416864b, mPriority=0, mIsAnimationCallback=false}
-01-01 20:23:20.915  7615  7633 I raylib  : DISPLAY: Upscaling required: Screen size (1600x720) smaller than display size (2400x1080)
-01-01 20:23:20.939   524   543 I ActivityTaskManager: Displayed com.yooko.arenacoliseum/.Juego for user 0: +862ms
-01-01 20:23:20.972   524   539 I ImeTracker: com.yooko.arenacoliseum:aced6fc3: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
-01-01 20:23:20.972   524   539 I ImeTracker: com.yooko.arenacoliseum:aced6fc3: onCancelled at PHASE_SERVER_SHOULD_HIDE
-01-01 20:23:20.999  1543  1543 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.yooko.arenacoliseum fieldId=0 fieldName=null extras=null}, false)
-01-01 20:23:21.060  7615  7633 I raylib  : DISPLAY: Device initialized successfully
-01-01 20:23:21.060  7615  7633 I raylib  :     > Display size: 2400 x 1080
-01-01 20:23:21.060  7615  7633 I raylib  :     > Screen size:  1600 x 720
-01-01 20:23:21.060  7615  7633 I raylib  :     > Render size:  1600 x 720
-01-01 20:23:21.060  7615  7633 I raylib  :     > Viewport offsets: 0, 0
-01-01 20:23:21.060  7615  7633 I raylib  : GL: Supported extensions count: 52
-01-01 20:23:21.060  7615  7633 I raylib  : GL: OpenGL device information:
-01-01 20:23:21.061  7615  7633 I raylib  :     > Vendor:   Google (Google Inc.)
-01-01 20:23:21.061  7615  7633 I raylib  :     > Renderer: Android Emulator OpenGL ES Translator (Google SwiftShader)
-01-01 20:23:21.061  7615  7633 I raylib  :     > Version:  OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)
-01-01 20:23:21.061  7615  7633 I raylib  :     > GLSL:     OpenGL ES GLSL ES 3.00
-01-01 20:23:21.062  7615  7633 I raylib  : GL: VAO extension detected, VAO functions loaded successfully
-01-01 20:23:21.062  7615  7633 I raylib  : GL: NPOT textures extension detected, full NPOT textures supported
-01-01 20:23:21.062  7615  7633 I raylib  : GL: ETC1 compressed textures supported
-01-01 20:23:21.062  7615  7633 I raylib  : TEXTURE: [ID 1] Texture loaded successfully (1x1 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.062  7615  7633 I raylib  : TEXTURE: [ID 1] Default texture loaded successfully
-01-01 20:23:21.063  7615  7633 I raylib  : SHADER: [ID 1] Vertex shader compiled successfully
-01-01 20:23:21.064  7615  7633 I raylib  : SHADER: [ID 2] Fragment shader compiled successfully
-01-01 20:23:21.068  7615  7633 I raylib  : SHADER: [ID 3] Program shader loaded successfully
-01-01 20:23:21.069  7615  7633 I raylib  : SHADER: [ID 3] Default shader loaded successfully
-01-01 20:23:21.081  7615  7633 I raylib  : RLGL: Render batch vertex buffers loaded successfully in RAM (CPU)
-01-01 20:23:21.082  7615  7633 I raylib  : RLGL: Render batch vertex buffers loaded successfully in VRAM (GPU)
-01-01 20:23:21.082  7615  7633 I raylib  : RLGL: Default OpenGL state initialized successfully
-01-01 20:23:21.083  7615  7633 I raylib  : TEXTURE: [ID 2] Texture loaded successfully (128x128 | GRAY_ALPHA | 1 mipmaps)
-01-01 20:23:21.083  7615  7633 I raylib  : FONT: Default font loaded successfully (224 glyphs)
-01-01 20:23:21.083  7615  7633 I raylib  : TEXTURE: [ID 3] Texture loaded successfully (1x1 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.083  7615  7633 I raylib  : TEXTURE: [ID 3] Default texture loaded successfully
-01-01 20:23:21.084  7615  7633 I raylib  : SHADER: [ID 4] Vertex shader compiled successfully
-01-01 20:23:21.086  7615  7633 I raylib  : SHADER: [ID 5] Fragment shader compiled successfully
-01-01 20:23:21.088  7615  7633 I raylib  : SHADER: [ID 6] Program shader loaded successfully
-01-01 20:23:21.088  7615  7633 I raylib  : SHADER: [ID 6] Default shader loaded successfully
-01-01 20:23:21.103  7615  7633 I raylib  : RLGL: Render batch vertex buffers loaded successfully in RAM (CPU)
-01-01 20:23:21.135  7615  7633 I raylib  : RLGL: Render batch vertex buffers loaded successfully in VRAM (GPU)
-01-01 20:23:21.136  7615  7633 I raylib  : RLGL: Default OpenGL state initialized successfully
-01-01 20:23:21.150  7615  7633 I raylib  : TEXTURE: [ID 4] Texture loaded successfully (128x128 | GRAY_ALPHA | 1 mipmaps)
-01-01 20:23:21.150  7615  7633 I raylib  : FONT: Default font loaded successfully (224 glyphs)
-01-01 20:23:21.151  7615  7633 I raylib  : SYSTEM: Working Directory: /data/data/com.yooko.arenacoliseum/files
-01-01 20:23:21.151  7615  7633 I raylib  : TIMER: Target time per frame: 16.129 milliseconds
-01-01 20:23:21.152  7615  7633 I raylib  : TEXTURE: [ID 5] Texture loaded successfully (320x180 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.152  7615  7633 I raylib  : TEXTURE: [ID 2] Depth renderbuffer loaded successfully (32 bits)
-01-01 20:23:21.152  7615  7633 I raylib  : FBO: [ID 1] Framebuffer object created successfully
-01-01 20:23:21.152  7615  7633 I raylib  : TEXTURE: [ID 6] Texture loaded successfully (320x180 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.152  7615  7633 I raylib  : TEXTURE: [ID 4] Depth renderbuffer loaded successfully (32 bits)
-01-01 20:23:21.152  7615  7633 I raylib  : FBO: [ID 3] Framebuffer object created successfully
-01-01 20:23:21.155  7615  7633 I raylib  : TEXTURE: [ID 7] Texture loaded successfully (16x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.160  7615  7633 I raylib  : TEXTURE: [ID 8] Texture loaded successfully (16x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.162  7615  7633 I raylib  : TEXTURE: [ID 9] Texture loaded successfully (16x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.163  7615  7633 I raylib  : TEXTURE: [ID 10] Texture loaded successfully (4x4 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.163  7615  7633 I raylib  : TEXTURE: [ID 11] Texture loaded successfully (4x4 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.167  7615  7633 I raylib  : TEXTURE: [ID 12] Texture loaded successfully (6x6 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.168  7615  7633 I raylib  : TEXTURE: [ID 13] Texture loaded successfully (16x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.210  7615  7633 I raylib  : TEXTURE: [ID 14] Texture loaded successfully (16x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.210  7615  7633 I raylib  : TEXTURE: [ID 15] Texture loaded successfully (16x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.215  7615  7633 D o.arenacoliseum: PlayerBase::PlayerBase()
-01-01 20:23:21.285  7615  7633 I raylib  : AUDIO: Device initialized successfully
-01-01 20:23:21.285  7615  7633 I raylib  :     > Backend:       miniaudio | AAudio
-01-01 20:23:21.285  7615  7633 I raylib  :     > Format:        32-bit IEEE Floating Point -> 32-bit IEEE Floating Point
-01-01 20:23:21.285  7615  7633 I raylib  :     > Channels:      2 -> 2
-01-01 20:23:21.285  7615  7633 I raylib  :     > Sample rate:   48000 -> 48000
-01-01 20:23:21.285  7615  7633 I raylib  :     > Periods size:  4320
-01-01 20:23:21.285  7615  7633 I raylib  : FILEIO: [media/sfx/Bfxr/ShootRiffle.wav] File loaded successfully
-01-01 20:23:21.285  7615  7633 I raylib  : WAVE: Data loaded successfully (44100 Hz, 16 bit, 1 channels)
-01-01 20:23:21.286  7615  7633 I raylib  : FILEIO: [media/sfx/Bfxr/ShootSniper.wav] File loaded successfully
-01-01 20:23:21.286  7615  7633 I raylib  : WAVE: Data loaded successfully (44100 Hz, 16 bit, 1 channels)
-01-01 20:23:21.286  7615  7633 I raylib  : FILEIO: [media/sfx/Bfxr/ShootShotgun1.wav] File loaded successfully
-01-01 20:23:21.286  7615  7633 I raylib  : WAVE: Data loaded successfully (44100 Hz, 16 bit, 1 channels)
-01-01 20:23:21.286  7615  7633 I raylib  : FILEIO: [media/sfx/Bfxr/ShootGrenadeShooter.wav] File loaded successfully
-01-01 20:23:21.293  7615  7633 I raylib  : WAVE: Data loaded successfully (44100 Hz, 16 bit, 1 channels)
-01-01 20:23:21.293  7615  7633 I raylib  : FILEIO: [media/sfx/Bfxr/Hit.wav] File loaded successfully
-01-01 20:23:21.293  7615  7633 I raylib  : WAVE: Data loaded successfully (44100 Hz, 16 bit, 1 channels)
-01-01 20:23:21.294  7615  7633 I raylib  : FILEIO: [media/sfx/Bfxr/Jump.wav] File loaded successfully
-01-01 20:23:21.294  7615  7633 I raylib  : WAVE: Data loaded successfully (44100 Hz, 16 bit, 1 channels)
-01-01 20:23:21.294  7615  7633 I raylib  : FILEIO: [media/sfx/Bfxr/Pickup.wav] File loaded successfully
-01-01 20:23:21.294  7615  7633 I raylib  : WAVE: Data loaded successfully (44100 Hz, 16 bit, 1 channels)
-01-01 20:23:21.294  7615  7633 I raylib  : FILEIO: [media/sfx/Bfxr/BlipSelectionsMenus.wav] File loaded successfully
-01-01 20:23:21.294  7615  7633 I raylib  : WAVE: Data loaded successfully (44100 Hz, 16 bit, 1 channels)
-01-01 20:23:21.294  7615  7633 I raylib  : STREAM: Initialized successfully (44100 Hz, 32 bit, Stereo)
-01-01 20:23:21.295  7615  7633 I raylib  : FILEIO: [media/sfx/MenuSong.mp3] Music file loaded successfully
-01-01 20:23:21.295  7615  7633 I raylib  :     > Sample rate:   44100 Hz
-01-01 20:23:21.295  7615  7633 I raylib  :     > Sample size:   32 bits
-01-01 20:23:21.295  7615  7633 I raylib  :     > Channels:      2 (Stereo)
-01-01 20:23:21.295  7615  7633 I raylib  :     > Total frames:  6470784
-01-01 20:23:21.352  7615  7633 I raylib  : TEXTURE: [ID 16] Texture loaded successfully (20x14 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.353  7615  7633 I raylib  : TEXTURE: [ID 17] Texture loaded successfully (24x14 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.354  7615  7633 I raylib  : TEXTURE: [ID 18] Texture loaded successfully (20x14 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.355  7615  7633 I raylib  : TEXTURE: [ID 19] Texture loaded successfully (20x14 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.355  7615  7633 I raylib  : TEXTURE: [ID 20] Texture loaded successfully (20x14 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.355  7615  7633 I raylib  : TEXTURE: [ID 21] Texture loaded successfully (24x14 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.366  7615  7633 I raylib  : TEXTURE: [ID 22] Texture loaded successfully (20x14 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.367  7615  7633 I raylib  : TEXTURE: [ID 23] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.368  7615  7633 I raylib  : TEXTURE: [ID 24] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.376   524  2176 D CoreBackPreview: Window{2eff698 u0 Splash Screen com.yooko.arenacoliseum EXITING}: Setting back callback null
-01-01 20:23:21.378   524  2176 W InputManager-JNI: Input channel object '2eff698 Splash Screen com.yooko.arenacoliseum (client)' was disposed without first being removed with the input manager!
-01-01 20:23:21.379  7615  7633 I raylib  : TEXTURE: [ID 25] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.380  7615  7633 I raylib  : TEXTURE: [ID 26] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.383  7615  7633 I raylib  : TEXTURE: [ID 27] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.383  7615  7633 I raylib  : TEXTURE: [ID 28] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.383  7615  7633 I raylib  : TEXTURE: [ID 29] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.383  7615  7633 I raylib  : TEXTURE: [ID 30] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.383  7615  7633 I raylib  : TEXTURE: [ID 31] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.384  7615  7633 I raylib  : TEXTURE: [ID 32] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.384  7615  7633 I raylib  : TEXTURE: [ID 33] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.384  7615  7633 I raylib  : TEXTURE: [ID 34] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.384  7615  7633 I raylib  : TEXTURE: [ID 35] Texture loaded successfully (34x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.386  7615  7633 I raylib  : TEXTURE: [ID 36] Texture loaded successfully (34x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.386  7615  7633 I raylib  : TEXTURE: [ID 37] Texture loaded successfully (34x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.387  7615  7633 I raylib  : TEXTURE: [ID 38] Texture loaded successfully (34x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.387  7615  7633 I raylib  : TEXTURE: [ID 39] Texture loaded successfully (34x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.387  7615  7633 I raylib  : TEXTURE: [ID 40] Texture loaded successfully (34x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.387  7615  7633 I raylib  : TEXTURE: [ID 41] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.387  7615  7633 I raylib  : TEXTURE: [ID 42] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.388  7615  7633 I raylib  : TEXTURE: [ID 43] Texture loaded successfully (32x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.389  7615  7633 I raylib  : TEXTURE: [ID 44] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.389  7615  7633 I raylib  : TEXTURE: [ID 45] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.391  7615  7633 I raylib  : TEXTURE: [ID 46] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.393  7615  7633 I raylib  : TEXTURE: [ID 47] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.397  7615  7633 I raylib  : TEXTURE: [ID 48] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.399  7615  7633 I raylib  : TEXTURE: [ID 49] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.401  7615  7633 I raylib  : TEXTURE: [ID 50] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.402  7615  7633 I raylib  : TEXTURE: [ID 51] Texture loaded successfully (32x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.403  7615  7633 I raylib  : TEXTURE: [ID 52] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.403  7615  7633 I raylib  : TEXTURE: [ID 53] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.403  7615  7633 I raylib  : TEXTURE: [ID 54] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.406  7615  7633 I raylib  : TEXTURE: [ID 55] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.406  7615  7633 I raylib  : TEXTURE: [ID 56] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.408  7615  7633 I raylib  : TEXTURE: [ID 57] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.412  7615  7633 I raylib  : TEXTURE: [ID 58] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.412  7615  7633 I raylib  : TEXTURE: [ID 59] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.412  7615  7633 I raylib  : TEXTURE: [ID 60] Texture loaded successfully (32x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.413  7615  7633 I raylib  : TEXTURE: [ID 61] Texture loaded successfully (36x14 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.413  7615  7633 I raylib  : TEXTURE: [ID 62] Texture loaded successfully (36x14 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.414  7615  7633 I raylib  : TEXTURE: [ID 63] Texture loaded successfully (30x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.415  7615  7633 I raylib  : TEXTURE: [ID 64] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.415  7615  7633 I raylib  : TEXTURE: [ID 65] Texture loaded successfully (30x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.416  7615  7633 I raylib  : TEXTURE: [ID 66] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.416  7615  7633 I raylib  : TEXTURE: [ID 67] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.418  7615  7633 I raylib  : TEXTURE: [ID 68] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.419  7615  7633 I raylib  : TEXTURE: [ID 69] Texture loaded successfully (24x14 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.419  7615  7633 I raylib  : TEXTURE: [ID 70] Texture loaded successfully (20x14 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.419  7615  7633 I raylib  : TEXTURE: [ID 71] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.419  7615  7633 I raylib  : TEXTURE: [ID 72] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.420  7615  7633 I raylib  : TEXTURE: [ID 73] Texture loaded successfully (24x14 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.422  7615  7633 I raylib  : TEXTURE: [ID 74] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.422  7615  7633 I raylib  : TEXTURE: [ID 75] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.429  7615  7633 I raylib  : TEXTURE: [ID 76] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.431  7615  7633 I raylib  : TEXTURE: [ID 77] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.432  7615  7633 I raylib  : TEXTURE: [ID 78] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.433  7615  7633 I raylib  : TEXTURE: [ID 79] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.434  7615  7633 I raylib  : TEXTURE: [ID 80] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.435  7615  7633 I raylib  : TEXTURE: [ID 81] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.438  7615  7633 I raylib  : TEXTURE: [ID 82] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.438  7615  7633 I raylib  : TEXTURE: [ID 83] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.440  7615  7633 I raylib  : TEXTURE: [ID 84] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.441  7615  7633 I raylib  : TEXTURE: [ID 85] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.442  7615  7633 I raylib  : TEXTURE: [ID 86] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.442  7615  7633 I raylib  : TEXTURE: [ID 87] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.445  7615  7633 I raylib  : TEXTURE: [ID 88] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.447  7615  7633 I raylib  : TEXTURE: [ID 89] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.453  7615  7633 I raylib  : TEXTURE: [ID 90] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.454  7615  7633 I raylib  : TEXTURE: [ID 91] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.455  7615  7633 I raylib  : TEXTURE: [ID 92] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.456  7615  7633 I raylib  : TEXTURE: [ID 93] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.458  7615  7633 I raylib  : TEXTURE: [ID 94] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.460  7615  7633 I raylib  : TEXTURE: [ID 95] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.460  7615  7633 I raylib  : TEXTURE: [ID 96] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.460  7615  7633 I raylib  : TEXTURE: [ID 97] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.461  7615  7633 I raylib  : TEXTURE: [ID 98] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.461  7615  7633 I raylib  : TEXTURE: [ID 99] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.462  7615  7633 I raylib  : TEXTURE: [ID 100] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.462  7615  7633 I raylib  : TEXTURE: [ID 101] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.462  7615  7633 I raylib  : TEXTURE: [ID 102] Texture loaded successfully (36x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.463  7615  7633 I raylib  : TEXTURE: [ID 103] Texture loaded successfully (34x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.463  7615  7633 I raylib  : TEXTURE: [ID 104] Texture loaded successfully (36x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.463  7615  7633 I raylib  : TEXTURE: [ID 105] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.464  7615  7633 I raylib  : TEXTURE: [ID 106] Texture loaded successfully (36x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.465  7615  7633 I raylib  : TEXTURE: [ID 107] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.465  7615  7633 I raylib  : TEXTURE: [ID 108] Texture loaded successfully (26x22 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.465  7615  7633 I raylib  : TEXTURE: [ID 109] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.466  7615  7633 I raylib  : TEXTURE: [ID 110] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.466  7615  7633 I raylib  : TEXTURE: [ID 111] Texture loaded successfully (26x22 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.466  7615  7633 I raylib  : TEXTURE: [ID 112] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.467  7615  7633 I raylib  : TEXTURE: [ID 113] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.467  7615  7633 I raylib  : TEXTURE: [ID 114] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.468  7615  7633 I raylib  : TEXTURE: [ID 115] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.468  7615  7633 I raylib  : TEXTURE: [ID 116] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.469  7615  7633 I raylib  : TEXTURE: [ID 117] Texture loaded successfully (32x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.469  7615  7633 I raylib  : TEXTURE: [ID 118] Texture loaded successfully (32x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.470  7615  7633 I raylib  : TEXTURE: [ID 119] Texture loaded successfully (30x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.470  7615  7633 I raylib  : TEXTURE: [ID 120] Texture loaded successfully (32x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.477  7615  7633 I raylib  : TEXTURE: [ID 121] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.479  7615  7633 I raylib  : TEXTURE: [ID 122] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.480  7615  7633 I raylib  : TEXTURE: [ID 123] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.480  7615  7633 I raylib  : TEXTURE: [ID 124] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.480  7615  7633 I raylib  : TEXTURE: [ID 125] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.480  7615  7633 I raylib  : TEXTURE: [ID 126] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.480  7615  7633 I raylib  : TEXTURE: [ID 127] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.481  7615  7633 I raylib  : TEXTURE: [ID 128] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.482  7615  7633 I raylib  : TEXTURE: [ID 129] Texture loaded successfully (18x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.482  7615  7633 I raylib  : TEXTURE: [ID 130] Texture loaded successfully (22x20 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.483  7615  7633 I raylib  : TEXTURE: [ID 131] Texture loaded successfully (18x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.483  7615  7633 I raylib  : TEXTURE: [ID 132] Texture loaded successfully (18x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.483  7615  7633 I raylib  : TEXTURE: [ID 133] Texture loaded successfully (22x20 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.483  7615  7633 I raylib  : TEXTURE: [ID 134] Texture loaded successfully (18x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.483  7615  7633 I raylib  : TEXTURE: [ID 135] Texture loaded successfully (18x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.484  7615  7633 I raylib  : TEXTURE: [ID 136] Texture loaded successfully (18x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.484  7615  7633 I raylib  : TEXTURE: [ID 137] Texture loaded successfully (18x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.485  7615  7633 I raylib  : TEXTURE: [ID 138] Texture loaded successfully (32x12 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.485  7615  7633 I raylib  : TEXTURE: [ID 139] Texture loaded successfully (28x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.485  7615  7633 I raylib  : TEXTURE: [ID 140] Texture loaded successfully (24x20 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.485  7615  7633 I raylib  : TEXTURE: [ID 141] Texture loaded successfully (30x20 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.485  7615  7633 I raylib  : TEXTURE: [ID 142] Texture loaded successfully (48x14 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.486  7615  7633 I raylib  : TEXTURE: [ID 143] Texture loaded successfully (34x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.486  7615  7633 I raylib  : TEXTURE: [ID 144] Texture loaded successfully (32x12 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.489  7615  7633 I raylib  : TEXTURE: [ID 145] Texture loaded successfully (30x20 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.493  7615  7633 I raylib  : TEXTURE: [ID 146] Texture loaded successfully (24x20 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.494  7615  7633 I raylib  : TEXTURE: [ID 147] Texture loaded successfully (48x14 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.494  7615  7633 I raylib  : TEXTURE: [ID 148] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.495  7615  7633 I raylib  : TEXTURE: [ID 149] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.495  7615  7633 I raylib  : TEXTURE: [ID 150] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.496  7615  7633 I raylib  : TEXTURE: [ID 151] Texture loaded successfully (30x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.497  7615  7633 I raylib  : TEXTURE: [ID 152] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.497  7615  7633 I raylib  : TEXTURE: [ID 153] Texture loaded successfully (30x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.497  7615  7633 I raylib  : TEXTURE: [ID 154] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.498  7615  7633 I raylib  : TEXTURE: [ID 155] Texture loaded successfully (30x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.498  7615  7633 I raylib  : TEXTURE: [ID 156] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.498  7615  7633 I raylib  : TEXTURE: [ID 157] Texture loaded successfully (30x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.498  7615  7633 I raylib  : TEXTURE: [ID 158] Texture loaded successfully (28x20 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.499  7615  7633 I raylib  : TEXTURE: [ID 159] Texture loaded successfully (34x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.499  7615  7633 I raylib  : TEXTURE: [ID 160] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.499  7615  7633 I raylib  : TEXTURE: [ID 161] Texture loaded successfully (28x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.500  7615  7633 I raylib  : TEXTURE: [ID 162] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.500  7615  7633 I raylib  : TEXTURE: [ID 163] Texture loaded successfully (26x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.500  7615  7633 I raylib  : TEXTURE: [ID 164] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.501  7615  7633 I raylib  : TEXTURE: [ID 165] Texture loaded successfully (26x18 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.505  7615  7633 I raylib  : TEXTURE: [ID 166] Texture loaded successfully (3300x44 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.507  7615  7633 I raylib  : TEXTURE: [ID 167] Texture loaded successfully (480x44 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.509  7615  7633 I raylib  : TEXTURE: [ID 168] Texture loaded successfully (128x128 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.608  7615  7633 I raylib  : FILEIO: [media/publico/rugido.ogg] File loaded successfully
-01-01 20:23:21.610  7615  7633 I raylib  : WAVE: Data loaded successfully (24000 Hz, 16 bit, 1 channels)
-01-01 20:23:21.614  7615  7633 I raylib  : FILEIO: [media/publico/guau.ogg] File loaded successfully
-01-01 20:23:21.616  7615  7633 I raylib  : WAVE: Data loaded successfully (24000 Hz, 16 bit, 1 channels)
-01-01 20:23:21.618  7615  7633 I raylib  : FILEIO: [media/publico/uuh.ogg] File loaded successfully
-01-01 20:23:21.619  7615  7633 I raylib  : WAVE: Data loaded successfully (24000 Hz, 16 bit, 1 channels)
-01-01 20:23:21.621  7615  7633 I raylib  : FILEIO: [media/publico/campeon.ogg] File loaded successfully
-01-01 20:23:21.623  7615  7633 I raylib  : WAVE: Data loaded successfully (24000 Hz, 16 bit, 1 channels)
-01-01 20:23:21.627  7615  7633 I raylib  : FILEIO: [media/musica/canciones.txt] Text file loaded successfully
-01-01 20:23:21.628  7615  7633 I raylib  : TEXTURE: [ID 169] Texture loaded successfully (1440x812 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.628  7615  7633 I raylib  : TEXTURE: [ID 6] Depth renderbuffer loaded successfully (32 bits)
-01-01 20:23:21.628  7615  7633 I raylib  : FBO: [ID 5] Framebuffer object created successfully
-01-01 20:23:21.628  7615  7633 I raylib  : TEXTURE: [ID 170] Texture loaded successfully (1280x720 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.628  7615  7633 I raylib  : TEXTURE: [ID 8] Depth renderbuffer loaded successfully (32 bits)
-01-01 20:23:21.628  7615  7633 I raylib  : FBO: [ID 7] Framebuffer object created successfully
-01-01 20:23:21.630  7615  7633 I raylib  : FILEIO: [media/idiomas/textos.txt] Text file loaded successfully
-01-01 20:23:21.634  7615  7633 I raylib  : TEXTURE: [ID 171] Texture loaded successfully (640x32 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.644  7615  7633 I raylib  : TEXTURE: [ID 172] Texture loaded successfully (960x540 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.647  7615  7643 W ArenaColiseum: no se pudo buscar la version
-01-01 20:23:21.647  7615  7643 W ArenaColiseum: java.net.ConnectException: Failed to connect to /10.0.2.2:8123
-01-01 20:23:21.647  7615  7643 W ArenaColiseum: 	at com.android.okhttp.internal.io.RealConnection.connectSocket(RealConnection.java:147)
-01-01 20:23:21.647  7615  7643 W ArenaColiseum: 	at com.android.okhttp.internal.io.RealConnection.connect(RealConnection.java:116)
-01-01 20:23:21.647  7615  7643 W ArenaColiseum: 	at com.android.okhttp.internal.http.StreamAllocation.findConnection(StreamAllocation.java:186)
-01-01 20:23:21.647  7615  7643 W ArenaColiseum: 	at com.android.okhttp.internal.http.StreamAllocation.findHealthyConnection(StreamAllocation.java:128)
-01-01 20:23:21.647  7615  7643 W ArenaColiseum: 	at com.android.okhttp.internal.http.StreamAllocation.newStream(StreamAllocation.java:97)
-01-01 20:23:21.647  7615  7643 W ArenaColiseum: 	at com.android.okhttp.internal.http.HttpEngine.connect(HttpEngine.java:289)
-01-01 20:23:21.647  7615  7643 W ArenaColiseum: 	at com.android.okhttp.internal.http.HttpEngine.sendRequest(HttpEngine.java:232)
-01-01 20:23:21.647  7615  7643 W ArenaColiseum: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:465)
-01-01 20:23:21.647  7615  7643 W ArenaColiseum: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponse(HttpURLConnectionImpl.java:411)
-01-01 20:23:21.647  7615  7643 W ArenaColiseum: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponseCode(HttpURLConnectionImpl.java:542)
-01-01 20:23:21.647  7615  7643 W ArenaColiseum: 	at com.yooko.arenacoliseum.Actualizador.abrir(Actualizador.java:52)
-01-01 20:23:21.647  7615  7643 W ArenaColiseum: 	at com.yooko.arenacoliseum.Actualizador.access$100(Actualizador.java:29)
-01-01 20:23:21.647  7615  7643 W ArenaColiseum: 	at com.yooko.arenacoliseum.Actualizador$1.run(Actualizador.java:69)
-01-01 20:23:21.647  7615  7643 W ArenaColiseum: 	at java.lang.Thread.run(Thread.java:1012)
-01-01 20:23:21.652  7615  7645 I raylib  : FILEIO: [media/musica/seleccion.ogg] File loaded successfully
-01-01 20:23:21.653  7615  7645 I raylib  : STREAM: Initialized successfully (44100 Hz, 16 bit, Stereo)
-01-01 20:23:21.653  7615  7645 I raylib  : FILEIO: Music data loaded successfully
-01-01 20:23:21.653  7615  7645 I raylib  :     > Sample rate:   44100 Hz
-01-01 20:23:21.653  7615  7645 I raylib  :     > Sample size:   16 bits
-01-01 20:23:21.653  7615  7645 I raylib  :     > Channels:      2 (Stereo)
-01-01 20:23:21.653  7615  7645 I raylib  :     > Total frames:  940801
-01-01 20:23:21.659  7615  7633 I raylib  : TEXTURE: [ID 173] Texture loaded successfully (960x540 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.670  7615  7633 I raylib  : TEXTURE: [ID 174] Texture loaded successfully (960x540 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.765  7615  7633 I raylib  : TEXTURE: [ID 175] Texture loaded successfully (512x512 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.891  7615  7633 I raylib  : TEXTURE: [ID 176] Texture loaded successfully (112x112 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.896  7615  7633 I raylib  : TEXTURE: [ID 177] Texture loaded successfully (1024x64 | R8G8B8A8 | 1 mipmaps)
-01-01 20:23:21.898  7615  7633 I raylib  : SHADER: [ID 7] Fragment shader compiled successfully
-01-01 20:23:21.900  7615  7633 I raylib  : SHADER: [ID 8] Program shader loaded successfully
+01-01 22:41:28.737  7395  7417 I raylib  : TEXTURE: [ID 166] Texture loaded successfully (3300x44 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:28.738  7395  7417 I raylib  : TEXTURE: [ID 167] Texture loaded successfully (480x44 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:28.739  7395  7417 I raylib  : TEXTURE: [ID 168] Texture loaded successfully (128x128 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:28.869  7395  7417 I raylib  : FILEIO: [media/publico/rugido.ogg] File loaded successfully
+01-01 22:41:28.872  7395  7417 I raylib  : WAVE: Data loaded successfully (24000 Hz, 16 bit, 1 channels)
+01-01 22:41:28.878  7395  7417 I raylib  : FILEIO: [media/publico/guau.ogg] File loaded successfully
+01-01 22:41:28.879  7395  7417 I raylib  : WAVE: Data loaded successfully (24000 Hz, 16 bit, 1 channels)
+01-01 22:41:28.884  7395  7417 I raylib  : FILEIO: [media/publico/uuh.ogg] File loaded successfully
+01-01 22:41:28.886  7395  7417 I raylib  : WAVE: Data loaded successfully (24000 Hz, 16 bit, 1 channels)
+01-01 22:41:28.889  7395  7417 I raylib  : FILEIO: [media/publico/campeon.ogg] File loaded successfully
+01-01 22:41:28.891  7395  7417 I raylib  : WAVE: Data loaded successfully (24000 Hz, 16 bit, 1 channels)
+01-01 22:41:28.896  7395  7417 I raylib  : FILEIO: [media/musica/canciones.txt] Text file loaded successfully
+01-01 22:41:28.896  7395  7417 I raylib  : TEXTURE: [ID 169] Texture loaded successfully (1440x812 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:28.896  7395  7417 I raylib  : TEXTURE: [ID 6] Depth renderbuffer loaded successfully (32 bits)
+01-01 22:41:28.896  7395  7417 I raylib  : FBO: [ID 5] Framebuffer object created successfully
+01-01 22:41:28.896  7395  7417 I raylib  : TEXTURE: [ID 170] Texture loaded successfully (1280x720 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:28.897  7395  7417 I raylib  : TEXTURE: [ID 8] Depth renderbuffer loaded successfully (32 bits)
+01-01 22:41:28.897  7395  7417 I raylib  : FBO: [ID 7] Framebuffer object created successfully
+01-01 22:41:28.900  7395  7417 I raylib  : FILEIO: [media/idiomas/textos.txt] Text file loaded successfully
+01-01 22:41:28.903  7395  7427 I raylib  : FILEIO: [media/musica/titulo.mp3] File loaded successfully
+01-01 22:41:28.905  7395  7417 I raylib  : TEXTURE: [ID 171] Texture loaded successfully (640x32 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:28.907  7395  7427 I raylib  : STREAM: Initialized successfully (44100 Hz, 32 bit, Stereo)
+01-01 22:41:28.908  7395  7427 I raylib  : FILEIO: Music data loaded successfully
+01-01 22:41:28.909  7395  7427 I raylib  :     > Sample rate:   44100 Hz
+01-01 22:41:28.909  7395  7427 I raylib  :     > Sample size:   32 bits
+01-01 22:41:28.909  7395  7427 I raylib  :     > Channels:      2 (Stereo)
+01-01 22:41:28.909  7395  7427 I raylib  :     > Total frames:  649728
+01-01 22:41:28.923  7395  7425 I ArenaColiseum: version 6.0.0, publicada 99.0.0, estado 2
+01-01 22:41:28.924  7395  7417 I raylib  : TEXTURE: [ID 172] Texture loaded successfully (960x540 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:28.950  7395  7417 I raylib  : TEXTURE: [ID 173] Texture loaded successfully (960x540 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:28.970  7395  7417 I raylib  : TEXTURE: [ID 174] Texture loaded successfully (960x540 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:29.134  7395  7417 I raylib  : TEXTURE: [ID 175] Texture loaded successfully (512x512 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:29.270  7395  7417 I raylib  : TEXTURE: [ID 176] Texture loaded successfully (112x112 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:29.277  7395  7417 I raylib  : TEXTURE: [ID 177] Texture loaded successfully (1024x64 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:29.281  7395  7417 I raylib  : SHADER: [ID 7] Fragment shader compiled successfully
+01-01 22:41:29.283  7395  7417 I raylib  : SHADER: [ID 8] Program shader loaded successfully
+01-01 22:41:44.924  7449  7450 W ziparchive: Unable to open '/data/app/~~mD7nJfVwAaZZFgsfsGm8_Q==/com.yooko.arenacoliseum-rqYeZabEOy8mTKhsH0QVxg==/base.dm': No such file or directory
+01-01 22:41:44.924  7449  7450 W ziparchive: Unable to open '/data/app/~~mD7nJfVwAaZZFgsfsGm8_Q==/com.yooko.arenacoliseum-rqYeZabEOy8mTKhsH0QVxg==/base.dm': No such file or directory
+01-01 22:41:48.096  7449  7450 W ziparchive: Unable to open '/data/app/~~mD7nJfVwAaZZFgsfsGm8_Q==/com.yooko.arenacoliseum-rqYeZabEOy8mTKhsH0QVxg==/base.dm': No such file or directory
+01-01 22:41:48.096  7449  7450 W ziparchive: Unable to open '/data/app/~~mD7nJfVwAaZZFgsfsGm8_Q==/com.yooko.arenacoliseum-rqYeZabEOy8mTKhsH0QVxg==/base.dm': No such file or directory
+01-01 22:41:50.373   525   554 I ActivityManager: Force stopping com.yooko.arenacoliseum appid=10192 user=-1: installPackageLI
+01-01 22:41:50.373   525   554 I ActivityManager: Killing 7395:com.yooko.arenacoliseum/u0a192 (adj 0): stop com.yooko.arenacoliseum due to installPackageLI
+01-01 22:41:50.374   525   554 W ActivityTaskManager: Force removing ActivityRecord{603fb0e u0 com.yooko.arenacoliseum/.Juego t22 f}}: app died, no saved state
+01-01 22:41:50.378   525   580 I PackageManager: Update package com.yooko.arenacoliseum code path from /data/app/~~mD7nJfVwAaZZFgsfsGm8_Q==/com.yooko.arenacoliseum-rqYeZabEOy8mTKhsH0QVxg== to /data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==; Retain data and using new
+01-01 22:41:50.400   856   890 V WindowManagerShell: Transition requested: android.os.BinderProxy@f679970 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=22 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.yooko.arenacoliseum/.Juego } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego} numActivities=0 lastActiveTime=448798 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@c7ca4e9} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+01-01 22:41:50.413   525  1913 I ImeTracker: com.yooko.arenacoliseum:f912657e: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+01-01 22:41:50.419   525  1913 I ImeTracker: com.yooko.arenacoliseum:f912657e: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-01 22:41:50.420   525  1417 I WindowManager: WIN DEATH: Window{2ea4188 u0 com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego}
+01-01 22:41:50.421   525  1417 W InputManager-JNI: Input channel object '2ea4188 com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego (client)' was disposed without first being removed with the input manager!
+01-01 22:41:50.516   525  1911 V ActivityManager: Got obituary of 7395:com.yooko.arenacoliseum
+01-01 22:41:50.552   525   548 W WindowManager: Failed to deliver inset control state change to w=Window{2ea4188 u0 com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego EXITING}
+01-01 22:41:50.628  7449  7450 W ziparchive: Unable to open '/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==/base.dm': No such file or directory
+01-01 22:41:50.628  7449  7450 W ziparchive: Unable to open '/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==/base.dm': No such file or directory
+01-01 22:41:50.760  7449  7450 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==/base.apk --oat-fd=8 --oat-location=/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:99.0.0,app-version-code:29980813,art-version:340818082
+01-01 22:41:50.760  7449  7450 I artd    : Opened FDs: 7:/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==/base.apk 8:/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==/oat/x86_64/base.odex.9jBeeN.tmp 9:/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==/oat/x86_64/base.vdex.UC59Ut.tmp 10:/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==/oat/x86_64/base.odex.swap.PvlRJo.tmp 
+01-01 22:41:50.854   525   544 V WindowManager: Sent Transition #62 createdAt=01-01 22:41:50.374 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=22 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.yooko.arenacoliseum/.Juego } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego} numActivities=0 lastActiveTime=448798 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{39fc6b3 Task{104592f #22 type=standard A=10192:com.yooko.arenacoliseum}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+01-01 22:41:50.854   525   544 V WindowManager:     info={id=62 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{39fc6b3 Task{104592f #22 type=standard A=10192:com.yooko.arenacoliseum}}} m=CLOSE f=NONE leash=Surface(name=Task=22)/@0x4cb35ed sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 2400, 1080) d=0},{WCT{RemoteToken{216aa02 Task{b4c8185 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x302096a sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 2400, 1080) d=0 endFixedRotation=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=Surface(name=WallpaperWindowToken{5a6328e token=android.os.Binder@3abec53})/@0xf471a0c - rotation-leash)/@0x91d1581 sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 1080, 2400) d=0 r=1->0:-1}]}
+01-01 22:41:50.878   525   548 W WindowManager: Failed to deliver inset control state change to w=Window{2ea4188 u0 com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego EXITING}
+01-01 22:41:50.987  7456  7456 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==/base.apk --oat-fd=8 --oat-location=/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:35 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-version-name:99.0.0,app-version-code:29980813,art-version:340818082
+01-01 22:41:50.987  7456  7456 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-version-name:99.0.0,app-version-code:29980813,art-version:340818082
+01-01 22:41:51.269   525  1022 W WindowManager: Exception thrown during dispatchAppVisibility Window{2ea4188 u0 com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego EXITING}
+01-01 22:41:51.365  7449  7457 W ziparchive: Unable to open '/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==/base.dm': No such file or directory
+01-01 22:41:51.365  7449  7457 W ziparchive: Unable to open '/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==/base.dm': No such file or directory
+01-01 22:41:51.933   525   580 I ArtService: Dexopt result: [packageName = com.yooko.arenacoliseum] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=1162, dex2oatCpuTimeMillis=80, sizeBytes=35136, sizeBeforeBytes=0}
+01-01 22:41:51.988   525   580 I ActivityManager: Force stopping com.yooko.arenacoliseum appid=10192 user=0: pkg removed
+01-01 22:41:52.034   525   647 W PackageConfigPersister: App-specific configuration not found for packageName: com.yooko.arenacoliseum and userId: 0
+01-01 22:41:52.104   525   525 I Telecom : CarModeTracker: Package com.yooko.arenacoliseum is not tracked.: SSH.oR@AWg🔒
+01-01 22:41:52.107   525   525 W AlarmManager: Package com.yooko.arenacoliseum, uid 10192 lost permission to set exact alarms!
+01-01 22:41:52.118   525   825 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10192, mPackageName='com.yooko.arenacoliseum, mAppProcessToken='null'}
+01-01 22:41:52.129   525   525 V GameManagerService_GamePackageConfiguration: No android.game_mode_config meta-data found for package com.yooko.arenacoliseum
+01-01 22:41:52.130   525   525 V GameManagerService: Package configuration not found for com.yooko.arenacoliseum
+01-01 22:41:52.206  1077  1077 D CarrierSvcBindHelper: onPackageUpdateFinished: com.yooko.arenacoliseum
+01-01 22:41:52.206  1077  1077 D CarrierSvcBindHelper: onPackageModified: com.yooko.arenacoliseum
+01-01 22:41:52.227   525   825 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10192, mPackageName='com.yooko.arenacoliseum, mAppProcessToken='null'}
+01-01 22:41:52.254  1077  1328 D ImsResolver: maybeAddedImsService, packageName: com.yooko.arenacoliseum
+01-01 22:41:52.294  1681  1681 I AiAiEcho: AppFetcherImpl onPackageChanged com.yooko.arenacoliseum.
+01-01 22:41:52.325   869   869 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: com.yooko.arenacoliseum, current user: UserHandle{0}, packageChangeEvent: UPDATE, intent user: UserHandle{0}
+01-01 22:41:52.353  1681  7481 I AiAiEcho: AppIndexer Package:[com.yooko.arenacoliseum] UserProfile:[0] Enabled:[true].
+01-01 22:41:52.353  1681  7481 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.yooko.arenacoliseum], userId:[0], reason:[package is updated.].
+01-01 22:41:52.928  5983  7486 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) com.yooko.arenacoliseum
+01-01 22:41:53.194  6067  7530 W SQLiteLog: (28) double-quoted string literal: "com.yooko.arenacoliseum"
+01-01 22:41:53.662   525  1876 V SplashScreenExceptionList: SplashScreen checking exception for package com.yooko.arenacoliseum (target sdk:35) -> false
+01-01 22:41:53.666   525  1876 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.yooko.arenacoliseum/.Juego} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+01-01 22:41:53.721   525   555 I ActivityManager: Start proc 7548:com.yooko.arenacoliseum/u0a192 for next-top-activity {com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego}
+01-01 22:41:53.722   856   890 V WindowManagerShell: Transition requested: android.os.BinderProxy@26fe4ef TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=23 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.yooko.arenacoliseum/.Juego } baseActivity=ComponentInfo{com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego} topActivity=ComponentInfo{com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego} origActivity=null realActivity=ComponentInfo{com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego} numActivities=1 lastActiveTime=475659 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@13f7bfc} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{b6c285 com.yooko.arenacoliseum.Juego} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+01-01 22:41:53.732   525  2551 D CoreBackPreview: Window{6db8f2e u0 Splash Screen com.yooko.arenacoliseum}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ea8c663, mPriority=0, mIsAnimationCallback=false}
+01-01 22:41:53.775  7548  7548 I o.arenacoliseum: Using CollectorTypeCC GC.
+01-01 22:41:53.776  7548  7548 W o.arenacoliseum: Unexpected CPU variant for x86: x86_64.
+01-01 22:41:53.776  7548  7548 W o.arenacoliseum: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+01-01 22:41:53.777  7548  7548 E o.arenacoliseum: Not starting debugger since process cannot load the jdwp agent.
+01-01 22:41:53.990  7548  7548 D nativeloader: Configuring clns-6 for other apk /data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==/lib/x86_64:/data/app/~~8-tZnMxZyc04AxJpzNtsjw==/com.yooko.arenacoliseum-dvXds-oP2KPgqWguS8DeIw==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.yooko.arenacoliseum
+01-01 22:41:54.001   525   544 V WindowManager: Sent Transition #64 createdAt=01-01 22:41:53.659 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=23 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.yooko.arenacoliseum/.Juego } baseActivity=ComponentInfo{com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego} topActivity=ComponentInfo{com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego} origActivity=null realActivity=ComponentInfo{com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego} numActivities=1 lastActiveTime=475659 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{3ca5bea Task{181e6e2 #23 type=standard A=10192:com.yooko.arenacoliseum}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{6269edb com.yooko.arenacoliseum.Juego} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+01-01 22:41:54.006   525   544 V WindowManager:     info={id=64 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{3ca5bea Task{181e6e2 #23 type=standard A=10192:com.yooko.arenacoliseum}}} m=OPEN f=NONE leash=Surface(name=Task=23)/@0x8f0b48c sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 endFixedRotation=1},{WCT{RemoteToken{216aa02 Task{b4c8185 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x302096a sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+01-01 22:41:54.162  7548  7548 V GraphicsEnvironment: ANGLE GameManagerService for com.yooko.arenacoliseum: false
+01-01 22:41:54.162  7548  7548 V GraphicsEnvironment: com.yooko.arenacoliseum is not listed in per-application setting
+01-01 22:41:54.546   525   544 V WindowManager:     info={id=65 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{3ca5bea Task{181e6e2 #23 type=standard A=10192:com.yooko.arenacoliseum}}} m=CHANGE f=NONE p=WCT{RemoteToken{e45ef3b DefaultTaskDisplayArea@104660610}} leash=Surface(name=Task=23)/@0x8f0b48c sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:-1},{WCT{RemoteToken{e45ef3b DefaultTaskDisplayArea@104660610}} m=CHANGE f=NONE p=WCT{RemoteToken{72dd260 Display{#0 state=ON size=2400x1080 ROTATION_90}}} leash=Surface(name=DefaultTaskDisplayArea)/@0x483ab55 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:-1},{WCT{RemoteToken{72dd260 Display{#0 state=ON size=2400x1080 ROTATION_90}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0xb6a96b1 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:3}]}
+01-01 22:41:54.573  7548  7567 I raylib  : Initializing raylib 5.5
+01-01 22:41:54.573  7548  7567 I raylib  : Platform backend: ANDROID
+01-01 22:41:54.573  7548  7567 I raylib  : Supported raylib modules:
+01-01 22:41:54.573  7548  7567 I raylib  :     > rcore:..... loaded (mandatory)
+01-01 22:41:54.573  7548  7567 I raylib  :     > rlgl:...... loaded (mandatory)
+01-01 22:41:54.573  7548  7567 I raylib  :     > rshapes:... loaded (optional)
+01-01 22:41:54.573  7548  7567 I raylib  :     > rtextures:. loaded (optional)
+01-01 22:41:54.573  7548  7567 I raylib  :     > rtext:..... loaded (optional)
+01-01 22:41:54.573  7548  7567 I raylib  :     > rmodels:... loaded (optional)
+01-01 22:41:54.573  7548  7567 I raylib  :     > raudio:.... loaded (optional)
+01-01 22:41:54.573  7548  7567 I raylib  : ANDROID: Window orientation set as landscape
+01-01 22:41:54.573  7548  7567 W raylib  : ANDROID: Window orientation changed to portrait
+01-01 22:41:54.573  7548  7567 I raylib  : PLATFORM: ANDROID: Initialized successfully
+01-01 22:41:54.582   525  2339 D CoreBackPreview: Window{5fefbf2 u0 com.yooko.arenacoliseum/com.yooko.arenacoliseum.Juego}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a7c01f9, mPriority=0, mIsAnimationCallback=false}
+01-01 22:41:54.743  7548  7567 I raylib  : DISPLAY: Upscaling required: Screen size (1600x720) smaller than display size (2400x1080)
+01-01 22:41:54.829  7548  7567 I raylib  : DISPLAY: Device initialized successfully
+01-01 22:41:54.829  7548  7567 I raylib  :     > Display size: 2400 x 1080
+01-01 22:41:54.829  7548  7567 I raylib  :     > Screen size:  1600 x 720
+01-01 22:41:54.829  7548  7567 I raylib  :     > Render size:  1600 x 720
+01-01 22:41:54.829  7548  7567 I raylib  :     > Viewport offsets: 0, 0
+01-01 22:41:54.829  7548  7567 I raylib  : GL: Supported extensions count: 52
+01-01 22:41:54.830  7548  7567 I raylib  : GL: OpenGL device information:
+01-01 22:41:54.837  7548  7567 I raylib  :     > Vendor:   Google (Google Inc.)
+01-01 22:41:54.838  7548  7567 I raylib  :     > Renderer: Android Emulator OpenGL ES Translator (Google SwiftShader)
+01-01 22:41:54.841  7548  7567 I raylib  :     > Version:  OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)
+01-01 22:41:54.847  7548  7567 I raylib  :     > GLSL:     OpenGL ES GLSL ES 3.00
+01-01 22:41:54.847  7548  7567 I raylib  : GL: VAO extension detected, VAO functions loaded successfully
+01-01 22:41:54.847  7548  7567 I raylib  : GL: NPOT textures extension detected, full NPOT textures supported
+01-01 22:41:54.847  7548  7567 I raylib  : GL: ETC1 compressed textures supported
+01-01 22:41:54.853  7548  7567 I raylib  : TEXTURE: [ID 1] Texture loaded successfully (1x1 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:54.853  7548  7567 I raylib  : TEXTURE: [ID 1] Default texture loaded successfully
+01-01 22:41:54.854  7548  7567 I raylib  : SHADER: [ID 1] Vertex shader compiled successfully
+01-01 22:41:54.856  7548  7567 I raylib  : SHADER: [ID 2] Fragment shader compiled successfully
+01-01 22:41:54.858  7548  7567 I raylib  : SHADER: [ID 3] Program shader loaded successfully
+01-01 22:41:54.858  7548  7567 I raylib  : SHADER: [ID 3] Default shader loaded successfully
+01-01 22:41:54.859  7548  7567 I raylib  : RLGL: Render batch vertex buffers loaded successfully in RAM (CPU)
+01-01 22:41:54.861  7548  7567 I raylib  : RLGL: Render batch vertex buffers loaded successfully in VRAM (GPU)
+01-01 22:41:54.861  7548  7567 I raylib  : RLGL: Default OpenGL state initialized successfully
+01-01 22:41:54.863  7548  7567 I raylib  : TEXTURE: [ID 2] Texture loaded successfully (128x128 | GRAY_ALPHA | 1 mipmaps)
+01-01 22:41:54.863  7548  7567 I raylib  : FONT: Default font loaded successfully (224 glyphs)
+01-01 22:41:54.863  7548  7567 I raylib  : TEXTURE: [ID 3] Texture loaded successfully (1x1 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:54.863  7548  7567 I raylib  : TEXTURE: [ID 3] Default texture loaded successfully
+01-01 22:41:54.867  7548  7567 I raylib  : SHADER: [ID 4] Vertex shader compiled successfully
+01-01 22:41:54.870  7548  7567 I raylib  : SHADER: [ID 5] Fragment shader compiled successfully
+01-01 22:41:54.906  7548  7567 I raylib  : SHADER: [ID 6] Program shader loaded successfully
+01-01 22:41:54.907  7548  7567 I raylib  : SHADER: [ID 6] Default shader loaded successfully
+01-01 22:41:54.908  7548  7567 I raylib  : RLGL: Render batch vertex buffers loaded successfully in RAM (CPU)
+01-01 22:41:54.911  7548  7567 I raylib  : RLGL: Render batch vertex buffers loaded successfully in VRAM (GPU)
+01-01 22:41:54.911  7548  7567 I raylib  : RLGL: Default OpenGL state initialized successfully
+01-01 22:41:54.913  7548  7567 I raylib  : TEXTURE: [ID 4] Texture loaded successfully (128x128 | GRAY_ALPHA | 1 mipmaps)
+01-01 22:41:54.913  7548  7567 I raylib  : FONT: Default font loaded successfully (224 glyphs)
+01-01 22:41:54.913  7548  7567 I raylib  : SYSTEM: Working Directory: /data/data/com.yooko.arenacoliseum/files
+01-01 22:41:54.913  7548  7567 I raylib  : TIMER: Target time per frame: 16.129 milliseconds
+01-01 22:41:54.921  7548  7567 I raylib  : TEXTURE: [ID 5] Texture loaded successfully (320x180 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:54.969  7548  7567 I raylib  : TEXTURE: [ID 2] Depth renderbuffer loaded successfully (32 bits)
+01-01 22:41:54.969  7548  7567 I raylib  : FBO: [ID 1] Framebuffer object created successfully
+01-01 22:41:54.970  7548  7567 I raylib  : TEXTURE: [ID 6] Texture loaded successfully (320x180 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:54.970  7548  7567 I raylib  : TEXTURE: [ID 4] Depth renderbuffer loaded successfully (32 bits)
+01-01 22:41:54.970  7548  7567 I raylib  : FBO: [ID 3] Framebuffer object created successfully
+01-01 22:41:54.970  7548  7567 I raylib  : TEXTURE: [ID 7] Texture loaded successfully (16x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:54.970  7548  7567 I raylib  : TEXTURE: [ID 8] Texture loaded successfully (16x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:54.971  7548  7567 I raylib  : TEXTURE: [ID 9] Texture loaded successfully (16x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:54.971  7548  7567 I raylib  : TEXTURE: [ID 10] Texture loaded successfully (4x4 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:54.971  7548  7567 I raylib  : TEXTURE: [ID 11] Texture loaded successfully (4x4 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:54.972  7548  7567 I raylib  : TEXTURE: [ID 12] Texture loaded successfully (6x6 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:54.972  7548  7567 I raylib  : TEXTURE: [ID 13] Texture loaded successfully (16x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:54.972  7548  7567 I raylib  : TEXTURE: [ID 14] Texture loaded successfully (16x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:54.977  7548  7567 I raylib  : TEXTURE: [ID 15] Texture loaded successfully (16x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:54.985   525   544 I ActivityTaskManager: Displayed com.yooko.arenacoliseum/.Juego for user 0: +1s326ms
+01-01 22:41:54.988  7548  7567 D o.arenacoliseum: PlayerBase::PlayerBase()
+01-01 22:41:54.995  7548  7567 I raylib  : AUDIO: Device initialized successfully
+01-01 22:41:54.996  7548  7567 I raylib  :     > Backend:       miniaudio | AAudio
+01-01 22:41:54.996  7548  7567 I raylib  :     > Format:        32-bit IEEE Floating Point -> 32-bit IEEE Floating Point
+01-01 22:41:54.996  7548  7567 I raylib  :     > Channels:      2 -> 2
+01-01 22:41:54.996  7548  7567 I raylib  :     > Sample rate:   48000 -> 48000
+01-01 22:41:54.996  7548  7567 I raylib  :     > Periods size:  4320
+01-01 22:41:54.997  7548  7567 I raylib  : FILEIO: [media/sfx/Bfxr/ShootRiffle.wav] File loaded successfully
+01-01 22:41:54.997  7548  7567 I raylib  : WAVE: Data loaded successfully (44100 Hz, 16 bit, 1 channels)
+01-01 22:41:54.997  7548  7567 I raylib  : FILEIO: [media/sfx/Bfxr/ShootSniper.wav] File loaded successfully
+01-01 22:41:54.997  7548  7567 I raylib  : WAVE: Data loaded successfully (44100 Hz, 16 bit, 1 channels)
+01-01 22:41:54.997  7548  7567 I raylib  : FILEIO: [media/sfx/Bfxr/ShootShotgun1.wav] File loaded successfully
+01-01 22:41:54.997  7548  7567 I raylib  : WAVE: Data loaded successfully (44100 Hz, 16 bit, 1 channels)
+01-01 22:41:54.998  7548  7567 I raylib  : FILEIO: [media/sfx/Bfxr/ShootGrenadeShooter.wav] File loaded successfully
+01-01 22:41:54.998  7548  7567 I raylib  : WAVE: Data loaded successfully (44100 Hz, 16 bit, 1 channels)
+01-01 22:41:54.999  7548  7567 I raylib  : FILEIO: [media/sfx/Bfxr/Hit.wav] File loaded successfully
+01-01 22:41:54.999  7548  7567 I raylib  : WAVE: Data loaded successfully (44100 Hz, 16 bit, 1 channels)
+01-01 22:41:54.999  7548  7567 I raylib  : FILEIO: [media/sfx/Bfxr/Jump.wav] File loaded successfully
+01-01 22:41:54.999  7548  7567 I raylib  : WAVE: Data loaded successfully (44100 Hz, 16 bit, 1 channels)
+01-01 22:41:54.999  7548  7567 I raylib  : FILEIO: [media/sfx/Bfxr/Pickup.wav] File loaded successfully
+01-01 22:41:54.999  7548  7567 I raylib  : WAVE: Data loaded successfully (44100 Hz, 16 bit, 1 channels)
+01-01 22:41:55.000  7548  7567 I raylib  : FILEIO: [media/sfx/Bfxr/BlipSelectionsMenus.wav] File loaded successfully
+01-01 22:41:55.000  7548  7567 I raylib  : WAVE: Data loaded successfully (44100 Hz, 16 bit, 1 channels)
+01-01 22:41:55.000  7548  7567 I raylib  : STREAM: Initialized successfully (44100 Hz, 32 bit, Stereo)
+01-01 22:41:55.002  7548  7567 I raylib  : FILEIO: [media/sfx/MenuSong.mp3] Music file loaded successfully
+01-01 22:41:55.002  7548  7567 I raylib  :     > Sample rate:   44100 Hz
+01-01 22:41:55.002  7548  7567 I raylib  :     > Sample size:   32 bits
+01-01 22:41:55.002  7548  7567 I raylib  :     > Channels:      2 (Stereo)
+01-01 22:41:55.002  7548  7567 I raylib  :     > Total frames:  6470784
+01-01 22:41:55.051  7548  7567 I raylib  : TEXTURE: [ID 16] Texture loaded successfully (20x14 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.051  7548  7567 I raylib  : TEXTURE: [ID 17] Texture loaded successfully (24x14 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.052  7548  7567 I raylib  : TEXTURE: [ID 18] Texture loaded successfully (20x14 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.052  7548  7567 I raylib  : TEXTURE: [ID 19] Texture loaded successfully (20x14 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.053  7548  7567 I raylib  : TEXTURE: [ID 20] Texture loaded successfully (20x14 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.053   525  1022 I ImeTracker: com.yooko.arenacoliseum:b14727d9: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-01 22:41:55.054   525  1022 I ImeTracker: com.yooko.arenacoliseum:b14727d9: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-01 22:41:55.055  7548  7567 I raylib  : TEXTURE: [ID 21] Texture loaded successfully (24x14 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.055  7548  7567 I raylib  : TEXTURE: [ID 22] Texture loaded successfully (20x14 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.056  7548  7567 I raylib  : TEXTURE: [ID 23] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.057  7548  7567 I raylib  : TEXTURE: [ID 24] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.057  7548  7567 I raylib  : TEXTURE: [ID 25] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.058  7548  7567 I raylib  : TEXTURE: [ID 26] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.059  7548  7567 I raylib  : TEXTURE: [ID 27] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.059  7548  7567 I raylib  : TEXTURE: [ID 28] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.059  7548  7567 I raylib  : TEXTURE: [ID 29] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.074  7548  7567 I raylib  : TEXTURE: [ID 30] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.142  7548  7567 I raylib  : TEXTURE: [ID 31] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.153  7548  7567 I raylib  : TEXTURE: [ID 32] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.154  7548  7567 I raylib  : TEXTURE: [ID 33] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.154  7548  7567 I raylib  : TEXTURE: [ID 34] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.155  7548  7567 I raylib  : TEXTURE: [ID 35] Texture loaded successfully (34x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.155  7548  7567 I raylib  : TEXTURE: [ID 36] Texture loaded successfully (34x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.155  7548  7567 I raylib  : TEXTURE: [ID 37] Texture loaded successfully (34x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.155  7548  7567 I raylib  : TEXTURE: [ID 38] Texture loaded successfully (34x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.156  7548  7567 I raylib  : TEXTURE: [ID 39] Texture loaded successfully (34x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.156  7548  7567 I raylib  : TEXTURE: [ID 40] Texture loaded successfully (34x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.156  7548  7567 I raylib  : TEXTURE: [ID 41] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.157  7548  7567 I raylib  : TEXTURE: [ID 42] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.186  7548  7567 I raylib  : TEXTURE: [ID 43] Texture loaded successfully (32x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.187  7548  7567 I raylib  : TEXTURE: [ID 44] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.188  7548  7567 I raylib  : TEXTURE: [ID 45] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.189  7548  7567 I raylib  : TEXTURE: [ID 46] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.189  7548  7567 I raylib  : TEXTURE: [ID 47] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.189  1575  1575 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.yooko.arenacoliseum fieldId=0 fieldName=null extras=null}, false)
+01-01 22:41:55.190  7548  7567 I raylib  : TEXTURE: [ID 48] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.190  7548  7567 I raylib  : TEXTURE: [ID 49] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.191  7548  7567 I raylib  : TEXTURE: [ID 50] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.193  7548  7567 I raylib  : TEXTURE: [ID 51] Texture loaded successfully (32x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.195  7548  7567 I raylib  : TEXTURE: [ID 52] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.195  7548  7567 I raylib  : TEXTURE: [ID 53] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.196  7548  7567 I raylib  : TEXTURE: [ID 54] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.196  7548  7567 I raylib  : TEXTURE: [ID 55] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.227  7548  7567 I raylib  : TEXTURE: [ID 56] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.233  7548  7567 I raylib  : TEXTURE: [ID 57] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.261  7548  7567 I raylib  : TEXTURE: [ID 58] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.303  7548  7567 I raylib  : TEXTURE: [ID 59] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.320  7548  7567 I raylib  : TEXTURE: [ID 60] Texture loaded successfully (32x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.323  7548  7567 I raylib  : TEXTURE: [ID 61] Texture loaded successfully (36x14 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.323  7548  7567 I raylib  : TEXTURE: [ID 62] Texture loaded successfully (36x14 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.324  7548  7567 I raylib  : TEXTURE: [ID 63] Texture loaded successfully (30x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.324  7548  7567 I raylib  : TEXTURE: [ID 64] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.325  7548  7567 I raylib  : TEXTURE: [ID 65] Texture loaded successfully (30x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.358  7548  7567 I raylib  : TEXTURE: [ID 66] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.371  7548  7567 I raylib  : TEXTURE: [ID 67] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.395  7548  7567 I raylib  : TEXTURE: [ID 68] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.395  7548  7567 I raylib  : TEXTURE: [ID 69] Texture loaded successfully (24x14 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.396  7548  7567 I raylib  : TEXTURE: [ID 70] Texture loaded successfully (20x14 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.397  7548  7567 I raylib  : TEXTURE: [ID 71] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.430  7548  7567 I raylib  : TEXTURE: [ID 72] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.456  7548  7567 I raylib  : TEXTURE: [ID 73] Texture loaded successfully (24x14 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.480  7548  7567 I raylib  : TEXTURE: [ID 74] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.493  7548  7567 I raylib  : TEXTURE: [ID 75] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.526  7548  7567 I raylib  : TEXTURE: [ID 76] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.526  7548  7567 I raylib  : TEXTURE: [ID 77] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.527  7548  7567 I raylib  : TEXTURE: [ID 78] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.529  7548  7567 I raylib  : TEXTURE: [ID 79] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.530  7548  7567 I raylib  : TEXTURE: [ID 80] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.539   525  1022 D CoreBackPreview: Window{6db8f2e u0 Splash Screen com.yooko.arenacoliseum EXITING}: Setting back callback null
+01-01 22:41:55.540   525  2311 W InputManager-JNI: Input channel object '6db8f2e Splash Screen com.yooko.arenacoliseum (client)' was disposed without first being removed with the input manager!
+01-01 22:41:55.541  7548  7567 I raylib  : TEXTURE: [ID 81] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.555  7548  7567 I raylib  : TEXTURE: [ID 82] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.556  7548  7567 I raylib  : TEXTURE: [ID 83] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.556  7548  7567 I raylib  : TEXTURE: [ID 84] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.557  7548  7567 I raylib  : TEXTURE: [ID 85] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.557  7548  7567 I raylib  : TEXTURE: [ID 86] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.558  7548  7567 I raylib  : TEXTURE: [ID 87] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.558  7548  7567 I raylib  : TEXTURE: [ID 88] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.559  7548  7567 I raylib  : TEXTURE: [ID 89] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.559  7548  7567 I raylib  : TEXTURE: [ID 90] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.560  7548  7567 I raylib  : TEXTURE: [ID 91] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.560  7548  7567 I raylib  : TEXTURE: [ID 92] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.561  7548  7567 I raylib  : TEXTURE: [ID 93] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.561  7548  7567 I raylib  : TEXTURE: [ID 94] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.563  7548  7567 I raylib  : TEXTURE: [ID 95] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.563  7548  7567 I raylib  : TEXTURE: [ID 96] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.580  7548  7567 I raylib  : TEXTURE: [ID 97] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.581  7548  7567 I raylib  : TEXTURE: [ID 98] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.582  7548  7567 I raylib  : TEXTURE: [ID 99] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.582  7548  7567 I raylib  : TEXTURE: [ID 100] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.583  7548  7567 I raylib  : TEXTURE: [ID 101] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.583  7548  7567 I raylib  : TEXTURE: [ID 102] Texture loaded successfully (36x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.584  7548  7567 I raylib  : TEXTURE: [ID 103] Texture loaded successfully (34x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.584  7548  7567 I raylib  : TEXTURE: [ID 104] Texture loaded successfully (36x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.605  7548  7567 I raylib  : TEXTURE: [ID 105] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.630  7548  7567 I raylib  : TEXTURE: [ID 106] Texture loaded successfully (36x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.631  7548  7567 I raylib  : TEXTURE: [ID 107] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.632  7548  7567 I raylib  : TEXTURE: [ID 108] Texture loaded successfully (26x22 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.632  7548  7567 I raylib  : TEXTURE: [ID 109] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.633  7548  7567 I raylib  : TEXTURE: [ID 110] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.634  7548  7567 I raylib  : TEXTURE: [ID 111] Texture loaded successfully (26x22 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.634  7548  7567 I raylib  : TEXTURE: [ID 112] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.635  7548  7567 I raylib  : TEXTURE: [ID 113] Texture loaded successfully (44x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.662  7548  7567 I raylib  : TEXTURE: [ID 114] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.676  7548  7567 I raylib  : TEXTURE: [ID 115] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.704  7548  7567 I raylib  : TEXTURE: [ID 116] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.705  7548  7567 I raylib  : TEXTURE: [ID 117] Texture loaded successfully (32x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.706  7548  7567 I raylib  : TEXTURE: [ID 118] Texture loaded successfully (32x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.722  7548  7567 I raylib  : TEXTURE: [ID 119] Texture loaded successfully (30x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.723  7548  7567 I raylib  : TEXTURE: [ID 120] Texture loaded successfully (32x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.728  7548  7567 I raylib  : TEXTURE: [ID 121] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.749  7548  7567 I raylib  : TEXTURE: [ID 122] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.750  7548  7567 I raylib  : TEXTURE: [ID 123] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.750  7548  7567 I raylib  : TEXTURE: [ID 124] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.751  7548  7567 I raylib  : TEXTURE: [ID 125] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.751  7548  7567 I raylib  : TEXTURE: [ID 126] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.752  7548  7567 I raylib  : TEXTURE: [ID 127] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.752  7548  7567 I raylib  : TEXTURE: [ID 128] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.752  7548  7567 I raylib  : TEXTURE: [ID 129] Texture loaded successfully (18x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.753  7548  7567 I raylib  : TEXTURE: [ID 130] Texture loaded successfully (22x20 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.753  7548  7567 I raylib  : TEXTURE: [ID 131] Texture loaded successfully (18x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.754  7548  7567 I raylib  : TEXTURE: [ID 132] Texture loaded successfully (18x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.755  7548  7567 I raylib  : TEXTURE: [ID 133] Texture loaded successfully (22x20 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.758  7548  7567 I raylib  : TEXTURE: [ID 134] Texture loaded successfully (18x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.776  7548  7567 I raylib  : TEXTURE: [ID 135] Texture loaded successfully (18x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.777  7548  7567 I raylib  : TEXTURE: [ID 136] Texture loaded successfully (18x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.778  7548  7567 I raylib  : TEXTURE: [ID 137] Texture loaded successfully (18x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.779  7548  7567 I raylib  : TEXTURE: [ID 138] Texture loaded successfully (32x12 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.780  7548  7567 I raylib  : TEXTURE: [ID 139] Texture loaded successfully (28x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.781  7548  7567 I raylib  : TEXTURE: [ID 140] Texture loaded successfully (24x20 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.781  7548  7567 I raylib  : TEXTURE: [ID 141] Texture loaded successfully (30x20 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.781  7548  7567 I raylib  : TEXTURE: [ID 142] Texture loaded successfully (48x14 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.782  7548  7567 I raylib  : TEXTURE: [ID 143] Texture loaded successfully (34x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.782  7548  7567 I raylib  : TEXTURE: [ID 144] Texture loaded successfully (32x12 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.782  7548  7567 I raylib  : TEXTURE: [ID 145] Texture loaded successfully (30x20 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.782  7548  7567 I raylib  : TEXTURE: [ID 146] Texture loaded successfully (24x20 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.783  7548  7567 I raylib  : TEXTURE: [ID 147] Texture loaded successfully (48x14 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.783  7548  7567 I raylib  : TEXTURE: [ID 148] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.783  7548  7567 I raylib  : TEXTURE: [ID 149] Texture loaded successfully (28x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.783  7548  7567 I raylib  : TEXTURE: [ID 150] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.783  7548  7567 I raylib  : TEXTURE: [ID 151] Texture loaded successfully (30x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.784  7548  7567 I raylib  : TEXTURE: [ID 152] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.784  7548  7567 I raylib  : TEXTURE: [ID 153] Texture loaded successfully (30x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.785  7548  7567 I raylib  : TEXTURE: [ID 154] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.785  7548  7567 I raylib  : TEXTURE: [ID 155] Texture loaded successfully (30x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.785  7548  7567 I raylib  : TEXTURE: [ID 156] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.786  7548  7567 I raylib  : TEXTURE: [ID 157] Texture loaded successfully (30x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.786  7548  7567 I raylib  : TEXTURE: [ID 158] Texture loaded successfully (28x20 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.786  7548  7567 I raylib  : TEXTURE: [ID 159] Texture loaded successfully (34x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.786  7548  7567 I raylib  : TEXTURE: [ID 160] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.787  7548  7567 I raylib  : TEXTURE: [ID 161] Texture loaded successfully (28x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.787  7548  7567 I raylib  : TEXTURE: [ID 162] Texture loaded successfully (36x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.787  7548  7567 I raylib  : TEXTURE: [ID 163] Texture loaded successfully (26x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.788  7548  7567 I raylib  : TEXTURE: [ID 164] Texture loaded successfully (40x16 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.788  7548  7567 I raylib  : TEXTURE: [ID 165] Texture loaded successfully (26x18 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.791  7548  7567 I raylib  : TEXTURE: [ID 166] Texture loaded successfully (3300x44 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.793  7548  7567 I raylib  : TEXTURE: [ID 167] Texture loaded successfully (480x44 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.793  7548  7567 I raylib  : TEXTURE: [ID 168] Texture loaded successfully (128x128 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.907  7548  7567 I raylib  : FILEIO: [media/publico/rugido.ogg] File loaded successfully
+01-01 22:41:55.910  7548  7567 I raylib  : WAVE: Data loaded successfully (24000 Hz, 16 bit, 1 channels)
+01-01 22:41:55.916  7548  7567 I raylib  : FILEIO: [media/publico/guau.ogg] File loaded successfully
+01-01 22:41:55.917  7548  7567 I raylib  : WAVE: Data loaded successfully (24000 Hz, 16 bit, 1 channels)
+01-01 22:41:55.920  7548  7567 I raylib  : FILEIO: [media/publico/uuh.ogg] File loaded successfully
+01-01 22:41:55.921  7548  7567 I raylib  : WAVE: Data loaded successfully (24000 Hz, 16 bit, 1 channels)
+01-01 22:41:55.924  7548  7567 I raylib  : FILEIO: [media/publico/campeon.ogg] File loaded successfully
+01-01 22:41:55.926  7548  7567 I raylib  : WAVE: Data loaded successfully (24000 Hz, 16 bit, 1 channels)
+01-01 22:41:55.931  7548  7567 I raylib  : FILEIO: [media/musica/canciones.txt] Text file loaded successfully
+01-01 22:41:55.931  7548  7567 I raylib  : TEXTURE: [ID 169] Texture loaded successfully (1440x812 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.932  7548  7567 I raylib  : TEXTURE: [ID 6] Depth renderbuffer loaded successfully (32 bits)
+01-01 22:41:55.932  7548  7567 I raylib  : FBO: [ID 5] Framebuffer object created successfully
+01-01 22:41:55.932  7548  7567 I raylib  : TEXTURE: [ID 170] Texture loaded successfully (1280x720 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.932  7548  7567 I raylib  : TEXTURE: [ID 8] Depth renderbuffer loaded successfully (32 bits)
+01-01 22:41:55.932  7548  7567 I raylib  : FBO: [ID 7] Framebuffer object created successfully
+01-01 22:41:55.934  7548  7567 I raylib  : FILEIO: [media/idiomas/textos.txt] Text file loaded successfully
+01-01 22:41:55.940  7548  7576 W ArenaColiseum: no se pudo buscar la version
+01-01 22:41:55.940  7548  7576 W ArenaColiseum: java.net.ConnectException: Failed to connect to /10.0.2.2:8123
+01-01 22:41:55.940  7548  7576 W ArenaColiseum: 	at com.android.okhttp.internal.io.RealConnection.connectSocket(RealConnection.java:147)
+01-01 22:41:55.940  7548  7576 W ArenaColiseum: 	at com.android.okhttp.internal.io.RealConnection.connect(RealConnection.java:116)
+01-01 22:41:55.940  7548  7576 W ArenaColiseum: 	at com.android.okhttp.internal.http.StreamAllocation.findConnection(StreamAllocation.java:186)
+01-01 22:41:55.940  7548  7576 W ArenaColiseum: 	at com.android.okhttp.internal.http.StreamAllocation.findHealthyConnection(StreamAllocation.java:128)
+01-01 22:41:55.940  7548  7576 W ArenaColiseum: 	at com.android.okhttp.internal.http.StreamAllocation.newStream(StreamAllocation.java:97)
+01-01 22:41:55.940  7548  7576 W ArenaColiseum: 	at com.android.okhttp.internal.http.HttpEngine.connect(HttpEngine.java:289)
+01-01 22:41:55.940  7548  7576 W ArenaColiseum: 	at com.android.okhttp.internal.http.HttpEngine.sendRequest(HttpEngine.java:232)
+01-01 22:41:55.940  7548  7576 W ArenaColiseum: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:465)
+01-01 22:41:55.940  7548  7576 W ArenaColiseum: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponse(HttpURLConnectionImpl.java:411)
+01-01 22:41:55.940  7548  7576 W ArenaColiseum: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponseCode(HttpURLConnectionImpl.java:542)
+01-01 22:41:55.940  7548  7576 W ArenaColiseum: 	at com.yooko.arenacoliseum.Actualizador.abrir(Actualizador.java:52)
+01-01 22:41:55.940  7548  7576 W ArenaColiseum: 	at com.yooko.arenacoliseum.Actualizador.access$100(Actualizador.java:29)
+01-01 22:41:55.940  7548  7576 W ArenaColiseum: 	at com.yooko.arenacoliseum.Actualizador$1.run(Actualizador.java:69)
+01-01 22:41:55.940  7548  7576 W ArenaColiseum: 	at java.lang.Thread.run(Thread.java:1012)
+01-01 22:41:55.943  7548  7567 I raylib  : TEXTURE: [ID 171] Texture loaded successfully (640x32 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.945  7548  7578 I raylib  : FILEIO: [media/musica/titulo.mp3] File loaded successfully
+01-01 22:41:55.946  7548  7578 I raylib  : STREAM: Initialized successfully (44100 Hz, 32 bit, Stereo)
+01-01 22:41:55.946  7548  7578 I raylib  : FILEIO: Music data loaded successfully
+01-01 22:41:55.946  7548  7578 I raylib  :     > Sample rate:   44100 Hz
+01-01 22:41:55.946  7548  7578 I raylib  :     > Sample size:   32 bits
+01-01 22:41:55.946  7548  7578 I raylib  :     > Channels:      2 (Stereo)
+01-01 22:41:55.946  7548  7578 I raylib  :     > Total frames:  649728
+01-01 22:41:55.955  7548  7567 I raylib  : TEXTURE: [ID 172] Texture loaded successfully (960x540 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.978  7548  7567 I raylib  : TEXTURE: [ID 173] Texture loaded successfully (960x540 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:55.995  7548  7567 I raylib  : TEXTURE: [ID 174] Texture loaded successfully (960x540 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:56.089  7548  7567 I raylib  : TEXTURE: [ID 175] Texture loaded successfully (512x512 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:56.207  7548  7567 I raylib  : TEXTURE: [ID 176] Texture loaded successfully (112x112 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:56.210  7548  7567 I raylib  : TEXTURE: [ID 177] Texture loaded successfully (1024x64 | R8G8B8A8 | 1 mipmaps)
+01-01 22:41:56.214  7548  7567 I raylib  : SHADER: [ID 7] Fragment shader compiled successfully
+01-01 22:41:56.215  7548  7567 I raylib  : SHADER: [ID 8] Program shader loaded successfully
