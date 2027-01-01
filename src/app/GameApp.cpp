@@ -49,6 +49,7 @@ void GameApp::Init() {
     coliseum_ = std::make_unique<Coliseum>(settings_, updater_);
     coliseum_->Load();
     render::translator = [](const char* text) { return royale::Tr(text); };
+    render::measurer = [](const char* text, int size) { return royale::AsianLetters() ? royale::PlainWidth(text, size) : 0.0f; };
     render::painter = [](const char* text, float x, float y, int size, Color c) {
         if (!royale::AsianLetters()) return false;
         royale::PlainText(text, x + 1, y + 1, size, ColorAlpha(BLACK, .75f)); royale::PlainText(text, x, y, size, c); return true;

@@ -36,7 +36,8 @@ Texture2D MakeDudeTexture(Color body, Color accent);
 Texture2D MakeBulletTexture(Color c);
 
 // The application puts here its languages.
-extern const char* (*translator)(const char*); extern bool (*painter)(const char*, float, float, int, Color);
+inline const char* (*translator)(const char*) = nullptr; inline bool (*painter)(const char*, float, float, int, Color) = nullptr;
+inline float (*measurer)(const char*, int) = nullptr;  // 0: the usual letters
 void DrawTextShadow(const char* text, int x, int y, int fontSize, Color fg);
 
 }  // namespace ac::render
