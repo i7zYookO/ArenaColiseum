@@ -67,6 +67,7 @@ private:
     void RankBar(const Rank& rank, Rectangle r);
     void RanksPage();
     void SettleRank(const royale::Match& m, int me);
+    void RankRise(const Rank& from, const Rank& to, float t, Vector2 at);
     bool RankResult();  // true while it covers the table of the match
     std::array<Texture2D, kTierCount * 4> badges_{};
     Rank rankBefore_{}; int pointsBefore_{0}, pointsWon_{0}, placeWas_{0}; float rankT_{-1}; int rankStep_{0}, rankPage_{0}; Page ranksBack_{Page::Home};
@@ -100,7 +101,7 @@ private:
     Rectangle PanelRect() const;
     bool OverPanel() const { return panel_ && CheckCollisionPointRec(ui_.mouse, PanelRect()); }
     void LanguageRow(float x, float y);
-    bool ModeTabs(int id, float x, float y, float w, int& mode, bool test);
+    bool ModeCard(int id, royale::GameMode mode, Rectangle r); void ModePage(); void AnyMapStrip(Rectangle r);
     void ChatBox(Rectangle r, bool always);
     void UpdateCloud();
     void AutoUpdate(float dt);
@@ -135,7 +136,7 @@ private:
     Action action_{Action::None};
     RenderTexture2D world_{}, canvas_{};
     std::vector<RenderTexture2D> previews_;
-    RenderTexture2D guestPreview_{}; int guestVersion_{0}, setupPage_{0};
+    RenderTexture2D guestPreview_{}; int guestVersion_{0}, setupPage_{0}, setupStep_{0};
     bool testing_{false};  // playing the arena of the editor
     float updateT_{-1};    // countdown before updating by itself
     bool updateAsked_{false};

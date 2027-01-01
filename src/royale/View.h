@@ -118,6 +118,8 @@ private:
     std::vector<Beam> beams_; std::vector<Warning> warnings_; std::vector<Rock> rocks_;
     void DrawArenaEvent(const Match& m, int me, Vector2 corner);
     void Repaint(const Match& m, Vector2 at);
+    struct Skull { Vector2 pos; float life; bool big; }; std::vector<Skull> skulls_;  // where my rivals fell
+    float hitT_{0}, killT_{0}, countT_{0};  // the sight when a shot lands and when it was the last one, and the counter
     float streakT_{0}, heartT_{0}, crowdT_{6}; int streak_{0}, held_{-1}, tick_{0}; bool duel_{false};
 };
 // Layers are drawn to low resolution canvases and enlarged. Interface pixels are

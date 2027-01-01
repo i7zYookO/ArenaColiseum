@@ -225,7 +225,7 @@ void Server::Order(Guest& g, const net::NetOrder& o) {
     if (static_cast<net::OrderKind>(o.what) == net::OrderKind::Lobby) { if (room.playing) BackToLobby(room); return; }
     if (room.playing || o.what > static_cast<uint8_t>(net::OrderKind::Start)) return;
     MatchConfig c; ReadMode(o.mode, c);
-    c.arena = o.arena >= kArenaCount || !Fits(c.mode, o.arena) ? kAnyArena : o.arena; c.skill = static_cast<BotSkill>(std::min<int>(o.skill, 2));
+    c.arena = o.arena >= kArenaCount || IsChaos(c.mode) || !Fits(c.mode, o.arena) ? kAnyArena : o.arena; c.skill = static_cast<BotSkill>(std::min<int>(o.skill, 2));
     c.totalFighters = std::clamp<int>(o.fighters, std::min(4, MostFighters(c.mode)), MostFighters(c.mode)); if (c.mode == GameMode::Teams) c.totalFighters += c.totalFighters % 2;
     room.config = c;
     if (static_cast<net::OrderKind>(o.what) == net::OrderKind::Start) Begin(room); else Tell(room);
