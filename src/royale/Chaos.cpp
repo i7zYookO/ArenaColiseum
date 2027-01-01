@@ -67,8 +67,8 @@ const char* HazardHint(HazardKind kind) { return Info(kind).hint; }
 const char* HazardGroupName(HazardGroup g) { constexpr const char* names[] = {"Clima", "Buenos", "Malos"}; return names[static_cast<int>(g)]; }
 
 const char* ModeName(GameMode mode) {
-    constexpr const char* names[] = {"Chaos", "Deathmatch", "Equipos", "Gun Game", "1 contra 1", "2 contra 2", "Modo de prueba"};
-    return names[std::clamp(static_cast<int>(mode), 0, 6)];
+    constexpr const char* names[] = {"Chaos", "Deathmatch", "Equipos", "Gun Game", "1 contra 1", "2 contra 2", "Ranked Chaos", "Modo de prueba"};
+    return names[std::clamp(static_cast<int>(mode), 0, 7)];
 }
 
 const char* HazardName(HazardKind kind) { return Info(kind).name; }
@@ -317,7 +317,7 @@ void Match::StartHazard(HazardKind kind, float warn) {
     }
     if (kind == HazardKind::Airstrike) hazard.at = {zone.center.x, 0};
     if (kind == HazardKind::Tornado) hazard.at = {80 + rng.Unit() * (w - 160), 0};
-    if (kind == HazardKind::BlackHole) { hazard.at = config.mode == GameMode::Chaos ? zone.center : Middle(); hazard.at.y = std::clamp(hazard.at.y - 60, 120.0f, world::MapHeight(map) * kTile - 120); }
+    if (kind == HazardKind::BlackHole) { hazard.at = IsChaos(config.mode) ? zone.center : Middle(); hazard.at.y = std::clamp(hazard.at.y - 60, 120.0f, world::MapHeight(map) * kTile - 120); }
     Emit(EventType::Hazard, static_cast<int>(kind), hazard.who < 0 ? 255 : hazard.who, hazard.at, {}, warn);
 }
 
@@ -346,7 +346,7 @@ void Match::StepHazard(float dt) {
         }
     }
     if (hazard.kind == HazardKind::None) {
-        if (config.mode != GameMode::Chaos || (nextHazard_ -= dt) > 0) return;
+        if (!IsChaos(config.mode) || (nextHazard_ -= dt) > 0) return;
         nextHazard_ = 15 + rng.Unit() * 9;
         std::vector<int> options;  // the ones that have not happened yet, then all of them again
         for (int k = 1; k < static_cast<int>(HazardKind::Count); ++k) if (std::find(pastHazards_.begin(), pastHazards_.end(), k) == pastHazards_.end()) options.push_back(k);
@@ -529,14 +529,14 @@ void Match::StepHazard(float dt) {
 }
 
 void Match::StepRules(float dt) {
-    const bool chaos = config.mode == GameMode::Chaos;
+    const bool chaos = IsChaos(config.mode);
     if (TimeLimit() > 0 && time >= TimeLimit()) { Finish(Leader()); return; }
     StepHoles(dt);
     // The paths after something breaks are worked out aside, so that the match
     // does not stop for a moment; they arrive always at the same instant.
     if (navNew_.valid()) { if ((navWait_ -= dt) <= 0) { nav = std::move(*navNew_.get()); navNew_ = {}; brain_->Replan(); } }
     else if (navOld_ > 0 && (navOld_ -= dt) <= 0) {
-        navWait_ = .3f;
+        navWait_ = .6f;
         navNew_ = std::async(std::launch::async, [copy = map] { auto fresh = std::make_shared<NavGraph>(); fresh->Build(copy); return fresh; }).share();
     }
     if (chaos) {
@@ -547,7 +547,7 @@ void Match::StepRules(float dt) {
             const auto& area = nav.MainArea();
             // The ones the storm left behind make room for others.
             for (int i = kContestants; i < kMaxFighters; ++i) { const Fighter& f = fighters[static_cast<size_t>(i)]; if (f.active && f.alive && IsBoss(f.kind) && !IsGiant(f.kind) && Vector2Distance(f.nest, zone.center) > zone.radius + 200) Remove(i); }
-            for (int t = 0; t < 30 && Bosses() < kMostBosses - 1 && !area.empty(); ++t) {
+            for (int t = 0; t < 30 && Bosses() < MostBosses() - 1 && !area.empty(); ++t) {
                 const auto c = nav.Cell(area[rng.Range(0, static_cast<int>(area.size()) - 1)]); const Vector2 p{c.x * kTile + 8, c.y * kTile + 8};
                 const bool alone = std::none_of(fighters.begin() + kContestants, fighters.end(), [&](const Fighter& f) { return f.active && f.alive && IsBoss(f.kind) && !IsGiant(f.kind) && Vector2Distance(f.nest, p) < 560; });
                 if (alone && Vector2Distance(p, zone.center) < zone.radius * .8f) { Spawn(rng.Range(K_Brute, K_Colossus - 1), p); break; }

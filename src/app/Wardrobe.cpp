@@ -13,7 +13,8 @@ constexpr const char* kPieces[] = {"Caballero", "Vampiro", "Zombi", "Momia", "Es
     "Hongo", "Piña", "Taco", "Dona", "Muñeco de nieve", "Fantasma", "Alien", "Cíborg", "Slime", "Tele"};
 static_assert(static_cast<int>(std::size(kPieces)) == kPartCount - kBasePart - 1);
 constexpr const char* kBacks[kBackCount] = {"Nada", "Capa roja", "Capa real", "Alas de ángel", "Alas de murciélago", "Mochila", "Jetpack", "Caparazón", "Cola de zorro", "Espada", "Globo", "Alas de mariposa", "Banderín", "Cola de dino", "Cohete", "Carcaj", "Osito"};
-constexpr const char* kTrails[kTrailCount] = {"Nada", "Chispas", "Fuego", "Hielo", "Arcoíris", "Burbujas", "Corazones", "Estrellas", "Hojas", "Notas musicales", "Humo", "Rayos", "Confeti", "Pétalos", "Monedas", "Píxeles", "Sombra"};
+constexpr const char* kTrails[kTrailCount] = {"Nada", "Chispas", "Fuego", "Hielo", "Arcoíris", "Burbujas", "Corazones", "Estrellas", "Hojas", "Notas musicales", "Humo", "Rayos", "Confeti", "Pétalos", "Monedas", "Píxeles", "Sombra",
+    "Galaxia", "Neón", "Lava", "Mariposas", "Fuegos artificiales", "Tinta", "Nieve", "Pócima", "Infierno", "Cielo"};
 Color Alpha(Color c, float a) { c.a = static_cast<unsigned char>(c.a * a); return c; }
 void Coin(float x, float y) { DrawRectangleRec({x + 1, y, 6, 8}, {120, 66, 20, 255}); DrawRectangleRec({x, y + 1, 8, 6}, {120, 66, 20, 255}); DrawRectangleRec({x + 1, y + 1, 6, 6}, ink::Gold); DrawRectangleRec({x + 3, y + 2, 2, 4}, {196, 112, 38, 255}); }
 const char* PartName(int slot, int id) {
@@ -37,6 +38,7 @@ void Coliseum::Collect(const royale::Match& m, int me, bool played) {
     recorded_ = true; coinLines_.clear();
     if (testing_ || m.config.mode == GameMode::Test) return;
     const Fighter& f = m.fighters[me]; if (!f.active && !f.place) { coinsWon_ = 0; return; }  // only watched
+    if (m.config.mode == GameMode::Ranked && session_.mode() == Session::Mode::Offline) SettleRank(m, me);
     const bool won = m.over && m.Won(me);
     auto pay = [&](int n, const std::string& why) { if (n > 0) { coinLines_.push_back({why, n}); coinsWon_ += n; } };
     coinsWon_ = 0;
@@ -54,7 +56,7 @@ void Coliseum::Collect(const royale::Match& m, int me, bool played) {
 
 void Coliseum::Gift() {
     std::vector<std::pair<int, int>> missing;
-    for (int s = 0; s < kSlotCount; ++s) for (int i = 0; i < Profile::Count(s); ++i) if (!profile_.Owns(s, i)) missing.push_back({s, i});
+    for (int s = 0; s < kSlotCount; ++s) for (int i = 0; i < Profile::Count(s); ++i) if (!profile_.Owns(s, i) && !Profile::Earned(s, i)) missing.push_back({s, i});
     if (missing.empty()) return;
     const auto pick = missing[static_cast<size_t>(GetRandomValue(0, static_cast<int>(missing.size()) - 1))];
     giftSlot_ = pick.first; giftId_ = pick.second; profile_.owned[giftSlot_].set(static_cast<size_t>(giftId_));
@@ -67,6 +69,7 @@ void Coliseum::Wear(int slot, int id) {
 }
 
 void Coliseum::CharacterPage() {
+    if (studio_) { StudioOffer(); return; }
     Header("TU LUCHADOR", characterBack_);
     Identity& me = profile_.me;
     Coins(618, 20, Align::Right);
@@ -82,7 +85,8 @@ void Coliseum::CharacterPage() {
 
     const int worn = Profile::Part(trial_, slot_); const bool own = profile_.Owns(slot_, worn);
     Text(PartName(slot_, worn), 127, 246, 20, WHITE, Align::Center);
-    if (own) { Text(worn == Profile::Part(me.outfit, slot_) ? "Puesto" : "Es tuyo", 127, 272, 10, ink::Good, Align::Center); Text("Solo cambia el aspecto", 127, 318, 10, {112, 104, 150, 255}, Align::Center); }
+    if (!own && Profile::Earned(slot_, worn)) { Text("No se vende", 127, 274, 10, ink::Gold, Align::Center); Wrapped(worn == kHellTrail ? "Se gana al llegar a Hell en Ranked Chaos." : "Se gana al llegar a Heaven en Ranked Chaos.", {40, 290, 174, 30}, 10, ink::Dim, Align::Center); }
+    else if (own) { Text(worn == Profile::Part(me.outfit, slot_) ? "Puesto" : "Es tuyo", 127, 272, 10, ink::Good, Align::Center); Text("Solo cambia el aspecto", 127, 318, 10, {112, 104, 150, 255}, Align::Center); }
     else {
         const int price = Profile::Price(slot_, worn); const bool enough = profile_.coins >= price;
         if (ui_.Button(73, {47, 274, 160, 26}, TextFormat("Comprar: %d monedas", price), Look::Primary, false, enough)) { if (profile_.Buy(slot_, worn)) { Wear(slot_, worn); sfx_.Play(Snd::Coin); profile_.Save(); } }
@@ -90,10 +94,12 @@ void Coliseum::CharacterPage() {
     }
 
     for (int i = 0; i < kSlotCount; ++i) if (ui_.Button(74 + i, {246 + i * 60.0f, 52, 57, 20}, kSlots[i], Look::Tab, slot_ == i)) { slot_ = i; wardrobePage_ = 0; trial_ = me.outfit; }
-    if (ui_.Button(79, {550, 52, 68, 20}, "Dibujar", Look::Primary)) {
+    const auto draw = [&] {  // the most expensive thing in the shop, except in the admin edition
+        if (!profile_.CanDraw()) { studio_ = true; return; }
         Outfit from = trial_; from.sprite = profile_.drawing;
-        sheet_ = profile_.drawing.empty() ? SpriteOf(from) : profile_.drawing; undo_.clear(); Go(Page::Draw); return;
-    }
+        sheet_ = profile_.drawing.empty() ? SpriteOf(from) : profile_.drawing; undo_.clear(); Go(Page::Draw);
+    };
+    if (ui_.Button(79, {550, 52, 68, 20}, "Dibujar", Look::Primary)) { draw(); return; }
     std::vector<int> ids; const bool garment = IsGarment(slot_);
     ids.push_back(Profile::Plain(slot_)); if (garment) ids.push_back(kOwnPart);
     for (int i = 0; i < Profile::Count(slot_); ++i) if (i != Profile::Plain(slot_) && (!mineOnly_ || profile_.Owns(slot_, i))) ids.push_back(i);
@@ -113,12 +119,13 @@ void Coliseum::CharacterPage() {
             else art_.DrawCharacter(o, me.color, step, feet, false, WHITE, 1.35f);
         }
         const float py = r.y + r.height - 12;
-        if (!has) { const char* price = TextFormat("%d", Profile::Price(slot_, id)); const float w = TextWidth(price) + 9, px = std::floor(r.x + (r.width - w) * .5f); Coin(px, py + 1); Text(price, px + 10, py, 10, profile_.coins >= Profile::Price(slot_, id) ? ink::Gold : ink::Dim); }
+        if (!has && Profile::Earned(slot_, id)) Text("Ranked", r.x + r.width * .5f, py, 10, {255, 150, 90, 255}, Align::Center);
+        else if (!has) { const int cost = id == kOwnPart ? kStudioPrice : Profile::Price(slot_, id); const char* price = TextFormat("%d", cost); const float w = TextWidth(price) + 9, px = std::floor(r.x + (r.width - w) * .5f); Coin(px, py + 1); Text(price, px + 10, py, 10, profile_.coins >= cost ? ink::Gold : ink::Dim); }
         else if (Profile::Part(me.outfit, slot_) == id) DrawRectangleRec({r.x + r.width * .5f - 6, r.y + r.height - 6, 12, 2}, ink::Good);
         if (over) ui_.hot = 60;
         if (over && ui_.pressed) {
             ui_.Click();
-            if (id == kOwnPart && profile_.drawing.empty()) { sheet_ = SpriteOf(trial_); undo_.clear(); Go(Page::Draw); return; }
+            if (id == kOwnPart && profile_.drawing.empty()) { draw(); return; }
             Wear(slot_, id);
         }
     }
@@ -149,6 +156,27 @@ void Coliseum::CharacterPage() {
         if (me.name.empty()) me.name = "Jugador";
         profile_.Save();
     }
+}
+
+// Drawing is not free: it is what the coins are saved for.
+void Coliseum::StudioOffer() {
+    Title("TALLER DE DIBUJO", 320, 40, 30);
+    Panel({130, 88, 380, 200}, ink::Panel, ink::Gold);
+    static const std::string samples[3] = {SpriteOf(Outfit::Set(3)), SpriteOf(Outfit::Set(9)), SpriteOf(Outfit::Set(14))};
+    BeginBlendMode(BLEND_ADDITIVE); art_.DrawGlow({320, 140}, 80, Alpha(ink::Gold, .3f)); EndBlendMode();
+    for (int k = 0; k < 3; ++k) {  // paints itself, row by row
+        Outfit o; o.head = o.chest = o.legs = kOwnPart; o.sprite = samples[k];
+        const int shown = static_cast<int>(std::fmod(time_ * 26 + k * 40, kSpriteW * kSpriteH + 90.0f)); for (int i = shown; i < kSpriteW * kSpriteH; ++i) o.sprite[static_cast<size_t>(i)] = '.';
+        if (shown < kSpriteW * kSpriteH) o = Outfit{}; Hero(o, k * 2 + 1, {240 + k * 80.0f, 176}, 3, PoseIdle);
+    }
+    Wrapped("Dibuja tu propio luchador, píxel por píxel, y úsalo en todas tus partidas. Lo compras una sola vez y es tuyo para siempre.", {156, 192, 328, 40}, 10, WHITE, Align::Center);
+    const bool enough = profile_.coins >= kStudioPrice;
+    if (ui_.Button(83, {170, 234, 180, 30}, TextFormat("Comprar: %d monedas", kStudioPrice), Look::Primary, false, enough) && profile_.BuyStudio()) {
+        profile_.Save(); sfx_.Play(Snd::Coin); studio_ = false; Outfit from = profile_.me.outfit; from.sprite = profile_.drawing; sheet_ = profile_.drawing.empty() ? SpriteOf(from) : profile_.drawing; undo_.clear(); Go(Page::Draw); return;
+    }
+    if (ui_.Button(84, {362, 234, 108, 30}, "Ahora no") || Escape()) studio_ = false;
+    Text(enough ? "Es lo más caro de la tienda, y solo cambia el aspecto" : TextFormat("Te faltan %d. Se ganan jugando", kStudioPrice - profile_.coins), 320, 270, 10, enough ? ink::Dim : ink::Gold, Align::Center);
+    Coins(320, 300, Align::Center);
 }
 
 // A small pixel editor: 14 x 9 for the head, 14 x 4 for the chest, and one

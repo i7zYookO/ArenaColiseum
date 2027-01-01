@@ -19,7 +19,7 @@ bool ParseEndpoint(const std::string& text, std::string& host, uint16_t& port);
 
 class Coliseum {
 public:
-    enum class Page { Home, Play, Setup, Online, Custom, Lobby, Character, Draw, Arsenal, Modes, Options, Editor, Playing };
+    enum class Page { Home, Play, Setup, Online, Custom, Lobby, Character, Draw, Arsenal, Modes, Options, Editor, Ranks, Playing };
     enum class Action { None, Quit, ClassicArena, Endless, ClassicEditor, Cosmetics };
     struct Pointer { Vector2 at{}; bool pressed{false}, down{false}; };
 
@@ -53,7 +53,7 @@ private:
     void PlayPage(); void CustomPage();
     void Hero(const royale::Outfit& outfit, int color, Vector2 feet, float scale, int pose, bool weapon = false);
     // Wardrobe.cpp: clothes, weapon skins and the drawing of the player.
-    void DrawPage();
+    void DrawPage(); void StudioOffer(); bool studio_{false};
     void Coins(float x, float y, royale::Align align = royale::Align::Left);
     void Wear(int slot, int id);
     // What a match pays.
@@ -61,6 +61,15 @@ private:
     static constexpr Pay kPay{40, 15, 60, 200, 100, 50};
     void Collect(const royale::Match& m, int me, bool played);
     void Gift();
+    // Ranks.cpp: the badges, the table and what a ranked match changes.
+    Texture2D Badge(const Rank& rank);
+    void DrawBadge(const Rank& rank, Vector2 middle, float scale, float shine = 1);
+    void RankBar(const Rank& rank, Rectangle r);
+    void RanksPage();
+    void SettleRank(const royale::Match& m, int me);
+    bool RankResult();  // true while it covers the table of the match
+    std::array<Texture2D, kTierCount * 4> badges_{};
+    Rank rankBefore_{}; int pointsBefore_{0}, pointsWon_{0}, placeWas_{0}; float rankT_{-1}; int rankStep_{0}, rankPage_{0}; Page ranksBack_{Page::Home};
     std::vector<std::pair<std::string, int>> coinLines_;
     // The end: slow motion, the logo, a curtain and then the table.
     static constexpr float kResultsAt = 4.8f, kCurtain = .45f;

@@ -49,7 +49,7 @@ int main(int argc, char** argv) {
             const int steps = shot ? 60 * 45 : 60 * 9;
             for (int i = 0; i < steps && !m.over; ++i) { m.Step(none, 1.0f / 60); view.Consume(m, m.events, 0); m.ClearEvents(); view.Update(m, 0, {240, 135}, 1.0f / 60); }
             for (int i = 0; i < 1500 && !m.over; ++i) { bool busy = m.fighters[0].alive && m.shots.size() > 4 && m.NearestEnemy(m.fighters[0].Center(), 0, 190, true) >= 0; if (busy) break; m.Step(none, 1.0f / 60); view.Consume(m, m.events, 0); m.ClearEvents(); view.Update(m, 0, {240, 135}, 1.0f / 60); }
-            if (shot) { m.fighters[0].offers = {Offer{{P_Bounce, P_Homing, P_Revive}}}; m.fighters[0].perks[P_Bounce] = 1; for (int i = 0; i < 20; ++i) view.Update(m, 0, {240, 135}, 1.0f / 60); }
+            if (shot) { m.fighters[0].offers = {Offer{{P_Bounce, P_LaserSight, P_Revive}}}; m.fighters[0].perks[P_Bounce] = 1; for (int i = 0; i < 20; ++i) view.Update(m, 0, {240, 135}, 1.0f / 60); }
             BeginLayer(world, false); view.DrawWorld(m, 0); EndLayer(false);
             BeginLayer(ui, true); view.DrawHud(m, 0, {400, 150}, false); EndLayer(true);
             BeginTextureMode(all);

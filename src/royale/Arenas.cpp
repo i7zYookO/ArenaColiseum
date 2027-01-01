@@ -295,9 +295,9 @@ Arena CandyKingdom() {
 
 // The inside of a gigantic ship: low corridors on twelve decks, never more than
 // four tiles high, joined by hatches. Crates and bulkheads give cover everywhere.
-Arena Mothership() {
-    constexpr int kDecks = 18, kPitch = 6, kSection = 26, kSections = 7;
-    Builder b(368, 116);
+Arena Mothership(int kDecks = 18, int kSections = 7) {
+    constexpr int kPitch = 6, kSection = 26;
+    Builder b(kSections * kSection * 2 + 4, kDecks * kPitch + 8);
     Rng rng(4242);
     const int floor = b.h - 2, half = b.w / 2;
     b.Fill(0, 0, b.w, b.h);
@@ -338,7 +338,7 @@ Arena Mothership() {
     b.Clear(half - 3, level(kSections - 1, kDecks - 1) - 4, 6, kPitch * (kDecks - 1) + 4);
     for (int y = level(kSections - 1, 0) - 3, k = 0; y > level(kSections - 1, kDecks - 1) - 2; y -= 3, ++k) b.Plat(half - 3 + (k % 2 ? 0 : 2), y, 4);
     // Coolant leaks under the lowest deck.
-    for (int x : {22, 74, 126}) { b.Fill(x, level(0, 0), 2, 1, '~'); b.Fill(b.w - 2 - x, level(0, 0), 2, 1, '~'); }
+    for (int x = 22; x < half - 50; x += 52) { b.Fill(x, level(0, 0), 2, 1, '~'); b.Fill(b.w - 2 - x, level(0, 0), 2, 1, '~'); }
     return Finish(b, "Nave Nodriza", "Túneles bajos y mucha cobertura", Theme::Ship, 10, {half - 80, b.h - 80, 160, 80});
 }
 
@@ -382,6 +382,24 @@ void AddSmall(std::vector<Arena>& arenas) {
     }
 }
 }  // namespace
+
+// The arena of a ranked match: the one everybody knows is the centre of a world
+// more than twice as large, made of the same things.
+Arena Giant(const Arena& a, int index) {
+    constexpr struct { Place place; int ground; } kinds[kBigArenas] = {{Place::Rome, 0}, {Place::City, 0}, {Place::Jungle, 0}, {Place::Rocks, 0}, {Place::Peaks, 0}, {Place::Station, 0}, {Place::Desert, 18}, {Place::Clouds, 0}, {Place::Graves, 14}, {Place::Sweets, 3}, {Place::Station, 0},
+        {Place::Harbor, 0}, {Place::Clock, 0}, {Place::Farm, 10}, {Place::Crystal, 0}, {Place::Circus, 0}, {Place::Castle, 18}, {Place::Rail, 10}, {Place::Lab, 18}, {Place::Reef, 0}, {Place::Dojo, 10}};
+    if (index < 0 || index >= kBigArenas) return a;
+    Arena big;
+    if (a.theme == Theme::Ship) big = Mothership(30, 11);
+    else if (a.theme == Theme::Crystal) big = CrystalCaves(600, 192);
+    else {
+        Builder core(world::MapWidth(a.map), world::MapHeight(a.map)); core.rows = a.map.rows;
+        big = Grow(core, (616 - core.w) / 2, 192 - core.h, kinds[index].ground, kinds[index].place, 9001u + static_cast<uint32_t>(index) * 37, a.map.name.c_str(), a.tagline.c_str(), a.theme, 20);
+    }
+    big.heart = {};
+    AddGiantSteps(big, index);
+    return big;
+}
 
 std::vector<Arena> BuildArenas() {
     std::vector<Arena> arenas;
@@ -446,11 +464,19 @@ void NavGraph::Build(const world::Map& map) {
         if (world::IsLadder(map, c.x, c.y)) { add(Index(c.x, c.y - 1), Move::Climb); add(Index(c.x, c.y + 1), Move::Climb); }
         const bool pad = world::TileAt(map, c.x, c.y) == 'J';
         for (int up = -3; up <= (pad ? 13 : 6); ++up) {
-            const int reach = pad ? 6 : up >= 6 ? 2 : up >= 5 ? 3 : up >= 1 ? 5 : 6;
+            const int reach = pad ? 6 : up >= 6 ? 2 : up >= 5 ? 3 : up >= 3 ? 5 : 6;
             for (int dx = -reach; dx <= reach; ++dx) {
                 const int to = Index(c.x + dx, c.y - up);
                 if (to < 0 || (up == 0 && std::abs(dx) < 2) || (up <= 0 && dx == 0)) continue;
                 const int ty = c.y - up;
+                if (up == 0) {  // no hopping where there is a floor all the way
+                    bool gap = false; for (int x = c.x; x != c.x + dx && !gap; x += dx > 0 ? 1 : -1) gap = Index(x, c.y) < 0 && !(solid(x, c.y + 1) || world::IsPlatform(map, x, c.y + 1));
+                    if (!gap) continue;
+                }
+                bool caught = false;  // some other floor would stop the fall before getting there
+                for (int y = std::min(c.y, ty); y <= ty && !caught; ++y) caught = world::IsPlatform(map, c.x + dx, y);
+                if (up <= 0) for (int x = c.x; x != c.x + dx && !caught; x += dx > 0 ? 1 : -1) for (int y = c.y - 2; y <= c.y && !caught; ++y) caught = world::IsPlatform(map, x, y);  // even the smallest jump would end on it
+                if (caught) continue;
                 // Either rise first and then move across, or arc one tile above both ends.
                 const int crest = std::min(c.y, ty) - (up < 6 ? 1 : 0);
                 const bool clear = columnFree(c.x, c.y, crest) && rowFree(crest, c.x, c.x + dx) && columnFree(c.x + dx, crest, ty);

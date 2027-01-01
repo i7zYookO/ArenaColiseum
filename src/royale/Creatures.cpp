@@ -32,7 +32,7 @@ constexpr CreatureDef kCreatures[K_COUNT] = {
     {"Reina Avispa","Vuela, pica en picada y llueve aguijones",460,1.7f,.75f,1.0f,10,R::Rare,3,{7,62,58},{S_Rain,S_Dive,S_Fan,S_Dive,S_Ring},3.6f,true,1},
     {"Caballero Oscuro","Embiste y devuelve las balas",760,1.8f,.85f,.75f,11,R::Epic,5,{19,101,22},{S_Charge,S_Slash,S_Guard,S_Charge,S_Slash},3.8f,false,1},
     {"Bruja del Pantano","Charcos de veneno por todas partes",480,1.6f,.62f,.8f,12,R::Rare,2,{117,45,114},{S_Puddles,S_Rain,S_Bubbles,S_Puddles,S_Blink},3.8f,false,1},
-    {"Centinela MK-9","Rayos en cruz y misiles guiados",820,2.0f,.8f,.6f,13,R::Epic,0,{138,133,79},{S_Cross,S_Missiles,S_Laser,S_Missiles,S_Cross},4.2f,false,1},
+    {"Centinela MK-9","Rayos en cruz y abanicos de cohetes",820,2.0f,.8f,.6f,13,R::Epic,0,{138,133,79},{S_Cross,S_Missiles,S_Laser,S_Missiles,S_Cross},4.2f,false,1},
     {"Minotauro","Embestidas que atraviesan paredes",860,2.1f,.9f,.85f,14,R::Epic,1,{125,31,125},{S_Charge,S_Charge,S_Stomp,S_Spikes,S_Roar},3.4f,false,1},
     {"Capitán Fantasma","Cañonazos y un gancho muy largo",680,1.8f,.8f,.8f,15,R::Epic,5,{83,56,83},{S_Cannons,S_Pull,S_Cannons,S_Slash,S_Mines},4.0f,false,1},
     {"Yeti","Congela todo lo que respira",780,2.1f,.85f,.7f,16,R::Epic,5,{116,116,29},{S_Nova,S_Boulders,S_Stomp,S_Nova,S_Roar},4.0f,false,1},
@@ -297,8 +297,8 @@ void Match::Perform(int slot, int special, Vector2 target) {
         case S_Spikes:
             for (int k = 1; k <= 7; ++k) for (int side = -1; side <= 1; side += 2) rock(floorAt({feet.x + side * k * 26.0f, feet.y - 34}), .12f * k, 2, 24, 30);
             break;
-        case S_Skulls: for (int i = 0; i < (big ? 9 : 5); ++i) throwIt(W_Skull, c, Vector2Rotate({0, -1}, (i - (big ? 4 : 2)) * .5f)); break;
-        case S_Bats: for (int i = 0; i < 6; ++i) throwIt(W_Bat, c, Vector2Rotate({0, -1}, (i - 2.5f) * .55f)); break;
+        case S_Skulls: for (int i = 0; i < (big ? 9 : 5); ++i) throwIt(W_Skull, c, Vector2Rotate(dir, (i - (big ? 4 : 2)) * .24f)); break;
+        case S_Bats: for (int i = 0; i < 6; ++i) throwIt(W_Bat, c, Vector2Rotate(dir, (i - 2.5f) * .3f)); break;
         case S_Guard: last(2.4f); break;
         case S_Fan: fan(big ? 11 : 9, big ? 1.5f : 1.1f, ammo, ammo < kWeaponCount ? 1.6f : 1.0f); break;
         case S_Cross: last(big ? 3.2f : 2.4f); break;
@@ -312,7 +312,7 @@ void Match::Perform(int slot, int special, Vector2 target) {
         case S_Slow: reach(big ? 520.0f : 260.0f, [&](int i, Fighter& o) { o.frozen = std::max(o.frozen, 2.6f); Hurt(i, 6, slot, c, 0, -1); }); Emit(EventType::Spikes, slot, 2, c, {}, big ? 520.0f : 260.0f); break;
         case S_Bubbles: for (int i = 0; i < (big ? 16 : 9); ++i) throwIt(W_Bubble, c, Vector2Rotate(dir, rng.Signed() * 1.3f)); break;
         case S_Boulders: for (int i = 0; i < 3; ++i) throwIt(f.kind == K_Yeti ? W_Snowball : W_Cannon, {c.x, c.y - 10}, Vector2Rotate(Direction({dir.x, dir.y - .35f}), (i - 1) * .2f), 1.1f); break;
-        case S_Missiles: for (int i = 0; i < (big ? 10 : 6); ++i) throwIt(W_Missile, {c.x, c.y - 6}, Vector2Rotate({0, -1}, (i - (big ? 4.5f : 2.5f)) * .3f), .8f); break;
+        case S_Missiles: for (int i = 0; i < (big ? 10 : 6); ++i) throwIt(W_Missile, {c.x, c.y - 6}, Vector2Rotate(dir, (i - (big ? 4.5f : 2.5f)) * .2f), .8f); break;
         case S_Drain: last(2.0f); break;
         case S_Breath: last(1.7f); break;
         case S_Gaze: last(1.9f); f.goingA -= .85f; break;

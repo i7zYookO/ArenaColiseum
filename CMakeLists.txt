@@ -211,7 +211,7 @@ if (BUILD_TESTING)
     target_compile_definitions(ArenaRoyaleTest PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN NOGDI NOUSER)
     target_link_libraries(ArenaRoyaleTest PRIVATE winmm)
   endif()
-  foreach(part reglas parado quieto deathmatch gungame equipos duelos)
+  foreach(part reglas parado quieto deathmatch gungame equipos duelos enlaces vaiven)
     add_test(NAME royale_${part} COMMAND ArenaRoyaleTest ${part})
   endforeach()
   foreach(slice 0 1 2 3)
@@ -230,7 +230,7 @@ if (BUILD_TESTING)
   target_link_libraries(ArenaVoiceBaker PRIVATE raylib)
 
   add_executable(ArenaRoyalePreview tests/RoyalePreview.cpp src/royale/Content.cpp src/royale/Weapons.cpp src/royale/Perks.cpp src/royale/Arenas.cpp src/royale/ArenaWorlds.cpp src/royale/ArenaFile.cpp
-    src/royale/Match.cpp src/royale/Powers.cpp src/royale/Creatures.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/royale/Art.cpp src/royale/ArtThemes.cpp src/royale/ArtGiants.cpp src/royale/Sfx.cpp src/royale/Music.cpp src/royale/Ui.cpp src/royale/View.cpp src/royale/Weather.cpp src/royale/Giants.cpp
+    src/royale/Match.cpp src/royale/Powers.cpp src/royale/Creatures.cpp src/royale/Chaos.cpp src/royale/Bots.cpp src/royale/Art.cpp src/royale/ArtThemes.cpp src/royale/ArtGiants.cpp src/royale/Sfx.cpp src/royale/Music.cpp src/royale/Ui.cpp src/royale/View.cpp src/royale/Intro.cpp src/royale/Weather.cpp src/royale/Giants.cpp
     src/world/Map.cpp src/world/Collision.cpp src/render/Assets.cpp)
   target_include_directories(ArenaRoyalePreview PRIVATE "${CMAKE_BINARY_DIR}/generated" src)
   target_link_libraries(ArenaRoyalePreview PRIVATE raylib)

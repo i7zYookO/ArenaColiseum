@@ -28,7 +28,7 @@ std::string Text(const ENetAddress& a) { char ip[64]{}; return enet_address_get_
 
 MatchConfig Rules(GameMode mode, int arena) {
     MatchConfig c; c.mode = mode; c.arena = arena; c.skill = BotSkill::Medium; c.together = false;
-    c.totalFighters = mode == GameMode::Chaos ? kCrowd : std::min(12, MostFighters(mode));
+    c.totalFighters = IsChaos(mode) ? kCrowd : std::min(12, MostFighters(mode));
     return c;
 }
 // How many people an open room waits for.

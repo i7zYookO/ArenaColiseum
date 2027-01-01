@@ -184,9 +184,10 @@ void TestArenas() {
 }
 
 // Pictures of the arenas, to look at them: 3 pixels per tile.
-void DrawMaps(const std::string& dir) {
+std::vector<Arena> Giants() { std::vector<Arena> all = BuildArenas(); all.resize(static_cast<size_t>(kBigArenas)); for (size_t i = 0; i < all.size(); ++i) all[i] = Giant(all[i], static_cast<int>(i)); return all; }
+void DrawMaps(const std::string& dir, bool giants) {
     int i = 0;
-    for (const Arena& a : BuildArenas()) for (bool whole : {true, false}) {
+    for (const Arena& a : giants ? Giants() : BuildArenas()) for (bool whole : {true, false}) {
         const auto map = MapFor(a, whole); const int w = static_cast<int>(map.rows[0].size()), h = static_cast<int>(map.rows.size());
         NavGraph g; g.Build(map); std::vector<char> ok(static_cast<size_t>(w) * h, 0); for (int n : g.MainArea()) { const auto c = g.Cell(n); ok[c.y * w + c.x] = 1; }
         std::cout << "  " << a.map.name << (whole ? " " : " (centro) ") << w << "x" << h << " sitios " << g.NodeCount() << " alcanzables " << g.MainArea().size() * 100 / std::max(1, g.NodeCount()) << "%\n";
@@ -201,8 +202,8 @@ void DrawMaps(const std::string& dir) {
 
 // Finds the ledges that are missing for every place to be reached and left, and
 // writes them down for the game (which only has to add them).
-void FindLedges(const std::string& file) {
-    std::ofstream out(file, std::ios::binary); auto arenas = BuildArenas(); int total = 0;
+void FindLedges(const std::string& file, bool giants) {
+    std::ofstream out(file, std::ios::binary); auto arenas = giants ? Giants() : BuildArenas(); int total = 0;
     for (size_t a = 0; a < arenas.size(); ++a) for (int pass = 0; pass < 14; ++pass) {
         const bool whole = pass % 2 == 0; Arena& arena = arenas[a]; if (!whole && arena.heart.w < 20) continue;
         const auto map = MapFor(arena, whole); const int ox = whole ? 0 : arena.heart.x, oy = whole ? 0 : arena.heart.y, w = static_cast<int>(map.rows[0].size()), h = static_cast<int>(map.rows.size());
@@ -236,8 +237,8 @@ void FindLedges(const std::string& file) {
 
 // Where a fall is long and there is nothing to stand on, a solid block helps.
 // Only the ones that can be reached stay. Run it with an empty ArenaRests.inc.
-void FindRests(const std::string& file) {
-    std::ofstream out(file, std::ios::binary); auto arenas = BuildArenas(); int total = 0;
+void FindRests(const std::string& file, bool giants) {
+    std::ofstream out(file, std::ios::binary); auto arenas = giants ? Giants() : BuildArenas(); int total = 0;
     for (size_t a = 0; a < arenas.size(); ++a) {
         auto& rows = arenas[a].map.rows; const int w = static_cast<int>(rows[0].size()), h = static_cast<int>(rows.size());
         struct Rest { int x, y, len; }; std::vector<Rest> rests;
@@ -302,14 +303,14 @@ void TestMatches(int rounds, GameMode mode, int slice = 0, int slices = 1) {
     double slowest = 0; int most = 0; std::array<int, 4> together{}; std::array<int, 2> armed{};
     for (int round = 0; round < rounds; ++round) for (size_t a = slice; a < arenas.size(); a += slices) {
         if (!Fits(mode, static_cast<int>(a))) continue;
-        Match m; MatchConfig c; c.arena = static_cast<int>(a); if (mode == GameMode::Chaos) c.totalFighters = kCrowd; c.seed = 100 + round * 31 + static_cast<uint32_t>(a); c.skill = static_cast<BotSkill>((round + a) % 3); c.mode = mode;
+        Match m; MatchConfig c; c.arena = static_cast<int>(a); if (IsChaos(mode)) c.totalFighters = Crowd(mode); c.seed = 100 + round * 31 + static_cast<uint32_t>(a); c.skill = static_cast<BotSkill>((round + a) % 3); c.mode = mode;
         m.Start(arenas[a], c, {});
         const auto t0 = std::chrono::steady_clock::now(); int steps = 0; std::string line;
         while (!m.over && m.time < 800) {
             const auto s0 = std::chrono::steady_clock::now(); m.Step(none, kDt); ++steps; longest = std::max(longest, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - s0).count());
             for (const auto& e : m.events) { bosses += e.type == EventType::Kill && e.a >= kContestants && IsBoss(m.fighters[e.a].kind); digs += e.type == EventType::Dig; hazards += e.type == EventType::Hazard; if (e.type == EventType::Kill && e.a >= kContestants) continue; kills += e.type == EventType::Kill; finals += e.type == EventType::Kill && e.value > 0; zoneDeaths += e.type == EventType::Kill && e.b == 255; combos += e.type == EventType::ComboUnlocked; perks += e.type == EventType::PerkTaken; chests += e.type == EventType::ChestOpen; }
             m.ClearEvents();
-            if (mode == GameMode::Chaos && steps % 60 == 0) {
+            if (IsChaos(mode) && steps % 60 == 0) {
                 most = std::max(most, m.Bosses());
                 for (int i = 0; i < kContestants; ++i) if (m.fighters[i].active && m.fighters[i].alive) {
                     int beside = 0; for (int k = kContestants; k < kMaxFighters; ++k) { const Fighter& b = m.fighters[k]; beside += b.active && b.alive && IsBoss(b.kind) && !IsGiant(b.kind) && std::fabs(b.Center().x - m.fighters[i].Center().x) < 260 && std::fabs(b.Center().y - m.fighters[i].Center().y) < 150; }
@@ -330,14 +331,14 @@ void TestMatches(int rounds, GameMode mode, int slice = 0, int slices = 1) {
         std::cout << "  " << arenas[a].map.name << ": gana " << m.fighters[m.winner].name << " a los " << std::lround(m.time) << " s, " << m.fighters[m.winner].kills << " kills; vivos/zona cada 60 s:" << line << "\n";
     }
     std::cout << "  " << matches << " partidas: " << kills << " muertes (" << finals << " definitivas, " << zoneDeaths << " por zona), " << chests << " cofres, " << perks << " mejoras, " << combos << " combos, " << slowest << " ms por paso, el peor " << longest << "; jefes caidos " << bosses << ", bloques rotos " << digs << " veces, eventos " << hazards << "\n";
-    if (mode == GameMode::Chaos) for (int k = 0; k < 4; ++k) std::cout << "  rivales en pantalla " << (k == 0 ? "0-15 s" : k == 1 ? "15-45 s" : k == 2 ? "45-90 s" : "despues") << ": " << seen[k] / std::max(1, looks[k]) << ", con mas de 6: " << 100 * crowded[k] / std::max(1, looks[k]) << "%\n";
-    if (mode == GameMode::Chaos) {
+    if (IsChaos(mode)) for (int k = 0; k < 4; ++k) std::cout << "  rivales en pantalla " << (k == 0 ? "0-15 s" : k == 1 ? "15-45 s" : k == 2 ? "45-90 s" : "despues") << ": " << seen[k] / std::max(1, looks[k]) << ", con mas de 6: " << 100 * crowded[k] / std::max(1, looks[k]) << "%\n";
+    if (IsChaos(mode)) {
         const int looks4 = std::max(1, together[0] + together[1] + together[2] + together[3]);
         std::cout << "  jefes a la vez: " << most << "; en pantalla uno " << 100.0 * together[1] / looks4 << "%, dos " << 100.0 * together[2] / looks4 << "%, tres " << 100.0 * together[3] / looks4 << "%; con arma a los 30 s: " << 100 * armed[1] / std::max(1, armed[0] + armed[1]) << "%\n";
-        Require(most <= kMostBosses, "too many bosses"); Require(together[3] * 500 < looks4, "bosses in a bunch");
+        Require(most <= kMostBosses + 3 * (mode == GameMode::Ranked), "too many bosses"); Require(together[3] * 500 < looks4, "bosses in a bunch");
     }
     Require(slowest < 4, "a step must fit easily in a frame");
-    if (mode != GameMode::Chaos) { Require(kills > matches * (IsSmall(mode) ? 5 : 20), "people fight"); return; }
+    if (!IsChaos(mode)) { Require(kills > matches * (IsSmall(mode) ? 5 : 20), "people fight"); return; }
     Require(bosses > 0 && digs > 0 && hazards >= matches, "the arena takes part");
     Require(chests > matches * 12, "bots open chests");
     Require(combos > matches * 3, "bots reach combos");
@@ -386,6 +387,59 @@ void TestIdlePlayer() {
     std::cout << "  jugador quieto, lugar y muertes:" << places << "; promedio " << static_cast<float>(total) / count << "\n";
     Require(total >= count * 6, "an idle player places too well");
 }
+// Every step that the paths promise can be taken by a body without powers.
+void TestLinks(int arenas, int every) {
+    const auto all = BuildArenas(); const Stats plain; long tried = 0, failed = 0; std::array<std::array<int, 2>, 18> byRise{}; std::array<std::array<int, 2>, 5> byMove{};
+    for (int a = 0; a < kBigArenas; a += std::max(1, kBigArenas / arenas)) {
+        const ac::world::Map map = MapFor(all[static_cast<size_t>(a)], true); NavGraph nav; nav.Build(map); int turn = 0; long here = 0, bad = 0;
+        for (int from = 0; from < nav.NodeCount(); ++from) for (const auto& link : nav.Links(from)) {
+            if (link.move == NavGraph::Move::Walk || link.move == NavGraph::Move::Climb || ++turn % every) continue;
+            const auto s = nav.Cell(from), t = nav.Cell(link.to);
+            Body b; b.pos = {s.x * 16.0f + 8 - kBodySize.x * .5f, s.y * 16.0f + 16 - kBodySize.y - .01f}; b.onGround = true; float release = 0; bool ok = false;
+            for (int k = 0; k < 110 && !ok; ++k) {
+                FighterInput in; release -= 1.0f / 60; FollowLink(map, nav, b, from, link.to, link.move, release, in);
+                MoveBody(map, b, in, plain, 1, 1.0f / 60);
+                const int at = nav.NodeAt(map, b.Center()); const auto cell = at < 0 ? s : nav.Cell(at);
+                const bool rest = b.onGround || b.climbing || ac::world::TileAt(map, cell.x, cell.y) == 'J';
+                ok = rest && k > 3 && cell.y == t.y && std::abs(cell.x - t.x) <= 1 && std::fabs(b.Center().y - (cell.y * 16 + 8)) < 12;
+            }
+            ++here; ++byMove[static_cast<size_t>(link.move)][0]; const size_t rise = static_cast<size_t>(std::clamp(s.y - t.y + 3, 0, 17)); ++byRise[rise][0];
+            if (!ok) {
+                ++bad; ++byMove[static_cast<size_t>(link.move)][1]; ++byRise[rise][1];
+            }
+        }
+        tried += here; failed += bad;
+    }
+    std::cout << "  saltos que no salen: " << 100.0 * failed / std::max(1l, tried) << " % de " << tried << "; por subida (-3 en adelante):"; for (const auto& r : byRise) std::cout << " " << (r[0] ? 100 * r[1] / r[0] : 0); std::cout << "; por tipo:"; for (const auto& r : byMove) std::cout << " " << r[0] << "/" << (r[0] ? 100 * r[1] / r[0] : 0) << "%"; std::cout << "\n";
+    Require(failed * 20 < tried, "the paths promise jumps that nobody can make");
+}
+// Nobody spends the match going up and down between the same two platforms.
+void TestYoyo(int arenas) {
+    const auto all = BuildArenas(); float stuck = 0, alive = 0; int worst = 0; float worstShare = 0;
+    for (int a = 0; a < kBigArenas; a += std::max(1, kBigArenas / arenas)) {
+        MatchConfig c; c.arena = a; c.seed = 900u + static_cast<uint32_t>(a); c.mode = GameMode::Chaos; c.totalFighters = 50;
+        Match m; m.Start(all[static_cast<size_t>(a)], c, {}); std::array<FighterInput, kMaxFighters> inputs{};
+        struct Trace { float x0{0}, x1{0}, turn{0}, t{0}; int turns{0}, way{0}; };
+        std::array<Trace, kContestants> trace{}; float here = 0, lived = 0;
+        for (int k = 0; k < 60 * 75 && !m.over; ++k) {
+            m.Step(inputs, (1.0f / 60)); m.events.clear();
+            bool bouncy = false;  // events that throw everybody around do not count
+            for (const HazardKind h : {HazardKind::Trampoline, HazardKind::LowGravity, HazardKind::ZeroGravity, HazardKind::Lava, HazardKind::Tsunami, HazardKind::Tornado, HazardKind::BlackHole, HazardKind::Geysers, HazardKind::DashFever, HazardKind::HeavyGravity, HazardKind::Wind}) bouncy |= m.hazard.Active() && m.hazard.kind == h;
+            for (int i = 0; i < kContestants; ++i) {
+                const Fighter& f = m.fighters[i]; Trace& t = trace[i]; if (!f.active || !f.alive || bouncy) { t = {}; continue; }
+                const Vector2 p = f.Center();
+                if (t.t <= 0) { t = {p.x, p.x, p.y, 0, 0, 0}; }
+                t.t += (1.0f / 60); t.x0 = std::min(t.x0, p.x); t.x1 = std::max(t.x1, p.x);
+                if (std::fabs(p.y - t.turn) > 34) { const int way = p.y > t.turn ? 1 : -1; if (way != t.way) { ++t.turns; t.way = way; } t.turn = p.y; }
+                else if ((t.way > 0 && p.y > t.turn) || (t.way < 0 && p.y < t.turn)) t.turn = p.y;
+                if (t.t >= 6) { lived += 1; if (t.turns >= 5 && t.x1 - t.x0 < 90) here += 1; t = {}; }
+            }
+        }
+        stuck += here; alive += lived; if (here / std::max(1.0f, lived) > worstShare) { worstShare = here / lived; worst = a; }
+    }
+    std::cout << "  subir y bajar en el mismo lugar: " << 100 * stuck / alive << " % del tiempo; peor mapa " << all[static_cast<size_t>(worst)].map.name << " con " << 100 * worstShare << " %\n";
+    Require(stuck / alive < .012f, "bots keep going up and down between two platforms");
+}
 }  // namespace
 int main(int argc, char** argv) {
     try {
@@ -395,10 +449,13 @@ int main(int argc, char** argv) {
         if (part == "parado") TestStanding();
         if (part == "quieto") TestIdlePlayer();
         if (part == "duelos") { TestSeats(); TestMatches(3, GameMode::Duel); TestMatches(3, GameMode::Pairs); }
-        if (part == "escalones") FindLedges(argc > 2 ? argv[2] : "ArenaLedges.inc");
-        if (part == "apoyos") FindRests(argc > 2 ? argv[2] : "ArenaRests.inc");
-        if (part == "mapas") { SetTraceLogLevel(LOG_NONE); DrawMaps(argc > 2 ? argv[2] : "."); }
+        if (part == "enlaces") TestLinks(argc > 2 ? std::atoi(argv[2]) : 7, argc > 3 ? std::atoi(argv[3]) : 23);
+        if (part == "vaiven") TestYoyo(argc > 2 ? std::atoi(argv[2]) : 7);
+        if (part == "escalones") FindLedges(argc > 2 ? argv[2] : "ArenaLedges.inc", argc > 3);
+        if (part == "apoyos") FindRests(argc > 2 ? argv[2] : "ArenaRests.inc", argc > 3);
+        if (part == "mapas") { SetTraceLogLevel(LOG_NONE); DrawMaps(argc > 2 ? argv[2] : ".", argc > 3); }
         if (part == "chaos") TestMatches(argc > 4 ? rounds : 1, GameMode::Chaos, argc > 3 ? std::atoi(argv[3]) : 0, argc > 4 ? std::atoi(argv[4]) : 1);
+        if (part == "ranked") TestMatches(1, GameMode::Ranked, argc > 2 ? std::atoi(argv[2]) : 0, argc > 3 ? std::atoi(argv[3]) : 1);
         if (part == "deathmatch") TestMatches(1, GameMode::Deathmatch);
         if (part == "gungame") TestMatches(1, GameMode::GunGame);
         if (part == "equipos") TestMatches(1, GameMode::Teams);

@@ -24,6 +24,7 @@ struct Arena {
 };
 
 std::vector<Arena> BuildArenas();
+Arena Giant(const Arena& arena, int index);  // its version for a hundred people
 // The whole arena, or only its heart.
 world::Map MapFor(const Arena& arena, bool whole);
 

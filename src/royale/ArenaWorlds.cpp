@@ -414,14 +414,16 @@ void DojoHeart(Builder& b, Rng& r, int cx, int g) {  // the pagoda of seven roof
     b.Fill(cx - 1, g - 64, 2, 7); (void)r;
 }
 
+}  // namespace
+
 // Crystal is different: everything is rock, and people live in its bubbles.
-Arena CrystalCaves() {
-    Builder b(376, 140); Rng r(88117);
+Arena CrystalCaves(int w, int h) {
+    Builder b(w, h); Rng r(88117);
     const int half = b.w / 2;
     b.Fill(0, 0, b.w, b.h);
     struct Cave { int x, y, rx, ry; };
     std::vector<Cave> caves;
-    for (int row = 0; row < 5; ++row) for (int col = 0; col < 6; ++col) {
+    for (int row = 0; row < h / 27; ++row) for (int col = 0; col < (w / 2 + 10) / 31; ++col) {
         const Cave c{16 + col * 31 + (row % 2 ? 13 : 0) + r.Range(-3, 3), 17 + row * 26 + r.Range(-2, 2), r.Range(14, 18), r.Range(9, 12)};
         if (c.x - c.rx < 2 || c.x > half + 6) continue;
         caves.push_back(c);
@@ -456,7 +458,6 @@ Arena CrystalCaves() {
     Seal(b, caves.front().x, caves.front().y);
     return Finish(b, "Cavernas de Cristal", "Burbujas de roca y túneles", Theme::Crystal, 20, {half - 92, b.h - 96, 184, 96});
 }
-}  // namespace
 
 Arena Finish(Builder& b, const char* name, const char* tagline, Theme theme, int spawnX, Heart heart) {
     Arena a;
@@ -531,6 +532,20 @@ void AddRests(std::vector<Arena>& arenas) {
 #include "royale/ArenaRests.inc"
         {255, 0, 0, 0}};
     for (const Rest& r : rests) if (r.arena < arenas.size()) for (int x = r.x; x < r.x + r.len; ++x) arenas[r.arena].map.rows[r.y][x] = '#';
+}
+
+// The same two kinds of help for the giant ones.
+void AddGiantSteps(Arena& arena, int index) {
+    struct Step { uint8_t arena, len; int16_t x, y; };
+    static constexpr Step ledges[] = {
+#include "royale/GiantLedges.inc"
+        {255, 0, 0, 0}};
+    static constexpr Step rests[] = {
+#include "royale/GiantRests.inc"
+        {255, 0, 0, 0}};
+    auto& rows = arena.map.rows;
+    for (const Step& s : ledges) if (s.arena == index) for (int x = s.x; x < s.x + s.len; ++x) if (rows[s.y][x] == '.') rows[s.y][x] = '=';
+    for (const Step& s : rests) if (s.arena == index) for (int x = s.x; x < s.x + s.len; ++x) rows[s.y][x] = '#';
 }
 
 void AddWorlds(std::vector<Arena>& arenas) {

@@ -80,6 +80,8 @@ public:
 
     // How rooms with a code are published; tests replace or remove it.
     bool useRooms{true};
+    bool intro{false};  // Chaos begins with everybody taking their place
+    void SkipIntro() { if (mode_ == Mode::Offline) match.intro = std::min(match.intro, kCountdown); }
     net::RendezvousServices services;
     net::NetClient* client() { return client_.get(); }
     // Guests: the arena the host made, once it has arrived.

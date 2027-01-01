@@ -294,6 +294,39 @@ struct AppRegression {
     }
     // How long each part of a frame takes with a hundred fighters, and how much
     // it asks of the graphics: argument "medir".
+    // What came with 5.0: the entrance, Ranked Chaos, the ranks and the drawing workshop.
+    static void News(GameApp& app) {
+        Coliseum& c = *app.coliseum_; RenderTexture2D all = LoadRenderTexture(1280, 720); Vector2 mouse{620, 200};
+        auto frames = [&](int n, float dt = 1.0f / 60) { const Coliseum::Pointer p{mouse, false, false}; for (int i = 0; i < n; ++i) c.Frame(dt, &p); };
+        auto click = [&](float x, float y) { mouse = {x, y}; frames(8); const Coliseum::Pointer p{mouse, true, true}; c.Frame(1.0f / 60, &p); frames(12); };
+        auto shot = [&](const std::string& name, int rest = 14) {
+            frames(rest);
+            BeginTextureMode(all); royale::PresentLayer(c.world_, {0, 0, 1280, 720}, false, 1, c.page_ == Page::Playing ? Vector2{static_cast<float>(c.view_.Width()), static_cast<float>(c.view_.Height())} : Vector2{480, 270}); royale::PresentLayer(c.canvas_, {0, 0, 1280, 720}, true); EndTextureMode();
+            Save(all, name);
+        };
+        c.session_.intro = true; c.Go(Page::Home); shot("nuevo_inicio");
+        click(308, 190); Require(c.page_ == Page::Ranks, "la insignia abre la tabla"); shot("nuevo_tabla");
+        click(410, 64); shot("nuevo_rangos"); c.profile_.points = 1730; c.rankPage_ = 0; shot("nuevo_tabla_alta"); c.profile_.points = 2600; shot("nuevo_tabla_heaven"); c.profile_.points = 260;
+        click(117, 321); Require(c.page_ == Page::Setup && c.profile_.mode == static_cast<int>(royale::GameMode::Ranked), "jugar ranked"); shot("nuevo_elegir");
+        Require(c.profile_.Fighters(c.profile_.mode) == 100 && (c.admin_ || c.profile_.Fighters(0) == 50), "50 en Chaos y 100 en Ranked");
+        c.PickArena(0); click(520, 312); Require(c.page_ == Page::Playing && c.session_.match.InPlay() == 100 && c.session_.match.intro > 5, "ranked empieza con la entrada");
+        shot("nuevo_entrada_1", 60); shot("nuevo_entrada_2", 70); shot("nuevo_entrada_3", 55); shot("nuevo_entrada_4", 24); const Vector2 stood = c.session_.match.fighters[0].body.pos; shot("nuevo_cuenta_3", 20); shot("nuevo_cuenta_2", 60); shot("nuevo_cuenta_1", 60);
+        Require(c.session_.match.time == 0 && Vector2Distance(stood, c.session_.match.fighters[0].body.pos) < .01f, "nadie se mueve antes de tiempo");
+        frames(80); Require(c.session_.match.intro <= 0 && c.session_.match.time > 0, "despues de la cuenta empieza"); shot("nuevo_empieza");
+        auto& m = c.session_.match; m.fighters[0].shieldUp = true; shot("nuevo_ranked");
+        // A victory in Copper 3, one step below Silver.
+        c.profile_.points = 590; m.winner = 0; m.over = true; frames(400); Require(c.Finished() && c.rankT_ >= 0, "el resultado del rango sale primero"); c.rankT_ = 1.2f; shot("nuevo_puntos"); c.rankT_ = 2.3f; shot("nuevo_sube", 10);
+        Require(c.profile_.points > 600 && c.profile_.Rank().tier == Tier::Silver && c.profile_.ranked == 1, "ganar sube de rango"); c.rankT_ = 4; click(320, 324); Require(c.rankT_ < 0, "continuar"); shot("nuevo_resultados");
+        click(110, 330); Require(c.page_ == Page::Home, "volver al inicio");
+        // Leaving has a price, and can be seen at once.
+        const int had = c.profile_.points; c.StartOffline(); frames(10); c.session_.SkipIntro(); frames(260); Require(c.session_.match.time > 0, "saltar la entrada"); c.paused_ = true; frames(5); click(320, 306); Require(c.page_ == Page::Ranks && c.rankT_ >= 0 && c.profile_.points < had, "salirse cuesta puntos"); shot("nuevo_salirse", 150); c.rankT_ = -1;
+        // The workshop.
+        const bool all_ = c.profile_.all; c.profile_.all = false; c.profile_.studio = false; c.profile_.drawing.clear(); c.profile_.coins = 4999; c.Go(Page::Character); frames(5); click(584, 62); Require(c.studio_ && c.page_ == Page::Character, "dibujar ya no es gratis"); shot("nuevo_taller");
+        click(260, 249); Require(c.studio_ && !c.profile_.studio, "sin monedas no hay taller"); c.profile_.coins = 5200; click(260, 249); Require(c.profile_.studio && c.profile_.coins == 200 && c.page_ == Page::Draw, "comprar el taller"); c.Go(Page::Character);
+        c.slot_ = SlotTrail; shot("nuevo_estelas"); for (int id = 17; id < royale::kTrailCount; ++id) { c.trial_.trail = static_cast<uint8_t>(id); shot("nuevo_estela_" + std::to_string(id), 40); }
+        c.profile_.all = all_; c.Go(Page::Home); UnloadRenderTexture(all);
+    }
+
     static void Speed(GameApp& app) {
         using Clock = std::chrono::steady_clock; Coliseum& c = *app.coliseum_; auto ms = [](Clock::time_point a) { return std::chrono::duration<double, std::milli>(Clock::now() - a).count(); };
         static unsigned calls = 0; static long long points = 0; static PFNGLDRAWELEMENTSPROC real = glad_glDrawElements;
@@ -333,7 +366,7 @@ struct AppRegression {
         std::filesystem::create_directories("reports/screenshots");
         GameApp app; app.Init(); SetTargetFPS(0); ClearWindowState(FLAG_VSYNC_HINT); SetMasterVolume(0);
         int result = 0;
-        try { if (part == "medir") Speed(app); else if (phone) Phone(app); else Run(app); std::cout << "OK: direcciones, menus, partida completa, sala en linea y modos clasicos\n"; }
+        try { if (part == "medir") Speed(app); else if (part == "nuevo") News(app); else if (phone) Phone(app); else Run(app); std::cout << "OK: direcciones, menus, partida completa, sala en linea y modos clasicos\n"; }
         catch (const std::exception& e) { std::cerr << "FALLO: " << e.what() << '\n'; result = 1; }
         app.Shutdown();
         return result;
