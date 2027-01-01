@@ -24,7 +24,7 @@ foto() { adb exec-out screencap -p > "$OUT/android-$1.png"; }
 # The home page always moves: the same picture twice means that it is stuck. Where?
 # Opened several times, because what starts at once in other threads is never the same.
 VEZ=$(mktemp -d); rm -f "$OUT/atorado.txt"
-for N in $(seq 12); do
+for N in $(seq 20); do
   adb exec-out screencap -p > "$VEZ/a.png"; sleep 1; adb exec-out screencap -p > "$VEZ/b.png"; sleep 1; adb exec-out screencap -p > "$VEZ/c.png"
   if cmp -s "$VEZ/a.png" "$VEZ/b.png" && cmp -s "$VEZ/b.png" "$VEZ/c.png"; then
     echo "el inicio no se mueve, vez $N"; adb logcat -d | grep -E "raylib.*musica/" | tail -2; adb root >/dev/null; sleep 3; P=$(adb shell pidof $APP | tr -d '\r')
@@ -32,7 +32,8 @@ for N in $(seq 12); do
     cp "$VEZ/c.png" "$OUT/android-1-inicio.png"; exit 1
   fi
   [ "$N" = 1 ] && cp "$VEZ/a.png" "$OUT/android-1-inicio.png"
-  adb shell am force-stop $APP; abre >/dev/null; sleep 7
+  adb shell am force-stop $APP; [ $((N % 2)) = 1 ] && adb shell pm clear $APP >/dev/null  # half of them, as if just installed
+  abre >/dev/null; sleep 9
 done
 echo "abre y se mueve $N veces"
 # Canvas of 640x360 centred on the landscape screen.
