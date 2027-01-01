@@ -148,7 +148,8 @@ std::wstring Wide(const std::string& s) { return {s.begin(), s.end()}; }
 constexpr wchar_t kHere[] = L"refs/arena/novedades";  // what was fetched
 // The desk has a repository of its own, next to its files: the one of the project is only asked for its address and its author.
 std::wstring Desk(const fs::path& folder) { return L"--git-dir=\"" + (folder / ".taller").generic_wstring() + L"\" "; }
-std::wstring Author() { std::string name, mail, none; if (!Git(L"config user.name", {}, name) || !Git(L"config user.email", {}, mail)) return {}; const auto clean = [](std::string s) { s.erase(std::remove(s.begin(), s.end(), '"'), s.end()); return std::wstring(fs::u8path(s).wstring()); }; return L"-c user.name=\"" + clean(name) + L"\" -c user.email=\"" + clean(mail) + L"\" "; }
+std::wstring Author() { std::string name, mail, none; if (!Git(L"config user.name", {}, name) || !Git(L"config user.email", {}, mail) || name.empty() || mail.empty()) return L"-c user.name=\"Arena Coliseum\" -c user.email=\"novedades@arena-coliseum.invalid\" ";  // a PC where git has no name yet
+    const auto clean = [](std::string s) { s.erase(std::remove(s.begin(), s.end(), '"'), s.end()); return std::wstring(fs::u8path(s).wstring()); }; return L"-c user.name=\"" + clean(name) + L"\" -c user.email=\"" + clean(mail) + L"\" "; }
 }  // namespace
 
 // The published branch, unpacked in the folder. Without a branch, an empty board.
