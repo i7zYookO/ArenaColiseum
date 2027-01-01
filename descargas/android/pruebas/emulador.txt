@@ -24,7 +24,9 @@ INFO         |      Ok: Hardware GPU compatibility checks are not required
 INFO         |   Checking: hasSufficientSystem
 INFO         |      Ok: System requirements to run avd: `prueba` are met
 WARNING      | Feature QuickbootFileBacked is disabled due to stability issues, if you really want that, the environment variable ANDROID_EMU_FORCE_QUICKBOOT_FILE_BACKED need to set to 1
-INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 4125
+WARNING      | Failed to open /home/runner/.android/adbkey
+WARNING      | adbkey generation failed
+INFO         | Storing crashdata in: /tmp/android-runner/emu-crash-37.3.10.db, detection is enabled for process: 4129
 INFO         | Initializing gfxstream backend
 INFO         | startOpenglesRendererImpl: gpu info
 INFO         | 
@@ -131,7 +133,7 @@ INFO         | Graphics API Version OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0
 INFO         | Graphics API Extensions GL_OES_EGL_sync GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_depth24 GL_OES_depth32 GL_OES_element_index_uint GL_OES_texture_float GL_OES_texture_float_linear GL_OES_compressed_paletted_texture GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_packed_depth_stencil GL_OES_vertex_half_float GL_OES_standard_derivatives GL_OES_texture_npot GL_OES_rgb8_rgba8 GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_texture_format_BGRA8888 GL_APPLE_texture_format_BGRA8888 
 INFO         | Graphics Device Extensions N/A
 INFO         | Disabling sparse binding feature support
-INFO         | Sending adb public key [QAAAAGkzO7Enc2szocfDJBY/EOs3jK+K3J3Ns2Imd6zy0DG7SonBTw+TP39fSDSfpESpJdKepInpYmapPjf+btXvlAJts4wAYBzll57De241isRCGpSlz3FeC2kKXEcuUVVDwELXrQD0W3W2iszRngxuPVnvkQtZ6HqOg5p/a0jgG/uonspue5ZfS2nLQLv9I1VvKqpWR13lR1a1BbxrUx5FMiPjKjCnz2zj/oVmb9QyiuWpXX+7z+etXc7h53AB8GJqc2/6jC/Pws6HVsIrCueNwlRFzjhijl6TAH9BJj3oC6duheD9NJXJXqJ2EFIOCdEZp+nk09JOXBxeSXqrwRfmVO6kB6XpLNmN3bETvC63zld2xGZ+6vRZ3fEKGtEdUZvLt3hWMTksFrk6Vgm8PxpaUsiR1c2dxb7D1cERBaR+CD1GDEIUBJ5XwMNUv1ud5jNezp2aCr/J6grrnSbuBG6Q4VCvLVoPINTpguRXw7B+8Gqfaj4JFYR278KfOWotz2Vq8ndUVBBxAZSbD+GojUVMeIo9e+1ADGOufncwC6aCbmokmKjpHlhg2ANzYVw7j622D3+Ct1j2LzG1LBdqkjPAZdSdf6pi2dnCtFsxRz/uhF3dx63AXqsVIhrI2m8/JyzQScmvEv8Wdmp2hd7CLmzL1hI4fbTUALhBmSB5ka6rd9NBpWd1PAEAAQA= runner@unknown]
+WARNING      | No adb private key exists
 INFO         | Userspace boot properties:
 INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
 INFO         |   androidboot.dalvik.vm.heapsize=576m
@@ -143,7 +145,6 @@ INFO         |   androidboot.hardware.vulkan=ranchu
 INFO         |   androidboot.logcat=*:V
 INFO         |   androidboot.opengles.version=196608
 INFO         |   androidboot.qemu=1
-INFO         |   androidboot.qemu.adb.pubkey=QAAAAGkzO7Enc2szocfDJBY/EOs3jK+K3J3Ns2Imd6zy0DG7SonBTw+TP39fSDSfpESpJdKepInpYmapPjf+btXvlAJts4wAYBzll57De241isRCGpSlz3FeC2kKXEcuUVVDwELXrQD0W3W2iszRngxuPVnvkQtZ6HqOg5p/a0jgG/uonspue5ZfS2nLQLv9I1VvKqpWR13lR1a1BbxrUx5FMiPjKjCnz2zj/oVmb9QyiuWpXX+7z+etXc7h53AB8GJqc2/6jC/Pws6HVsIrCueNwlRFzjhijl6TAH9BJj3oC6duheD9NJXJXqJ2EFIOCdEZp+nk09JOXBxeSXqrwRfmVO6kB6XpLNmN3bETvC63zld2xGZ+6vRZ3fEKGtEdUZvLt3hWMTksFrk6Vgm8PxpaUsiR1c2dxb7D1cERBaR+CD1GDEIUBJ5XwMNUv1ud5jNezp2aCr/J6grrnSbuBG6Q4VCvLVoPINTpguRXw7B+8Gqfaj4JFYR278KfOWotz2Vq8ndUVBBxAZSbD+GojUVMeIo9e+1ADGOufncwC6aCbmokmKjpHlhg2ANzYVw7j622D3+Ct1j2LzG1LBdqkjPAZdSdf6pi2dnCtFsxRz/uhF3dx63AXqsVIhrI2m8/JyzQScmvEv8Wdmp2hd7CLmzL1hI4fbTUALhBmSB5ka6rd9NBpWd1PAEAAQA= runner@unknown
 INFO         |   androidboot.qemu.avd_name=prueba
 INFO         |   androidboot.qemu.camera_hq_edge_processing=0
 INFO         |   androidboot.qemu.camera_protocol_ver=1
@@ -162,14 +163,14 @@ INFO         |   androidboot.vbmeta.digest=451e57ed688ff746d2c636d52169ade253e2b
 INFO         |   androidboot.vbmeta.hash_alg=sha256
 INFO         |   androidboot.vbmeta.size=6656
 INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7ff884801000 as it is in the protected range from 0x7ff7c4800000 to 0x7ff884a00000
+WARNING: cannnot unmap ptr 0x7f3082201000 as it is in the protected range from 0x7f2fc2200000 to 0x7f3082400000
 INFO         | Monitoring duration of emulator setup.
 WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
 INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/4125/jwks/94a5babe-c745-4eeb-9798-f12a71505a5d/active.jwk
-INFO         | Scanning /run/user/1001/avd/running/4125/jwks/94a5babe-c745-4eeb-9798-f12a71505a5d for jwk keys.
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/4129/jwks/568b4299-24bb-4d9e-950d-eed957849018/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/4129/jwks/568b4299-24bb-4d9e-950d-eed957849018 for jwk keys.
 INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_4125.ini
+INFO         | Advertising in: /run/user/1001/avd/running/pid_4129.ini
 INFO         | Successfully initialized netsim WiFi
 INFO         | Activated packet streamer for bluetooth emulation
 INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
@@ -178,6 +179,6 @@ INFO         | emulatorSetupEnvironment: Environment scene is not required
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 32530 ms
+INFO         | Boot completed in 32438 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
-ERROR        | bad color buffer handle 176
+ERROR        | bad color buffer handle 368
