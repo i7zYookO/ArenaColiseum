@@ -1,2 +1,2 @@
-zh /tmp/f/fusion-pixel-10px-proportional-zh_hans.ttf ascent 11 letters 4008 used 1346 lost 犸馊
+zh /tmp/f/fusion-pixel-10px-proportional-zh_hans.ttf ascent 11 letters 4006 used 1344 lost 
 ja /tmp/f/fusion-pixel-10px-proportional-ja.ttf ascent 11 letters 3307 used 992 lost 
