@@ -34,8 +34,9 @@ for N in $(seq 12); do
     cp "$VEZ/c.png" "$OUT/android-1-inicio.png"; exit 1
   fi
   echo "vez $N: se mueve"; [ "$N" = 1 ] && cp "$VEZ/a.png" "$OUT/android-1-inicio.png"
-  adb shell am force-stop $APP; [ $((N % 2)) = 1 ] && adb shell pm clear $APP >/dev/null  # half of them, as if just installed
-  abre >/dev/null; sleep 9
+  adb shell am force-stop $APP; sleep 3  # Android still closing the old one would take the new one with it
+  [ $((N % 2)) = 1 ] && adb shell pm clear $APP >/dev/null  # half of them, as if just installed
+  sleep 2; abre >/dev/null; sleep 9
 done
 echo "abre y se mueve $N veces"
 # Canvas of 640x360 centred on the landscape screen.
