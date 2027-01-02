@@ -161,8 +161,8 @@ void GameApp::Run() {
         updater_.Poll(dt);
         if (scene_ == Scene::Home) {
             if (assets_.menuMusicLoaded) {
-                if (coliseum_->InMenus() && !IsMusicStreamPlaying(assets_.menuMusic)) PlayMusicStream(assets_.menuMusic);
-                else if (!coliseum_->InMenus() && IsMusicStreamPlaying(assets_.menuMusic)) StopMusicStream(assets_.menuMusic);
+                const bool wanted = coliseum_->InMenus() && !coliseum_->HasSongs(), on = IsMusicStreamPlaying(assets_.menuMusic);
+                if (wanted && !on) PlayMusicStream(assets_.menuMusic); else if (!wanted && on) StopMusicStream(assets_.menuMusic);
                 SetMusicVolume(assets_.menuMusic, settings_.music);
                 UpdateMusicStream(assets_.menuMusic);
             }

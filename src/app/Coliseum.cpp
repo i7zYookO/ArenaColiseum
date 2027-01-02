@@ -951,7 +951,7 @@ void Coliseum::Show() {
     sfx_.Update();
     const float dt = GetFrameTime(), loud = settings_.music * sfx_.Duck();
     sfx_.band = !songs_.Has(Scene::Fight);  // the synthesised one, when there are no songs
-    if (page_ != Page::Playing) { sfx_.Music(-1, 0); bossT_ = 0; songs_.Update(page_ == Page::Editor ? Scene::Silence : Scene::Menu, loud * .5f, dt); return; }
+    if (page_ != Page::Playing) { sfx_.Music(-1, 0); bossT_ = 0; songs_.Update(Scene::Menu, loud * .5f, dt); return; }
     const royale::Match& m = session_.match; const int me = view_.watching >= 0 ? view_.watching : session_.me(); const Fighter& f = m.fighters[me]; const Vector2 c = f.Center();
     float heat = f.hurt > 0 || f.muzzle > 0 ? 1.0f : 0.0f, boss = IsChaos(m.config.mode) && m.InPlay() <= 10 ? .7f : 0.0f;
     for (int i = 0; i < kMaxFighters; ++i) {

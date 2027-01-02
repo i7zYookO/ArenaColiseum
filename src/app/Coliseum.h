@@ -32,6 +32,7 @@ public:
     Action Frame(float dt, const Pointer* fake = nullptr, const std::vector<Finger>* fakeFingers = nullptr);
     void StartNews();
     bool InMenus() const { return page_ != Page::Playing; }
+    bool HasSongs() const { return songs_.Has(royale::Scene::Menu); }  // then the old tune of the menu stays quiet
     royale::Art& art() { return art_; }
     const Profile& profile() const { return profile_; }
 
@@ -80,7 +81,7 @@ private:
     void RankRise(const Rank& from, const Rank& to, float t, Vector2 at);
     bool RankResult();  // true while it covers the table of the match
     std::array<Texture2D, kTierCount * 4> badges_{};
-    Rank rankBefore_{}; int pointsBefore_{0}, pointsWon_{0}, placeWas_{0}; float rankT_{-1}; int rankStep_{0}, rankPage_{0}; Page ranksBack_{Page::Home};
+    Rank rankBefore_{}; Points pointsWhy_{}; int pointsBefore_{0}, pointsWon_{0}, placeWas_{0}; float rankT_{-1}; int rankStep_{0}, rankPage_{0}; Page ranksBack_{Page::Home};
     std::vector<std::pair<std::string, int>> coinLines_;
     // The end: slow motion, the logo, a curtain and then the table.
     static constexpr float kResultsAt = 4.8f, kCurtain = .45f;

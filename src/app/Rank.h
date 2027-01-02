@@ -34,11 +34,15 @@ inline Rank RankOf(int points, int place) {
 }
 
 // What a match is worth. The higher the rank, the more it costs to play.
-inline int PointsFor(const Rank& rank, int place, int people, int kills, int bosses) {
-    const float at = static_cast<float>(place) / static_cast<float>(std::max(2, people));
-    const int base = place == 1 ? 50 : place <= 3 ? 38 : at <= .10f ? 28 : at <= .25f ? 16 : at <= .50f ? 6 : at <= .75f ? -8 : -18;
-    const int won = base + std::min(20, kills * 2) + std::min(12, bosses * 4) - static_cast<int>(rank.tier) * 3;
-    return at <= .10f ? std::max(8, won) : rank.tier == Tier::Iron ? std::max(-5, won) : won;
+// Every part keeps growing in a good match, so that no two of them pay the same.
+struct Points { int place{0}, kills{0}, bosses{0}, damage{0}, rank{0}, total{0}; };
+inline Points PointsFor(const Rank& rank, int place, int people, int kills, int bosses, float damage) {
+    const float at = static_cast<float>(place) / static_cast<float>(std::max(2, people)); Points p;
+    p.place = place == 1 ? 40 : place <= 3 ? 32 : at <= .10f ? 24 : at <= .25f ? 14 : at <= .50f ? 5 : at <= .75f ? -8 : -18;
+    p.kills = std::min(40, std::min(kills, 10) * 2 + std::max(0, kills - 10)); p.bosses = std::min(25, bosses * 5);
+    p.damage = std::min(20, static_cast<int>(damage / 400)); p.rank = -static_cast<int>(rank.tier) * 3;
+    const int won = p.place + p.kills + p.bosses + p.damage + p.rank;
+    p.total = at <= .10f ? std::max(8, won) : rank.tier == Tier::Iron ? std::max(-5, won) : won; return p;
 }
 // How good the bots of that match are, from 0 to 1.
 inline float RankLevel(int points, const Rank& rank) { return rank.tier == Tier::Heaven ? 1.0f : rank.tier == Tier::Hell ? .92f : .05f + .81f * static_cast<float>(points) / kTop; }
