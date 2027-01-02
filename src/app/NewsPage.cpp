@@ -80,8 +80,8 @@ void Coliseum::SongNote() {
     const Tune* t = songs_.Playing(); if (!t || settings_.music <= 0 || songs_.since < .5f || songs_.since > 6.5f) return;
     const float in = std::clamp(std::min(songs_.since - .5f, 6.5f - songs_.since) / .35f, 0.0f, 1.0f), ease = 1 - (1 - in) * (1 - in);
     const Verbatim own; const float w = std::min(300.0f, std::max(TextWidth(t->title.c_str()), TextWidth(t->author.c_str())) + 34); const bool match = page_ == Page::Playing;
-    const bool high = match && touch_; if (high && ease < .5f) return;  // phones: over the two panels, which fill the bottom
-    const Rectangle r{match && !high ? 186.0f : std::floor(320 - w * .5f), high ? 280.0f : kUiH - 30 * ease, w, 27};
+    const bool high = match && touch_ && rankT_ < 0; if (high && ease < .5f) return;  // phones: over the two panels, which fill the bottom
+    const Rectangle r{rankT_ >= 0 ? 12.0f : match && !high ? 186.0f : std::floor(320 - w * .5f), high ? 280.0f : kUiH - 30 * ease, w, 27};
     Panel(r, Alpha(ink::Panel, .92f), ink::Line);
     const float beat = std::fabs(std::sin(time_ * 5)) * 1.5f, x = r.x + 9, y = r.y + 6 - beat;  // a note that jumps
     DrawRectangleRec({x + 2, y, 1.5f, 11}, ink::Gold); DrawRectangleRec({x + 9, y - 1, 1.5f, 10}, ink::Gold); DrawRectangleRec({x + 2, y - 1, 8.5f, 2.5f}, ink::Gold); DrawEllipse(static_cast<int>(x + 1), static_cast<int>(y + 11), 2.6f, 2, ink::Gold); DrawEllipse(static_cast<int>(x + 8), static_cast<int>(y + 10), 2.6f, 2, ink::Gold);

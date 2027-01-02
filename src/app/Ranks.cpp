@@ -147,7 +147,7 @@ void Coliseum::SettleRank(const Match& m, int me) {
     const Fighter& f = m.fighters[me]; const int people = m.config.totalFighters;
     rankBefore_ = profile_.Rank(); pointsBefore_ = profile_.points; placeWas_ = profile_.Place();
     const int place = m.over && m.winner == me ? 1 : f.place > 0 ? f.place : std::max(1, m.InPlay());
-    pointsWon_ = PointsFor(rankBefore_, place, people, f.kills, bossKills_);
+    pointsWhy_ = PointsFor(rankBefore_, place, people, f.kills, bossKills_, f.damageDone); pointsWon_ = pointsWhy_.total;
     profile_.points = std::max(0, profile_.points + pointsWon_); pointsWon_ = profile_.points - pointsBefore_;
     ++profile_.ranked; profile_.podium += place == 1; profile_.peak = std::max(profile_.peak, profile_.points);
     const Rank now = profile_.Rank();  // the two highest ones come with a trail
@@ -227,10 +227,13 @@ bool Coliseum::RankResult() {
     Title("RANKED CHAOS", 320, 20, 30);
     const Rank& shownRank = up && burst < 0 && k >= 1 ? rankBefore_ : now; const float name = up && burst > 0 && burst < .35f ? 1 - burst / .35f : 0;
     Title(RankName(shownRank).c_str(), 320, 212 + name * 22, 30, Align::Center, WHITE, RankColor(shownRank));
-    Panel({190, 250, 260, 46});
-    RankBar(now, {204, 262, 232, 8});
-    Text(now.step ? TextFormat("%d de %d puntos", now.inside, kStepPoints) : TextFormat("%d puntos  ·  lugar %d de la tabla", shown, profile_.Place()), 204, 278, 10, ink::Dim);
-    Text(TextFormat("%+d", pointsWon_), 436, 275, 20, pointsWon_ >= 0 ? ink::Good : ink::Bad, Align::Right);
+    Panel({190, 241, 260, 64});
+    RankBar(now, {204, 252, 232, 8});
+    Text(now.step ? TextFormat("%d de %d puntos", now.inside, kStepPoints) : TextFormat("%d puntos  ·  lugar %d de la tabla", shown, profile_.Place()), 204, 266, 10, ink::Dim);
+    Text(TextFormat("%+d", pointsWon_), 436, 263, 20, pointsWon_ >= 0 ? ink::Good : ink::Bad, Align::Right);
+    // Where they come from, each with its sign.
+    const struct { const char* name; int value; } why[] = {{"Lugar", pointsWhy_.place}, {"Kills", pointsWhy_.kills}, {"Jefes", pointsWhy_.bosses}, {"Daño", pointsWhy_.damage}, {"Rango", pointsWhy_.rank}};
+    for (int i = 0; i < 5; ++i) { const float x = 216 + i * 52.0f; Text(why[i].name, x, 279, 10, ink::Dim, Align::Center); Text(why[i].value ? TextFormat("%+d", why[i].value) : "0", x, 291, 10, why[i].value > 0 ? ink::Good : why[i].value < 0 ? ink::Bad : ink::Dim, Align::Center); }
     if (changed && (up ? burst : since) > 0) Text(up ? "¡Subiste de rango!" : "Bajaste de rango", 320, 60, 10, up ? ink::Gold : ink::Bad, Align::Center);
     if (rankT_ > .8f && (ui_.Button(135, {230, 308, 180, 32}, "CONTINUAR", Look::Primary) || IsKeyPressed(KEY_ENTER))) { if (k < 1) rankT_ = 2.2f; else if (up && burst < .5f) rankT_ = 2.7f + kCharge; else rankT_ = -1; }
     return true;
@@ -258,7 +261,7 @@ void Coliseum::RanksPage() {
             DrawBadge(one, {x, top + 30}, 1, .5f); Text(kTierNames[t], x, top + 60, 10, RankColor(one), Align::Center);
             Text(t == 7 ? TextFormat("Los %d primeros", kHeavenPlaces) : t == 6 ? TextFormat("Desde %d", kTop) : TextFormat("%d a %d", t * 300, t * 300 + 299), x, top + 71, 10, ink::Dim, Align::Center);
         }
-        Wrapped("Cada rango tiene 1, 2 y 3. Ganas puntos por tu lugar, tus kills y los jefes; mientras más alto, más cuesta subir y mejores son los bots. Hell y Heaven no tienen números: ahí cuenta tu lugar en la tabla.", {box.x + 14, box.y + 202, box.width - 28, 50}, 10, ink::Dim);
+        Wrapped("Cada rango tiene 1, 2 y 3. Ganas puntos por tu lugar, tus kills, los jefes y el daño; mientras más alto, más cuesta subir y mejores son los bots. Hell y Heaven no tienen números: ahí cuenta tu lugar en la tabla.", {box.x + 14, box.y + 202, box.width - 28, 50}, 10, ink::Dim);
         return;
     }
     Text("Práctica con bots: los rivales de esta tabla son simulados", box.x + box.width * .5f, box.y + 8, 10, ink::Gold, Align::Center);

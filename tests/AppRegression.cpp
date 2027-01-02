@@ -356,7 +356,7 @@ struct AppRegression {
         BeginTextureMode(all); ClearBackground(BLACK); royale::PresentLayer(c.canvas_, {0, 0, 1280, 720}, true); EndTextureMode(); Save(all, "rangos_escudos");
         const struct { const char* name; int before, after; } ups[] = {{"paso", 110, 205}, {"plata", 590, 640}, {"hell", 1790, 1830}, {"heaven", 2100, 9000}, {"baja", 610, 590}};
         for (const auto& u : ups) {
-            c.Go(Page::Ranks); c.profile_.points = u.before; c.rankBefore_ = c.profile_.Rank(); c.pointsBefore_ = u.before; c.placeWas_ = c.profile_.Place(); c.profile_.points = u.after; c.pointsWon_ = u.after - u.before; c.rankStep_ = 0;
+            c.Go(Page::Ranks); c.profile_.points = u.before; c.rankBefore_ = c.profile_.Rank(); c.pointsBefore_ = u.before; c.placeWas_ = c.profile_.Place(); c.profile_.points = u.after; c.pointsWon_ = u.after - u.before; c.pointsWhy_ = PointsFor(c.rankBefore_, u.after > u.before ? 1 : 70, 100, 13, 1, 3600); c.rankStep_ = 0;
             for (const float at : {2.6f, 2.95f, 3.1f, 3.3f, 3.7f, 5.0f}) { c.rankT_ = at - 1.0f / 60; c.Frame(1.0f / 60, &p); c.fade_ = 0; c.rankT_ = at - 1.0f / 60; c.Frame(1.0f / 60, &p); BeginTextureMode(all); royale::PresentLayer(c.world_, {0, 0, 1280, 720}, false, 1, {480, 270}); royale::PresentLayer(c.canvas_, {0, 0, 1280, 720}, true); EndTextureMode(); Save(all, std::string("rangos_") + u.name + TextFormat("_%d", static_cast<int>(at * 100))); }
         }
         c.rankT_ = -1; UnloadRenderTexture(all);
